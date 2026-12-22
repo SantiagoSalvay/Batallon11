@@ -1,12 +1,6 @@
 import { useEffect } from 'react';
-import {
-  buildTitle,
-  absoluteUrl,
-  DEFAULT_DESCRIPTION,
-  DEFAULT_OG_IMAGE,
-  SITE_BRAND,
-  LOCALE,
-} from '../lib/seo.js';
+import { absoluteUrl } from '../lib/seo.js';
+import { buildTitle, DEFAULT_DESCRIPTION, SHARE_IMAGE } from '../lib/seoPages.js';
 
 const JSONLD_FLAG = 'data-seo-jsonld';
 
@@ -38,34 +32,30 @@ export default function Seo({
   title,
   description = DEFAULT_DESCRIPTION,
   path = typeof window !== 'undefined' ? window.location.pathname : '/',
-  image = DEFAULT_OG_IMAGE,
-  type = 'website',
   noindex = false,
   jsonLd = null,
 }) {
   useEffect(() => {
     const fullTitle = buildTitle(title);
     const canonical = absoluteUrl(path);
-    const ogImage = absoluteUrl(image);
+    const image = absoluteUrl(SHARE_IMAGE.path);
 
     document.title = fullTitle;
     setMetaByName('description', description);
-    setMetaByName('robots', noindex ? 'noindex, nofollow' : 'index, follow');
+    setMetaByName('robots', noindex ? 'noindex, nofollow' : 'index, follow, max-image-preview:large');
 
     upsert('link', 'link[rel="canonical"]', { rel: 'canonical', href: canonical });
 
     setMetaByProperty('og:title', fullTitle);
     setMetaByProperty('og:description', description);
-    setMetaByProperty('og:type', type);
+    setMetaByProperty('og:type', 'website');
     setMetaByProperty('og:url', canonical);
-    setMetaByProperty('og:image', ogImage);
-    setMetaByProperty('og:site_name', SITE_BRAND);
-    setMetaByProperty('og:locale', LOCALE);
+    setMetaByProperty('og:image', image);
 
     setMetaByName('twitter:card', 'summary_large_image');
     setMetaByName('twitter:title', fullTitle);
     setMetaByName('twitter:description', description);
-    setMetaByName('twitter:image', ogImage);
+    setMetaByName('twitter:image', image);
 
     document.head
       .querySelectorAll(`script[${JSONLD_FLAG}]`)
@@ -87,7 +77,7 @@ export default function Seo({
         .forEach((node) => node.remove());
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title, description, path, image, type, noindex, JSON.stringify(jsonLd)]);
+  }, [title, description, path, noindex, JSON.stringify(jsonLd)]);
 
   return null;
 }

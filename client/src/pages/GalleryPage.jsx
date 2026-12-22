@@ -4,7 +4,8 @@ import Gallery from '../components/Gallery.jsx';
 import { PageBand } from '../components/SectionHeader.jsx';
 import Seo from '../components/Seo.jsx';
 import { LOCAL_STAGES } from '../lib/stages.js';
-import { breadcrumbLd } from '../lib/seo.js';
+import { SITE_URL } from '../lib/seo.js';
+import { pageSeo } from '../lib/seoPages.js';
 
 export default function GalleryPage() {
   const [images, setImages] = useState([]);
@@ -42,17 +43,7 @@ export default function GalleryPage() {
     };
   }, []);
 
-  const seo = (
-    <Seo
-      title="Galería del Batallón"
-      description="Galería completa de fotos del Batallón 11 General José María Paz: actividades, campamentos y momentos compartidos por todas las etapas."
-      path="/galeria"
-      jsonLd={breadcrumbLd([
-        { name: 'Inicio', path: '/' },
-        { name: 'Galería', path: '/galeria' },
-      ])}
-    />
-  );
+  const seo = <Seo {...pageSeo('/galeria', SITE_URL)} />;
 
   if (loading) {
     return (

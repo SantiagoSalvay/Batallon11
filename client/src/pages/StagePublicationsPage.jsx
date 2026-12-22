@@ -5,7 +5,8 @@ import PostsList from '../components/PostsList.jsx';
 import { PageBand } from '../components/SectionHeader.jsx';
 import Seo from '../components/Seo.jsx';
 import { localStageBySlug } from '../lib/stages.js';
-import { breadcrumbLd } from '../lib/seo.js';
+import { SITE_URL } from '../lib/seo.js';
+import { pageSeo } from '../lib/seoPages.js';
 
 export default function StagePublicationsPage() {
   const { slug } = useParams();
@@ -51,18 +52,7 @@ export default function StagePublicationsPage() {
     );
   }
 
-  const seo = (
-    <Seo
-      title={`Publicaciones de ${stage.name}`}
-      description={`Publicaciones y novedades de la etapa ${stage.name} del Batallón 11 General José María Paz.`}
-      path={`/etapas/${slug}/publicaciones`}
-      jsonLd={breadcrumbLd([
-        { name: 'Inicio', path: '/' },
-        { name: stage.name, path: `/etapas/${slug}` },
-        { name: 'Publicaciones', path: `/etapas/${slug}/publicaciones` },
-      ])}
-    />
-  );
+  const seo = <Seo {...pageSeo(`/etapas/${slug}/publicaciones`, SITE_URL)} />;
 
   if (loading) {
     return (

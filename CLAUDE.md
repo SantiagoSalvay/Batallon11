@@ -52,6 +52,7 @@ Pushing `main` deploys the `production` environment; every other branch deploys 
 - **Limits**: all environment variables together must stay under 4 KB, requests under 6 MB (`client/src/lib/shrinkImage.js` shrinks photos before upload), and only `/tmp` is writable.
 - **CDN cache**: public lists are cached for 10 s (`PUBLIC_LISTS` in `server.js`). `services/api.js` adds `?t=` under `/admin` so the panel skips that cache.
 - **Domain**: `client/vite.config.js` resolves the site URL (`VITE_SITE_URL`, else `AMPLIFY_APP_URL`) and generates `sitemap.xml` and `robots.txt` from it.
+- **SEO**: `client/src/lib/seoPages.js` holds the title, description and JSON-LD of every public page. The build writes one HTML file per page from it and `scripts/amplify-manifest.mjs` routes to them; every other path gets `app.html` (noindex). A new public route must be added to `PAGES`.
 
 ## Architecture
 

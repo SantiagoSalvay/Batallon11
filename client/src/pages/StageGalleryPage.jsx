@@ -5,7 +5,8 @@ import Gallery from '../components/Gallery.jsx';
 import { PageBand } from '../components/SectionHeader.jsx';
 import Seo from '../components/Seo.jsx';
 import { localStageBySlug } from '../lib/stages.js';
-import { breadcrumbLd } from '../lib/seo.js';
+import { SITE_URL } from '../lib/seo.js';
+import { pageSeo } from '../lib/seoPages.js';
 
 export default function StageGalleryPage() {
   const { slug } = useParams();
@@ -51,18 +52,7 @@ export default function StageGalleryPage() {
     );
   }
 
-  const seo = (
-    <Seo
-      title={`Galería de ${stage.name}`}
-      description={`Galería de fotos de la etapa ${stage.name} del Batallón 11 General José María Paz: actividades, campamentos y momentos compartidos.`}
-      path={`/etapas/${slug}/galeria`}
-      jsonLd={breadcrumbLd([
-        { name: 'Inicio', path: '/' },
-        { name: stage.name, path: `/etapas/${slug}` },
-        { name: 'Galería', path: `/etapas/${slug}/galeria` },
-      ])}
-    />
-  );
+  const seo = <Seo {...pageSeo(`/etapas/${slug}/galeria`, SITE_URL)} />;
 
   if (loading) {
     return (

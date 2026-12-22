@@ -13,13 +13,8 @@ import Seo from '../components/Seo.jsx';
 import StageStepIndicator from '../components/StageStepIndicator.jsx';
 import { logoForStage, glowColorForStage } from '../lib/stageAssets.js';
 import { localStageBySlug } from '../lib/stages.js';
-import { breadcrumbLd, absoluteUrl } from '../lib/seo.js';
-
-function metaDescription(stage) {
-  const base = [stage.name, stage.motto].filter(Boolean).join(' — ');
-  const full = `${base}. ${stage.description || ''}`.trim();
-  return full.length > 160 ? `${full.slice(0, 157).trimEnd()}…` : full;
-}
+import { SITE_URL } from '../lib/seo.js';
+import { pageSeo } from '../lib/seoPages.js';
 
 export default function StagePage() {
   const { slug } = useParams();
@@ -78,17 +73,7 @@ export default function StagePage() {
 
   return (
     <>
-      <Seo
-        title={stage.name}
-        description={metaDescription(stage)}
-        path={`/etapas/${slug}`}
-        image={logo ? absoluteUrl(logo) : undefined}
-        type="article"
-        jsonLd={breadcrumbLd([
-          { name: 'Inicio', path: '/' },
-          { name: stage.name, path: `/etapas/${slug}` },
-        ])}
-      />
+      <Seo {...pageSeo(`/etapas/${slug}`, SITE_URL)} />
       <section
         className="on-petrol relative isolate border-b-8 bg-petrol-900 pt-24 text-white sm:pt-28"
         style={{ borderColor: glowColorForStage(displayStage) }}

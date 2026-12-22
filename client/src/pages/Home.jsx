@@ -11,7 +11,8 @@ import PostsList from '../components/PostsList.jsx';
 import ContactSection from '../components/ContactSection.jsx';
 import Seo from '../components/Seo.jsx';
 import { LOCAL_STAGES } from '../lib/stages.js';
-import { organizationLd, websiteLd, DEFAULT_DESCRIPTION } from '../lib/seo.js';
+import { SITE_URL } from '../lib/seo.js';
+import { eventsLd, pageSeo } from '../lib/seoPages.js';
 
 export default function Home() {
   const location = useLocation();
@@ -52,14 +53,11 @@ export default function Home() {
     };
   }, []);
 
+  const seo = pageSeo('/', SITE_URL);
+
   return (
     <>
-      <Seo
-        description={DEFAULT_DESCRIPTION}
-        path="/"
-        type="website"
-        jsonLd={[organizationLd(), websiteLd()]}
-      />
+      <Seo {...seo} jsonLd={[...seo.jsonLd, ...eventsLd(events, SITE_URL)]} />
       <Hero />
       <AboutSection />
       <StagesGrid stages={LOCAL_STAGES} />

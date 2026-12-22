@@ -3,7 +3,8 @@ import { api } from '../services/api.js';
 import PostsList from '../components/PostsList.jsx';
 import { PageBand } from '../components/SectionHeader.jsx';
 import Seo from '../components/Seo.jsx';
-import { breadcrumbLd } from '../lib/seo.js';
+import { SITE_URL } from '../lib/seo.js';
+import { pageSeo } from '../lib/seoPages.js';
 
 export default function PublicationsPage() {
   const [posts, setPosts] = useState([]);
@@ -32,17 +33,7 @@ export default function PublicationsPage() {
     };
   }, []);
 
-  const seo = (
-    <Seo
-      title="Publicaciones y novedades"
-      description="Todas las publicaciones y novedades del Batallón 11 General José María Paz: actividades, campamentos, celebraciones y vida de las etapas."
-      path="/publicaciones"
-      jsonLd={breadcrumbLd([
-        { name: 'Inicio', path: '/' },
-        { name: 'Publicaciones', path: '/publicaciones' },
-      ])}
-    />
-  );
+  const seo = <Seo {...pageSeo('/publicaciones', SITE_URL)} />;
 
   if (loading) {
     return (
