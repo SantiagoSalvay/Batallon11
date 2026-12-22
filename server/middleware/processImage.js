@@ -66,21 +66,10 @@ async function bufferToWebpDisk(buffer, context = {}) {
     .webp({ quality: QUALITY, effort: 4 })
     .toBuffer();
 
-  const file = await persistWebp(webpBuffer, {
+  return persistWebp(webpBuffer, {
     kind: context.kind,
     stageSlug: context.stageSlug,
   });
-
-  // Para publicaciones: además se genera una copia independiente en la
-  // galería (de la etapa o del home), expuesta como file.galleryFile.
-  if (context.mirrorToGallery) {
-    file.galleryFile = await persistWebp(webpBuffer, {
-      kind: 'galerias',
-      stageSlug: context.stageSlug,
-    });
-  }
-
-  return file;
 }
 
 /**
@@ -121,12 +110,10 @@ async function processOneMulterFile(file, context) {
 /**
  * Middleware que marca el tipo de contenido del upload ('publicaciones' o
  * 'galerias') para que processUploadedImages lo guarde en la carpeta correcta.
- * Con { mirrorToGallery: true } la imagen también se copia a la galería.
  */
-function tagUploadKind(kind, { mirrorToGallery = false } = {}) {
+function tagUploadKind(kind) {
   return (req, _res, next) => {
     req.uploadKind = kind;
-    req.mirrorToGallery = mirrorToGallery;
     next();
   };
 }
@@ -136,7 +123,6 @@ async function processUploadedImages(req, res, next) {
     const context = {
       kind: req.uploadKind || 'publicaciones',
       stageSlug: req.body?.stageSlug || req.user?.stageSlug || null,
-      mirrorToGallery: Boolean(req.mirrorToGallery),
     };
     if (req.file) {
       req.file = await processOneMulterFile(req.file, context);

@@ -134,7 +134,7 @@ export function DeleteDialog({ target, onClose, onDeleted }) {
         <img src={asset(target.image)} alt="" className="mt-4 h-32 rounded object-cover" />
       )}
       <p className="mt-2 break-words text-slate-700">
-        {target?.name ? `“${target.name}” se borra del sitio.` : 'Se borra del sitio.'} No se puede
+        {target?.name ? `“${target.name}” se borra del sitio.` : 'Se borra del sitio.'} {target?.note} No se puede
         deshacer.
       </p>
       {error && (

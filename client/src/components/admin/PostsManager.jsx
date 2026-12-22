@@ -49,7 +49,7 @@ function PostForm({ post, url, stageSlug, onSaved, onCancel }) {
           <div className="mt-3">
             <p className="text-sm text-slate-700">
               {images.length > 0
-                ? 'Al guardar, las fotos nuevas reemplazan a estas:'
+                ? 'Al guardar, las fotos nuevas reemplazan a estas, también en la galería:'
                 : 'Fotos actuales. Si agregás nuevas, las reemplazan:'}
             </p>
             <div className={`mt-2 flex flex-wrap gap-2 ${images.length > 0 ? 'opacity-50' : ''}`}>
@@ -120,7 +120,7 @@ export default function PostsManager({ url, params, stageSlug, title, descriptio
               pill={<StatusPill published={p.published} />}
               detail={formatDate(p.createdAt)}
               onEdit={() => openEdit(p)}
-              onDelete={() => setToDelete({ url: `${url}/${p.id}`, title: '¿Eliminar esta publicación?', name: p.title })}
+              onDelete={() => setToDelete({ url: `${url}/${p.id}`, title: '¿Eliminar esta publicación?', name: p.title, note: p.imageUrl && 'Sus fotos también se borran de la galería.' })}
             />
           ))}
         </ul>

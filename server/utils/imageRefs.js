@@ -28,6 +28,19 @@ async function countImageRefs(ref) {
 }
 
 /**
+ * La galería muestra las mismas fotos que las publicaciones, con la misma
+ * referencia: esto las saca de ahí. Devuelve las operaciones sin ejecutar para
+ * poder sumarlas a una transacción.
+ */
+function removeFromGalleries(refs) {
+  const where = { imageUrl: { in: refs } };
+  return [
+    prisma.imagenGaleria.deleteMany({ where }),
+    prisma.imagenGaleriaEtapa.deleteMany({ where }),
+  ];
+}
+
+/**
  * Borra el archivo del storage (o disco) sólo si ninguna fila de la base de
  * datos lo sigue referenciando. Debe llamarse DESPUÉS de borrar las filas
  * correspondientes en la base.
@@ -43,4 +56,4 @@ async function deleteImagesIfUnused(refs) {
   await Promise.all((refs || []).map((ref) => deleteImageIfUnused(ref)));
 }
 
-module.exports = { countImageRefs, deleteImageIfUnused, deleteImagesIfUnused };
+module.exports = { countImageRefs, deleteImageIfUnused, deleteImagesIfUnused, removeFromGalleries };

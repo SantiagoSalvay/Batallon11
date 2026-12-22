@@ -1,6 +1,6 @@
 const prisma = require('../config/prisma');
 const { fileToStorageReference } = require('../utils/fileUrl');
-const { deleteImagesIfUnused } = require('../utils/imageRefs');
+const { deleteImagesIfUnused, removeFromGalleries } = require('../utils/imageRefs');
 const { isValidStageSlug } = require('../lib/stages');
 const { audit } = require('../utils/auditLog');
 const {
@@ -16,24 +16,16 @@ function uploadedPostFiles(req) {
   return req.file ? [req.file] : [];
 }
 
-async function mirrorImageToStageGallery(file, caption, stageSlug) {
-  if (!file?.galleryFile) return;
-  await prisma.imagenGaleriaEtapa.create({
-    data: {
-      imageUrl: fileToStorageReference(file.galleryFile),
+// La misma foto, no una copia: así se borra de la galería junto con la publicación.
+async function addToStageGallery(files, caption, stageSlug) {
+  await prisma.imagenGaleriaEtapa.createMany({
+    data: files.map((file) => ({
+      imageUrl: fileToStorageReference(file),
       caption: caption || null,
       order: 0,
       stageSlug,
-    },
+    })),
   });
-}
-
-async function mirrorImagesToStageGallery(files, caption, stageSlug) {
-  await Promise.all(files.map((file) => mirrorImageToStageGallery(file, caption, stageSlug)));
-}
-
-async function deleteImageUrls(urls) {
-  await deleteImagesIfUnused(urls);
 }
 
 async function listStagePostsBySlug(req, res, next) {
@@ -92,7 +84,7 @@ async function createStagePost(req, res, next) {
     const files = uploadedPostFiles(req);
     if (files.length) {
       await setPostImages(post.id, files.map(fileToStorageReference));
-      await mirrorImagesToStageGallery(files, title, stageSlug);
+      await addToStageGallery(files, title, stageSlug);
     }
 
     const withImage = await prisma.publicacion.findUnique({
@@ -136,9 +128,10 @@ async function updateStagePost(req, res, next) {
     const files = uploadedPostFiles(req);
     if (files.length) {
       const previousUrls = await setPostImages(id, files.map(fileToStorageReference));
-      await deleteImageUrls(previousUrls);
+      await prisma.$transaction(removeFromGalleries(previousUrls));
+      await deleteImagesIfUnused(previousUrls);
       const effectiveStageSlug = data.stageSlug ?? current.stageSlug;
-      await mirrorImagesToStageGallery(files, title ?? current.title, effectiveStageSlug);
+      await addToStageGallery(files, title ?? current.title, effectiveStageSlug);
     }
 
     const post = await prisma.publicacion.findUnique({
@@ -163,8 +156,11 @@ async function deleteStagePost(req, res, next) {
     }
 
     const imageUrls = await getPostImageUrls(id);
-    await prisma.publicacion.delete({ where: { id } });
-    await deleteImageUrls(imageUrls);
+    await prisma.$transaction([
+      ...removeFromGalleries(imageUrls),
+      prisma.publicacion.delete({ where: { id } }),
+    ]);
+    await deleteImagesIfUnused(imageUrls);
     audit(req, 'stage_post.delete', { postId: id, stageSlug: current.stageSlug });
     res.json({ ok: true });
   } catch (err) {

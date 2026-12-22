@@ -1,6 +1,6 @@
 const prisma = require('../config/prisma');
 const { fileToStorageReference } = require('../utils/fileUrl');
-const { deleteImagesIfUnused } = require('../utils/imageRefs');
+const { deleteImagesIfUnused, removeFromGalleries } = require('../utils/imageRefs');
 const { audit } = require('../utils/auditLog');
 const {
   postInclude,
@@ -18,23 +18,15 @@ function uploadedPostFiles(req) {
   return req.file ? [req.file] : [];
 }
 
-async function mirrorImageToHomeGallery(file, caption) {
-  if (!file?.galleryFile) return;
-  await prisma.imagenGaleria.create({
-    data: {
-      imageUrl: fileToStorageReference(file.galleryFile),
+// La misma foto, no una copia: así se borra de la galería junto con la publicación.
+async function addToHomeGallery(files, caption) {
+  await prisma.imagenGaleria.createMany({
+    data: files.map((file) => ({
+      imageUrl: fileToStorageReference(file),
       caption: caption || null,
       order: 0,
-    },
+    })),
   });
-}
-
-async function mirrorImagesToHomeGallery(files, caption) {
-  await Promise.all(files.map((file) => mirrorImageToHomeGallery(file, caption)));
-}
-
-async function deleteImageUrls(urls) {
-  await deleteImagesIfUnused(urls);
 }
 
 async function listPosts(req, res, next) {
@@ -93,7 +85,7 @@ async function createPost(req, res, next) {
     const files = uploadedPostFiles(req);
     if (files.length) {
       await setPostImages(post.id, files.map(fileToStorageReference));
-      await mirrorImagesToHomeGallery(files, title);
+      await addToHomeGallery(files, title);
     }
 
     const withImage = await prisma.publicacion.findUnique({
@@ -126,8 +118,9 @@ async function updatePost(req, res, next) {
     const files = uploadedPostFiles(req);
     if (files.length) {
       const previousUrls = await setPostImages(id, files.map(fileToStorageReference));
-      await deleteImageUrls(previousUrls);
-      await mirrorImagesToHomeGallery(files, title ?? current.title);
+      await prisma.$transaction(removeFromGalleries(previousUrls));
+      await deleteImagesIfUnused(previousUrls);
+      await addToHomeGallery(files, title ?? current.title);
     }
 
     const post = await prisma.publicacion.findUnique({
@@ -147,8 +140,11 @@ async function deletePost(req, res, next) {
     if (!current) return res.status(404).json({ message: 'Post no encontrado' });
 
     const imageUrls = await getPostImageUrls(id);
-    await prisma.publicacion.delete({ where: { id } });
-    await deleteImageUrls(imageUrls);
+    await prisma.$transaction([
+      ...removeFromGalleries(imageUrls),
+      prisma.publicacion.delete({ where: { id } }),
+    ]);
+    await deleteImagesIfUnused(imageUrls);
     audit(req, 'post.delete', { postId: id });
     res.json({ ok: true });
   } catch (err) {
