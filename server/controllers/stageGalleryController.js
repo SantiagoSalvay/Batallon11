@@ -4,7 +4,7 @@ const {
   withResolvedImageUrl,
   withResolvedImageUrlList,
 } = require('../utils/fileUrl');
-const { deleteImageIfUnused } = require('../utils/imageRefs');
+const { deleteImageIfUnused, notFromDrafts } = require('../utils/imageRefs');
 const { isValidStageSlug } = require('../lib/stages');
 const { audit } = require('../utils/auditLog');
 const { dailySeed, dailyShuffle } = require('../utils/dailyShuffle');
@@ -20,6 +20,7 @@ async function listMixedImages(req, res, next) {
     const limit = parseLimit(req.query.limit);
     const seed = dailySeed();
     const images = await prisma.imagenGaleriaEtapa.findMany({
+      where: await notFromDrafts(),
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
     });
     const mixed = dailyShuffle(images, {
@@ -41,7 +42,7 @@ async function listImagesBySlug(req, res, next) {
     }
 
     const images = await prisma.imagenGaleriaEtapa.findMany({
-      where: { stageSlug: slug },
+      where: { stageSlug: slug, ...(await notFromDrafts()) },
       orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
     });
     res.json(withResolvedImageUrlList(images));
@@ -59,7 +60,7 @@ async function listImagesByStageSlug(req, res, next) {
     }
 
     const images = await prisma.imagenGaleriaEtapa.findMany({
-      where: { stageSlug },
+      where: { stageSlug, ...(await notFromDrafts()) },
       orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
     });
     res.json(withResolvedImageUrlList(images));

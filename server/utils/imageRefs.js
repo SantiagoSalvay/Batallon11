@@ -40,6 +40,15 @@ function removeFromGalleries(refs) {
   ];
 }
 
+/** Filtro para listar galerías: las fotos de un borrador recién aparecen cuando se publica. */
+async function notFromDrafts() {
+  const drafts = await prisma.imagenPublicacion.findMany({
+    where: { publicacion: { published: false } },
+    select: { rutaOptimizada: true },
+  });
+  return { imageUrl: { notIn: drafts.map((img) => img.rutaOptimizada) } };
+}
+
 /**
  * Borra el archivo del storage (o disco) sólo si ninguna fila de la base de
  * datos lo sigue referenciando. Debe llamarse DESPUÉS de borrar las filas
@@ -56,4 +65,10 @@ async function deleteImagesIfUnused(refs) {
   await Promise.all((refs || []).map((ref) => deleteImageIfUnused(ref)));
 }
 
-module.exports = { countImageRefs, deleteImageIfUnused, deleteImagesIfUnused, removeFromGalleries };
+module.exports = {
+  countImageRefs,
+  deleteImageIfUnused,
+  deleteImagesIfUnused,
+  notFromDrafts,
+  removeFromGalleries,
+};

@@ -4,12 +4,13 @@ const {
   withResolvedImageUrl,
   withResolvedImageUrlList,
 } = require('../utils/fileUrl');
-const { deleteImageIfUnused } = require('../utils/imageRefs');
+const { deleteImageIfUnused, notFromDrafts } = require('../utils/imageRefs');
 const { audit } = require('../utils/auditLog');
 
 async function listImages(_req, res, next) {
   try {
     const images = await prisma.imagenGaleria.findMany({
+      where: await notFromDrafts(),
       orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
     });
     res.json(withResolvedImageUrlList(images));

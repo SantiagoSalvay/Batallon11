@@ -5,6 +5,7 @@ const {
 } = require('../lib/stages');
 const { postInclude, toPostApiList } = require('../utils/publicacionApi');
 const { withResolvedImageUrlList } = require('../utils/fileUrl');
+const { notFromDrafts } = require('../utils/imageRefs');
 
 async function listStages(_req, res, next) {
   try {
@@ -24,6 +25,7 @@ async function getStageBySlug(req, res, next) {
     let posts = [];
     let gallery = [];
     try {
+      const visible = await notFromDrafts();
       [posts, gallery] = await Promise.all([
         prisma.publicacion.findMany({
           where: { stageSlug: stage.slug, published: true },
@@ -32,7 +34,7 @@ async function getStageBySlug(req, res, next) {
           take: 10,
         }),
         prisma.imagenGaleriaEtapa.findMany({
-          where: { stageSlug: stage.slug },
+          where: { stageSlug: stage.slug, ...visible },
           orderBy: { order: 'asc' },
         }),
       ]);
