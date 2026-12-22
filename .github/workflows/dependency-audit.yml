@@ -19,10 +19,8 @@ concurrency:
 
 env:
   RAMA_TRABAJO: Producción
-  RAMA_DESTINO: main
   RAMA_FALLO: chore/actualizacion-dependencias
-  # Lo único que este job tiene permitido tocar. Se usa además para decidir si
-  # el PR hacia main es auto-mergeable (ver "Evaluar si el PR es auto-mergeable").
+  # Lo único que este job tiene permitido tocar.
   ARCHIVOS: package.json client/package.json server/package.json pnpm-lock.yaml pnpm-workspace.yaml
 
 jobs:
@@ -32,12 +30,10 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      # Los cron corren sobre la rama por defecto, así que pedimos Producción
-      # explícitamente. fetch-depth 0 para poder diffear contra main.
+      # Los cron usan el archivo de la rama por defecto (main), pero trabajan sobre Producción.
       - uses: actions/checkout@v4
         with:
           ref: Producción
-          fetch-depth: 0
 
       - name: Setup pnpm
         uses: pnpm/action-setup@v4
@@ -315,7 +311,7 @@ jobs:
       # Las etiquetas tienen que existir antes de usarlas en el PR.
       # --force las crea si faltan y las deja igual si ya están.
       - name: Asegurar etiquetas
-        if: steps.escaneo.outputs.trabajo == 'true' && steps.diff.outputs.hay_cambios == 'true'
+        if: steps.escaneo.outputs.trabajo == 'true' && steps.diff.outputs.hay_cambios == 'true' && steps.resultado.outputs.exito != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -324,9 +320,8 @@ jobs:
           gh label create seguridad --color d73a4a \
             --description "Correcciones de seguridad" --force
 
-      # Cuerpo compartido por los dos caminos (éxito y revisión manual).
       - name: Armar cuerpo del PR
-        if: steps.escaneo.outputs.trabajo == 'true' && steps.diff.outputs.hay_cambios == 'true'
+        if: steps.escaneo.outputs.trabajo == 'true' && steps.diff.outputs.hay_cambios == 'true' && steps.resultado.outputs.exito != 'true'
         env:
           ANTES: ${{ steps.escaneo.outputs.desglose }}
           TABLA_ANTES: ${{ steps.escaneo.outputs.tabla }}
@@ -360,91 +355,11 @@ jobs:
           } > cuerpo-pr.md
 
       # ---------------------------------------------------------------------
-      # 4a. Todo limpio: actualizar Producción y proponer el merge a main
+      # 4a. Todo limpio: commit directo a Producción. Este job nunca toca main.
       # ---------------------------------------------------------------------
       - name: Actualizar la rama Producción
         if: steps.resultado.outputs.exito == 'true'
         run: git push origin "HEAD:refs/heads/$RAMA_TRABAJO"
-
-      # Un PR Producción -> main arrastra TODO lo que Producción tenga sin
-      # mergear, no solo el commit de dependencias. Auto-mergear eso publicaría
-      # trabajo ajeno a esta corrida, así que solo mergeamos solos cuando el
-      # diff contra main se limita a los archivos de dependencias.
-      - name: Evaluar si el PR es auto-mergeable
-        id: automerge
-        if: steps.resultado.outputs.exito == 'true'
-        run: |
-          git fetch origin "$RAMA_DESTINO"
-          OTROS=""
-          for f in $(git diff --name-only "origin/$RAMA_DESTINO...HEAD"); do
-            case " $ARCHIVOS " in
-              *" $f "*) ;;
-              *) OTROS="$OTROS $f" ;;
-            esac
-          done
-          if [ -z "$OTROS" ]; then
-            echo "seguro=true" >> "$GITHUB_OUTPUT"
-            echo "El diff contra $RAMA_DESTINO solo toca archivos de dependencias."
-          else
-            echo "seguro=false" >> "$GITHUB_OUTPUT"
-            echo "otros=$OTROS" >> "$GITHUB_OUTPUT"
-            echo "El diff contra $RAMA_DESTINO además toca:$OTROS"
-          fi
-
-      - name: Abrir PR hacia main y mergear
-        if: steps.resultado.outputs.exito == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SEGURO: ${{ steps.automerge.outputs.seguro }}
-          OTROS: ${{ steps.automerge.outputs.otros }}
-          ANTES: ${{ steps.escaneo.outputs.desglose }}
-        run: |
-          gh_safe_pr_create() {
-            local salida codigo
-            set +e
-            salida=$(gh pr create "$@" 2>&1)
-            codigo=$?
-            set -e
-            if [ "$codigo" -eq 0 ]; then
-              return 0
-            fi
-            echo "$salida"
-            if echo "$salida" | grep -q "GitHub Actions is not permitted to create or approve pull requests"; then
-              echo "::warning::No se pudo abrir el PR automáticamente porque la configuración del repositorio no permite a GitHub Actions crear PRs. Habilitá 'Allow GitHub Actions to create and approve pull requests' para automatizar este paso."
-              return 2
-            fi
-            return "$codigo"
-          }
-
-          NUM=$(gh pr list --head "$RAMA_TRABAJO" --base "$RAMA_DESTINO" \
-                  --state open --json number --jq '.[0].number // empty')
-          if [ -z "$NUM" ]; then
-            if gh_safe_pr_create --base "$RAMA_DESTINO" --head "$RAMA_TRABAJO" \
-              --title "chore(deps): actualizar dependencias vulnerables ($ANTES)" \
-              --body-file cuerpo-pr.md \
-              --label dependencias --label seguridad; then
-              :
-            else
-              CREAR_CODIGO=$?
-              if [ "$CREAR_CODIGO" -eq 2 ]; then
-                exit 0
-              fi
-              exit "$CREAR_CODIGO"
-            fi
-            NUM=$(gh pr list --head "$RAMA_TRABAJO" --base "$RAMA_DESTINO" \
-                    --state open --json number --jq '.[0].number')
-          else
-            echo "Ya había un PR abierto (#$NUM); le agrego el reporte de esta corrida."
-            gh pr comment "$NUM" --body-file cuerpo-pr.md
-          fi
-
-          # Sin --delete-branch: Producción es una rama de larga vida.
-          if [ "$SEGURO" = "true" ]; then
-            gh pr merge "$NUM" --merge
-            echo "PR #$NUM mergeado en $RAMA_DESTINO."
-          else
-            echo "::warning::PR #$NUM abierto pero NO mergeado: el diff contra $RAMA_DESTINO incluye cambios ajenos a las dependencias ($OTROS). Revisalo a mano."
-          fi
 
       # ---------------------------------------------------------------------
       # 4b. Quedó algo mal: no tocamos Producción, abrimos PR de revisión
