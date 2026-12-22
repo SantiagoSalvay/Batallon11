@@ -3,7 +3,7 @@ import { asset } from '../services/api.js';
 import { safeText } from '../lib/safeText.js';
 import EmptyState from './EmptyState.jsx';
 import SectionHeader from './SectionHeader.jsx';
-import { fadeUp, inView, stagger } from '../lib/motion.js';
+import { fadeUp, stagger } from '../lib/motion.js';
 
 function formatDate(d) {
   try {
@@ -24,7 +24,8 @@ function EventList({ events }) {
       variants={stagger(0.07)}
       initial="hidden"
       whileInView="visible"
-      viewport={inView}
+      // Sin porcentaje mínimo: el 20% de una lista larga no entra en la pantalla y no aparecería nunca.
+      viewport={{ once: true }}
       className="divide-y divide-slate-200"
     >
       {events.map((e) => (
@@ -98,7 +99,7 @@ export default function EventsSection({ events = [] }) {
 
         {past.length > 0 && (
           <details className="mt-8">
-            <summary className="flex min-h-11 w-fit cursor-pointer items-center font-bold text-petrol-600 hover:underline">
+            <summary className="flex min-h-11 w-fit cursor-pointer items-center font-bold text-petrol-900 hover:underline">
               Actividades anteriores ({past.length})
             </summary>
             <EventList events={past} />

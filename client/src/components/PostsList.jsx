@@ -44,7 +44,7 @@ function postImages(post) {
 /** De qué etapa es, para las listas que mezclan todo el batallón. */
 function StageName({ post }) {
   const stage = localStageBySlug(post.stageSlug);
-  return stage ? <span className="block text-petrol-600">{stage.name}</span> : null;
+  return stage ? <span className="block text-petrol-900">{stage.name}</span> : null;
 }
 
 /** Texto completo de la publicación abierta, debajo de la foto si la tiene. */
@@ -53,7 +53,7 @@ function PostText({ post, showStage, onClose }) {
 
   return (
     <article className="mx-auto mt-4 max-w-2xl rounded-md bg-white p-6 text-petrol-950 sm:p-10">
-      <p className="text-sm font-semibold text-petrol-600">
+      <p className="text-sm font-semibold text-petrol-900">
         {formatDate(post.createdAt)}
         {showStage && <StageName post={post} />}
       </p>
@@ -217,7 +217,7 @@ export default function PostsList({
                         )}
                       </div>
                     ) : compact ? (
-                      <div className="flex aspect-[4/3] items-center justify-center bg-slate-100 px-2 text-center text-xs font-semibold text-slate-600 lg:hidden">
+                      <div className="flex aspect-[4/3] items-center justify-center bg-papel px-2 text-center text-xs font-semibold text-slate-600 lg:hidden">
                         Sin imagen
                       </div>
                     ) : null}
