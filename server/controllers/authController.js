@@ -22,6 +22,7 @@ const { ensureCsrfCookie, generateCsrfValue } = require('../middleware/csrf');
 const { decrypt } = require('../utils/cryptoAtRest');
 const { verifyTotpAntiReplay } = require('../utils/totpSecurity');
 const { audit, maskEmail } = require('../utils/auditLog');
+const { usersReady } = require('../lib/syncUsers');
 
 // Hash bcrypt válido y del mismo costo que los reales: con uno mal formado,
 // compare() vuelve al instante y el tiempo delata qué emails existen.
@@ -100,7 +101,8 @@ async function login(req, res, next) {
 
     const { email, password, totpCode } = body;
 
-    const userFull = await prisma.usuario.findUnique({ where: { email: email.trim() } });
+    await usersReady();
+    const userFull = await prisma.usuario.findUnique({ where: { email } });
     const hash = userFull?.password || DUMMY_HASH;
     const ok = await bcrypt.compare(password, hash);
 
@@ -134,7 +136,7 @@ async function login(req, res, next) {
       const totpResult = verifySync({
         token: totpCode,
         secret: rawSecret,
-        window: 1,
+        epochTolerance: 30, // un código de margen por relojes desfasados
       });
       if (!totpResult.valid) {
         await uniformLoginDelay(120);

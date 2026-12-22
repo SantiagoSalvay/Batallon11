@@ -30,7 +30,7 @@ async function syncUsersFromEnv(env = process.env) {
 
   for (const { key, email: rawEmail, ...data } of accounts) {
     const password = env[key]?.trim();
-    const email = rawEmail?.trim();
+    const email = rawEmail?.trim().toLowerCase();
     if (!password || !email) continue;
     if (!isStrongPassword(password)) {
       // eslint-disable-next-line no-console
@@ -54,4 +54,20 @@ async function syncUsersFromEnv(env = process.env) {
   }
 }
 
-module.exports = { syncUsersFromEnv, isStrongPassword };
+let syncing;
+
+/**
+ * Espera a que los usuarios estén creados. En Amplify el proceso se congela al
+ * terminar una respuesta, así que el trabajo del arranque puede quedar a medias:
+ * el login lo espera. Si falló, el próximo login lo vuelve a intentar.
+ */
+function usersReady() {
+  syncing ??= syncUsersFromEnv().catch((err) => {
+    syncing = undefined;
+    // eslint-disable-next-line no-console
+    console.error('[usuarios] error al sincronizar:', err.message);
+  });
+  return syncing;
+}
+
+module.exports = { syncUsersFromEnv, usersReady, isStrongPassword };

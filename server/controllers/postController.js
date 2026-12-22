@@ -40,8 +40,12 @@ async function listPosts(req, res, next) {
   try {
     const take = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
     const skip = Math.max(Number(req.query.offset) || 0, 0);
+    const withDrafts =
+      req.query.drafts === '1' && ['ADMIN', 'EDITOR'].includes(req.user?.role);
+    // Con borradores la respuesta depende de quién pide: nunca al CDN.
+    if (withDrafts) res.set('Cache-Control', 'no-store');
     const posts = await prisma.publicacion.findMany({
-      where: sitePostWhere,
+      where: withDrafts ? { stageSlug: null } : sitePostWhere,
       include: postInclude,
       orderBy: { createdAt: 'desc' },
       take,

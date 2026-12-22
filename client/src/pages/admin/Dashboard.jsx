@@ -1,234 +1,184 @@
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import {
-  animate,
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useTransform,
-} from 'framer-motion';
-import {
-  ArrowRight,
-  CalendarDays,
-  FileText,
-  Images,
-  Layers,
-  Plus,
-} from 'lucide-react';
-import { api } from '../../services/api.js';
+import { CalendarDays, FileText, Images } from 'lucide-react';
+import { asset } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { roleInfo } from '../../lib/roles.js';
-import { LOCAL_STAGES } from '../../lib/stages.js';
-import { EASE_OUT, fadeUp, stagger } from '../../lib/motion.js';
-import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx';
+import { logoForStage } from '../../lib/stageAssets.js';
+import { LOCAL_STAGES, localStageBySlug } from '../../lib/stages.js';
+import { ListState, StatusPill } from '../../components/admin/AdminUi.jsx';
+import { NoStage } from '../../components/admin/StageScope.jsx';
+import { useAdminList } from '../../components/admin/useAdminSection.js';
 
-const CARDS = [
-  {
-    key: 'posts',
-    label: 'Publicaciones generales',
-    to: '/admin/publicaciones',
-    Icon: FileText,
-  },
-  {
-    key: 'gallery',
-    label: 'Imágenes en galería',
-    to: '/admin/galeria',
-    Icon: Images,
-  },
-  {
-    key: 'events',
-    label: 'Eventos',
-    to: '/admin/eventos',
-    Icon: CalendarDays,
-  },
-];
+const formatDate = (d) => new Date(d).toLocaleDateString('es-AR', { day: 'numeric', month: 'long' });
 
-const QUICK_ACTIONS = [
-  { to: '/admin/publicaciones', label: 'Nueva publicación', Icon: Plus },
-  { to: '/admin/eventos', label: 'Nuevo evento', Icon: CalendarDays },
-  { to: '/admin/galeria', label: 'Subir fotos', Icon: Images },
-];
+function Actions({ items }) {
+  return (
+    <ul className="grid gap-3 sm:grid-flow-col sm:auto-cols-fr sm:gap-4">
+      {items.map(({ to, label, help, Icon }) => (
+        <li key={to}>
+          <Link to={to} className="panel-atajo">
+            <Icon className="h-8 w-8 shrink-0" aria-hidden="true" />
+            <span>
+              <span className="block font-serif text-xl font-bold">{label}</span>
+              <span className="text-sm">{help}</span>
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
-/** Cuenta desde cero hasta el total, o lo muestra directo si se pidió menos movimiento. */
-function CountUp({ value }) {
-  const reduceMotion = useReducedMotion();
-  const count = useMotionValue(0);
-  const display = useTransform(count, (v) => Math.round(v).toString());
+function Section({ title, to, linkLabel, children }) {
+  return (
+    <section>
+      <div className="mb-3 flex items-baseline justify-between gap-4">
+        <h2 className="font-serif text-xl font-bold text-petrol-900">{title}</h2>
+        <Link to={to} className="inline-flex min-h-11 items-center text-sm font-bold text-petrol-600 hover:underline">
+          {linkLabel}
+        </Link>
+      </div>
+      {children}
+    </section>
+  );
+}
 
-  useEffect(() => {
-    if (reduceMotion) {
-      count.set(value);
-      return undefined;
-    }
-    const controls = animate(count, value, { duration: 0.9, ease: EASE_OUT });
-    return () => controls.stop();
-  }, [count, value, reduceMotion]);
+function RecentPosts({ url, params, to }) {
+  const list = useAdminList(url, params);
+  return (
+    <Section title="Últimas publicaciones" to={to} linkLabel="Ver todas">
+      <ListState {...list} emptyTitle="Sin publicaciones" emptyText="La primera que crees va a aparecer acá.">
+        <ul className="public-card divide-y divide-slate-200 rounded-md">
+          {list.items?.slice(0, 4).map((p) => (
+            <li key={p.id}>
+              <Link to={`${to}?editar=${p.id}`} className="block px-4 py-3 hover:underline">
+                <span className="line-clamp-1 font-bold text-petrol-900">{p.title}</span>
+                <span className="mt-1 flex items-center gap-2 text-sm text-slate-600">
+                  <StatusPill published={p.published} />
+                  {formatDate(p.createdAt)}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </ListState>
+    </Section>
+  );
+}
 
-  return <motion.span>{display}</motion.span>;
+function RecentPhotos({ url, params, to }) {
+  const list = useAdminList(url, params);
+  return (
+    <Section title="Fotos" to={to} linkLabel="Ver todas">
+      <ListState {...list} emptyTitle="Sin fotos" emptyText="Las que subas van a aparecer acá.">
+        <ul className="grid grid-cols-3 gap-2">
+          {list.items?.slice(0, 6).map((img) => (
+            <li key={img.id}>
+              <img src={asset(img.imageUrl)} alt={img.caption || ''} loading="lazy" className="aspect-square w-full rounded object-cover" />
+            </li>
+          ))}
+        </ul>
+      </ListState>
+    </Section>
+  );
+}
+
+function NextEvents() {
+  const list = useAdminList('/events', { upcoming: true });
+  return (
+    <Section title="Próximos eventos" to="/admin/eventos" linkLabel="Ver agenda">
+      <ListState {...list} emptyTitle="Sin eventos próximos" emptyText="La portada muestra la agenda vacía.">
+        <ul className="public-card divide-y divide-slate-200 rounded-md">
+          {list.items?.slice(0, 4).map((ev) => (
+            <li key={ev.id}>
+              <Link to={`/admin/eventos?editar=${ev.id}`} className="block px-4 py-3 hover:underline">
+                <span className="line-clamp-1 font-bold text-petrol-900">{ev.title}</span>
+                <span className="text-sm text-slate-600">
+                  {formatDate(ev.date)}
+                  {ev.location ? `, ${ev.location}` : ''}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </ListState>
+    </Section>
+  );
+}
+
+function AdminHome() {
+  return (
+    <div className="space-y-10 lg:space-y-12">
+      <div>
+        <h1 className="public-title mb-5">¿Qué querés publicar?</h1>
+        <Actions
+          items={[
+            { to: '/admin/publicaciones?nuevo=1', label: 'Publicación', help: 'Una novedad con texto y fotos', Icon: FileText },
+            { to: '/admin/galeria?nuevo=1', label: 'Foto', help: 'Para la galería del batallón', Icon: Images },
+            { to: '/admin/eventos?nuevo=1', label: 'Evento', help: 'Una fecha para la agenda', Icon: CalendarDays },
+          ]}
+        />
+      </div>
+
+      <section>
+        <h2 className="font-serif text-xl font-bold text-petrol-900">Contenido de cada etapa</h2>
+        <p className="mb-4 mt-1 text-slate-700">Cada etapa tiene sus propias publicaciones y fotos.</p>
+        <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          {LOCAL_STAGES.map((stage) => (
+            <li key={stage.slug} className="public-card flex items-center gap-4 rounded-md p-3">
+              <img src={logoForStage(stage)} alt="" className="h-14 w-14 shrink-0 object-contain" />
+              <div className="min-w-0">
+                <h3 className="font-bold text-petrol-900">{stage.name}</h3>
+                <p className="flex gap-4 text-sm font-bold text-petrol-600">
+                  <Link to={`/admin/publicaciones-etapa?etapa=${stage.slug}`} aria-label={`Publicaciones de ${stage.name}`} className="inline-flex min-h-11 items-center hover:underline">
+                    Publicaciones
+                  </Link>
+                  <Link to={`/admin/galeria-etapa?etapa=${stage.slug}`} aria-label={`Fotos de ${stage.name}`} className="inline-flex min-h-11 items-center hover:underline">
+                    Fotos
+                  </Link>
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <div className="grid gap-10 lg:grid-cols-2">
+        <RecentPosts url="/posts" params={{ limit: 100, drafts: 1 }} to="/admin/publicaciones" />
+        <NextEvents />
+      </div>
+      <RecentPhotos url="/gallery" to="/admin/galeria" />
+    </div>
+  );
+}
+
+function CoordinatorHome({ stage }) {
+  const params = { stageSlug: stage.slug };
+  return (
+    <div className="space-y-10 lg:space-y-12">
+      <header className="flex items-center gap-5 border-b-4 pb-6" style={{ borderColor: stage.color }}>
+        <img src={logoForStage(stage)} alt="" className="h-24 w-24 shrink-0 object-contain sm:h-32 sm:w-32" />
+        <div>
+          <h1 className="public-title">{stage.name}</h1>
+          <p className="mt-1 text-lg text-slate-700">{stage.motto}</p>
+        </div>
+      </header>
+      <Actions
+        items={[
+          { to: '/admin/publicaciones-etapa?nuevo=1', label: 'Nueva publicación', help: 'Una novedad de tu etapa', Icon: FileText },
+          { to: '/admin/galeria-etapa?nuevo=1', label: 'Subir una foto', help: 'Para la galería de tu etapa', Icon: Images },
+        ]}
+      />
+      <div className="grid gap-10 lg:grid-cols-2">
+        <RecentPosts url="/stage-posts" params={params} to="/admin/publicaciones-etapa" />
+        <RecentPhotos url="/stage-gallery" params={params} to="/admin/galeria-etapa" />
+      </div>
+    </div>
+  );
 }
 
 export default function Dashboard() {
   const { user } = useAuth();
-  const [stats, setStats] = useState(null);
-  const role = roleInfo(user?.role);
-
-  useEffect(() => {
-    let cancelled = false;
-    const count = (result) =>
-      result.status === 'fulfilled' && Array.isArray(result.value.data)
-        ? result.value.data.length
-        : 0;
-
-    Promise.allSettled([
-      api.get('/posts'),
-      api.get('/gallery'),
-      api.get('/events'),
-    ]).then(([p, g, e]) => {
-      if (cancelled) return;
-      setStats({ posts: count(p), gallery: count(g), events: count(e) });
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  return (
-    <div>
-      <AdminPageHeader
-        title="Panel administrativo"
-        description={`Resumen del contenido publicado en el sitio. ${role.scope}.`}
-        badge={
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.12em] ${role.badgeClass}`}
-          >
-            <role.Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            {role.label}
-          </span>
-        }
-        actions={
-          <Link to="/admin/publicaciones" className="btn-primary text-sm">
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            Nueva publicación
-          </Link>
-        }
-      />
-
-      <motion.div
-        variants={stagger(0.08)}
-        initial="hidden"
-        animate="visible"
-        className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
-      >
-        {CARDS.map((card) => (
-          <motion.div key={card.key} variants={fadeUp}>
-            <Link
-              to={card.to}
-              className="group flex h-full flex-col justify-between rounded-2xl border border-white/5 bg-ink-800/60 p-5 transition duration-300 hover:-translate-y-1 hover:border-brand-500/40 hover:bg-ink-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <span className="text-xs font-semibold uppercase tracking-wider text-white/50">
-                  {card.label}
-                </span>
-                <card.Icon
-                  className="h-5 w-5 shrink-0 text-white/30 transition-colors duration-300 group-hover:text-brand-300"
-                  aria-hidden="true"
-                />
-              </div>
-
-              <div className="mt-4 font-display text-4xl font-extrabold tabular-nums text-white">
-                {stats ? <CountUp value={stats[card.key]} /> : '—'}
-              </div>
-
-              <div className="mt-3 flex items-center gap-1 text-xs font-semibold text-brand-300">
-                Administrar
-                <ArrowRight
-                  className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-1"
-                  aria-hidden="true"
-                />
-              </div>
-            </Link>
-          </motion.div>
-        ))}
-      </motion.div>
-
-      <motion.section
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="mt-10"
-      >
-        <h2 className="text-xs font-bold uppercase tracking-[0.16em] text-white/40">
-          Acciones rápidas
-        </h2>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {QUICK_ACTIONS.map((action) => (
-            <Link key={action.label} to={action.to} className="btn-ghost text-sm">
-              <action.Icon className="h-4 w-4" aria-hidden="true" />
-              {action.label}
-            </Link>
-          ))}
-        </div>
-      </motion.section>
-
-      <motion.section
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        className="mt-10"
-      >
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="font-display text-lg font-extrabold">
-              Contenido por etapa
-            </h2>
-            <p className="mt-1 text-sm text-white/55">
-              Cada etapa tiene sus propias publicaciones y su propia galería.
-            </p>
-          </div>
-          <Link
-            to="/admin/publicaciones-etapa"
-            className="btn-ghost gap-1.5 text-sm"
-          >
-            <Layers className="h-4 w-4" aria-hidden="true" />
-            Administrar etapas
-          </Link>
-        </div>
-
-        <motion.ul
-          variants={stagger(0.05)}
-          initial="hidden"
-          animate="visible"
-          className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3"
-        >
-          {LOCAL_STAGES.map((stage) => (
-            <motion.li key={stage.slug} variants={fadeUp}>
-              <Link
-                to="/admin/publicaciones-etapa"
-                className="group flex items-center gap-3 rounded-xl border border-white/5 bg-ink-800/40 px-4 py-3 transition duration-300 hover:border-white/15 hover:bg-ink-800"
-              >
-                <span
-                  className="h-8 w-1 shrink-0 rounded-full transition-all duration-300 group-hover:h-10"
-                  style={{ backgroundColor: stage.color }}
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold text-white">
-                    {stage.name}
-                  </span>
-                  <span className="block truncate text-xs text-white/45">
-                    {stage.motto}
-                  </span>
-                </span>
-                <ArrowRight
-                  className="h-4 w-4 shrink-0 text-white/25 transition-all duration-300 group-hover:translate-x-1 group-hover:text-white/60"
-                  aria-hidden="true"
-                />
-              </Link>
-            </motion.li>
-          ))}
-        </motion.ul>
-      </motion.section>
-    </div>
-  );
+  if (user?.role !== 'COORDINATOR') return <AdminHome />;
+  const stage = localStageBySlug(user.stageSlug);
+  return stage ? <CoordinatorHome stage={stage} /> : <NoStage />;
 }

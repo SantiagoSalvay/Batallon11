@@ -31,6 +31,8 @@ function getCookie(name) {
   return m ? decodeURIComponent(m[1]) : '';
 }
 
+const inPanel = () => window.location.pathname.startsWith('/admin');
+
 api.interceptors.request.use((config) => {
   const csrf = getCookie(CSRF_COOKIE);
   if (csrf) {
@@ -38,7 +40,7 @@ api.interceptors.request.use((config) => {
     config.headers['X-CSRF-Token'] = csrf;
   }
   // El CDN guarda los listados públicos un minuto; con ?t= el panel ve siempre lo último.
-  if (config.method === 'get' && window.location.pathname.startsWith('/admin')) {
+  if (config.method === 'get' && inPanel()) {
     config.params = { ...config.params, t: Date.now() };
   }
   return config;
@@ -76,7 +78,9 @@ api.interceptors.response.use(
       if (
         url.includes('/auth/login') ||
         url.includes('/auth/refresh') ||
-        url.includes('/auth/me')
+        // En el sitio público un 401 es lo normal; en el panel, al recargar con el
+        // access token vencido hay que renovar y no cerrar la sesión.
+        (url.includes('/auth/me') && !inPanel())
       ) {
         return Promise.reject(error);
       }

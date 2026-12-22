@@ -58,6 +58,14 @@ describe('renovación de sesión', () => {
     expect(count('/a')).toBe(2);
   });
 
+  it('al recargar el panel, /auth/me renueva la sesión; en el sitio público no', async () => {
+    await expect(api.get('/auth/me')).rejects.toMatchObject({ response: { status: 401 } });
+    expect(count('/auth/refresh')).toBe(0);
+    window.history.pushState({}, '', '/admin');
+    await expect(api.get('/auth/me')).resolves.toMatchObject({ status: 200 });
+    expect(count('/auth/refresh')).toBe(1);
+  });
+
   it('devuelve el error del reintento, no el 401 original', async () => {
     await expect(api.post('/bad')).rejects.toMatchObject({ response: { status: 400 } });
   });

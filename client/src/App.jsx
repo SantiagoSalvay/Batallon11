@@ -6,7 +6,6 @@ import PublicLayout from './layouts/PublicLayout.jsx';
 import Home from './pages/Home.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import RoleRoute from './components/RoleRoute.jsx';
-import CoordinatorIndexRedirect from './components/CoordinatorIndexRedirect.jsx';
 
 // Solo la portada viaja en el paquete inicial; el resto se baja al entrar.
 const PublicationsPage = lazy(() => import('./pages/PublicationsPage.jsx'));
@@ -50,7 +49,7 @@ export default function App() {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<CoordinatorIndexRedirect><Dashboard /></CoordinatorIndexRedirect>} />
+              <Route index element={<Dashboard />} />
               <Route path="publicaciones" element={<RoleRoute allow={['ADMIN', 'EDITOR']}><PostsAdmin /></RoleRoute>} />
               <Route path="publicaciones-etapa" element={<StagePostsAdmin />} />
               <Route path="galeria" element={<RoleRoute allow={['ADMIN', 'EDITOR']}><GalleryAdmin /></RoleRoute>} />

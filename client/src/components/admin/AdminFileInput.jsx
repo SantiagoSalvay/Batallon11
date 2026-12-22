@@ -91,9 +91,9 @@ export default function AdminFileInput({
   const reachedMax = multiple && count >= maxFiles;
 
   const statusText = (() => {
-    if (busy) return 'Preparando imagen…';
+    if (busy) return 'Preparando fotos…';
     if (count === 0) {
-      return currentImageUrl ? 'Imagen actual cargada' : 'Sin archivo seleccionado';
+      return currentImageUrl ? 'Se mantiene la actual' : 'Ninguna elegida';
     }
     if (!multiple) return selectedFiles[0].name;
     return `${count} foto${count > 1 ? 's' : ''} seleccionada${count > 1 ? 's' : ''}`;
@@ -101,28 +101,38 @@ export default function AdminFileInput({
 
   return (
     <div>
-      <label className="label" htmlFor={id}>
+      <input
+        ref={inputRef}
+        id={id}
+        type="file"
+        accept="image/*"
+        required={required && count === 0}
+        multiple={multiple}
+        onChange={handleChange}
+        className="peer sr-only"
+      />
+      <label className="panel-label" htmlFor={id}>
         {label}
       </label>
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="panel-archivo">
         <label
           htmlFor={id}
-          className={`btn-ghost w-fit cursor-pointer text-sm ${
+          className={`panel-accion w-fit cursor-pointer ${
             reachedMax || busy ? 'pointer-events-none opacity-40' : ''
           }`}
         >
-          {multiple ? 'Agregar fotos' : 'Seleccionar archivo'}
+          {multiple ? 'Agregar fotos' : file ? 'Cambiar foto' : 'Elegir foto'}
         </label>
-        <span className="min-w-0 truncate text-sm text-white/60" aria-live="polite">{statusText}</span>
+        <span className="min-w-0 truncate text-sm text-slate-700" aria-live="polite">{statusText}</span>
       </div>
       {multiple && (
-        <div className="mt-1 text-xs text-white/45">
+        <div className="mt-2 text-sm text-slate-600">
           Hasta {maxFiles} fotos{reachedMax ? ' (máximo alcanzado)' : ''}
         </div>
       )}
 
       {errors.length > 0 && (
-        <div role="alert" className="mt-2 space-y-1 text-sm text-red-200">
+        <div role="alert" className="mt-2 space-y-1 text-sm font-semibold text-red-700">
           {errors.map((msg) => (
             <p key={msg}>{msg}</p>
           ))}
@@ -134,7 +144,7 @@ export default function AdminFileInput({
           {previews.map((p, index) => (
             <div
               key={p.key}
-              className="group relative aspect-square overflow-hidden rounded-lg border border-white/10 bg-white/5"
+              className="relative aspect-square overflow-hidden rounded border border-slate-300"
             >
               <img src={p.url} alt={p.name} className="h-full w-full object-cover" />
               {multiple && (
@@ -145,7 +155,7 @@ export default function AdminFileInput({
               <button
                 type="button"
                 onClick={() => removeAt(index)}
-                className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/80 text-sm font-bold text-white transition hover:bg-red-500 sm:opacity-0 sm:group-hover:opacity-100"
+                className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-full bg-black/80 text-lg font-bold text-white hover:bg-red-700"
                 aria-label="Quitar foto"
               >
                 ×
@@ -154,17 +164,6 @@ export default function AdminFileInput({
           ))}
         </div>
       )}
-
-      <input
-        ref={inputRef}
-        id={id}
-        type="file"
-        accept="image/*"
-        required={required && count === 0}
-        multiple={multiple}
-        onChange={handleChange}
-        className="sr-only"
-      />
     </div>
   );
 }

@@ -63,7 +63,7 @@ CSRF: all mutating `/api` routes require a CSRF token (`server/middleware/csrf.j
 
 ### Roles and stage scoping
 
-Three roles (`ADMIN`, `EDITOR`, `COORDINATOR`) on `Usuario.role`. `COORDINATOR` accounts are pinned to one stage via `Usuario.stageSlug`; `requireStageScope` (`server/middleware/auth.js`) auto-fills or validates `stageSlug` on requests so a coordinator can only ever touch their own stage's content. On the client, `RoleRoute` gates admin pages by role and `CoordinatorIndexRedirect` sends coordinators straight to their stage's content instead of the general dashboard.
+Three roles (`ADMIN`, `EDITOR`, `COORDINATOR`) on `Usuario.role`. `COORDINATOR` accounts are pinned to one stage via `Usuario.stageSlug`; `requireStageScope` (`server/middleware/auth.js`) auto-fills or validates `stageSlug` on requests so a coordinator can only ever touch their own stage's content. On the client, `RoleRoute` gates admin pages by role and `Dashboard` shows coordinators their stage's home instead of the general one.
 
 ### Stages are static config, not a DB table
 

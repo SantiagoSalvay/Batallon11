@@ -20,7 +20,7 @@ const { correlationId } = require('./middleware/correlationId');
 const { requireCsrf } = require('./middleware/csrf');
 const errorHandler = require('./middleware/errorHandler');
 const { cleanupExpiredRecords } = require('./jobs/cleanupExpiredRecords');
-const { syncUsersFromEnv } = require('./lib/syncUsers');
+const { usersReady } = require('./lib/syncUsers');
 const { serveMedia } = require('./utils/storage');
 
 const authRoutes = require('./routes/auth');
@@ -185,7 +185,7 @@ app.use('/api', (req, res, next) => {
   const cacheable = req.method === 'GET' && !req.query.t && PUBLIC_LISTS.test(req.path);
   res.set(
     'Cache-Control',
-    cacheable ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400' : 'no-store'
+    cacheable ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' : 'no-store'
   );
   next();
 });
@@ -197,17 +197,6 @@ app.use('/api/stage-posts', stagePostRoutes);
 app.use('/api/gallery', galleryRoutes);
 app.use('/api/stage-gallery', stageGalleryRoutes);
 app.use('/api/events', eventRoutes);
-
-if (isProd) {
-  const clientDistPath = path.resolve(__dirname, 'public');
-  app.use(express.static(clientDistPath));
-  app.get('*', (req, res, next) => {
-    if (req.path.startsWith('/api')) return next();
-    res.sendFile(path.join(clientDistPath, 'index.html'), (err) => {
-      if (err) next(err);
-    });
-  });
-}
 
 app.use((req, res, _next) => {
   res.status(404).json({
@@ -237,10 +226,7 @@ const server = app.listen(PORT, HOST, () => {
     // eslint-disable-next-line no-console
     console.error('[cleanup] error al iniciar:', err.message);
   });
-  syncUsersFromEnv().catch((err) => {
-    // eslint-disable-next-line no-console
-    console.error('[usuarios] error al sincronizar:', err.message);
-  });
+  usersReady();
   if (process.env.NODE_ENV !== 'test') {
     setInterval(
       () => cleanupExpiredRecords().catch(() => {}),

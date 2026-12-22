@@ -32,7 +32,10 @@ const stagePostBodySchema = postBodySchema.extend({
     .regex(/^[a-z0-9-]+$/, 'Slug inválido'),
 });
 
-const stagePostBodyUpdateSchema = stagePostBodySchema.partial();
+// partial() conserva el default(true) de published: editar un borrador lo publicaba.
+const stagePostBodyUpdateSchema = stagePostBodySchema
+  .partial()
+  .extend({ published: publishedFieldOptional });
 
 const eventBodySchema = z.object({
   title: z.string().trim().min(1).max(200),

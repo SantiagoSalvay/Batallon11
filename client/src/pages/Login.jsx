@@ -1,10 +1,17 @@
 import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
-import { m as motion } from 'framer-motion';
+import { useLocation, useNavigate } from 'react-router';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { BRAND_LOGO } from '../lib/stageAssets.js';
+import { loginErrorMessage } from '../lib/loginError.js';
 import { safeInternalPath } from '../lib/safeRedirect.js';
+import BackLink from '../components/BackLink.jsx';
 import Seo from '../components/Seo.jsx';
+
+// text-base: con menos de 16px, el iPhone hace zoom al tocar el campo.
+const field =
+  'w-full rounded-md border border-slate-400 bg-white px-4 py-3 text-base text-petrol-950 placeholder-slate-500';
+const label = 'mb-1.5 block text-sm font-semibold text-petrol-950';
 
 export default function Login() {
   const { login } = useAuth();
@@ -14,133 +21,125 @@ export default function Login() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [needTotp, setNeedTotp] = useState(false);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
 
+  const submit = async (e) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
 
-
-const submit = async (e) => {
-  e.preventDefault();
-  setError(null);
-  setLoading(true);
-
-  try {
-    const code = needTotp ? totpCode.trim() : undefined;
-
-    const user = await login(email, password, code || undefined, undefined);
-
-    const role = user.role?.toUpperCase();
-
-let redirectTo = "/"; // default SIEMPRE
-
-if (role === "ADMIN") {
-  redirectTo = "/admin";
-} else if (role === "COORDINATOR") {
-  if (user.stageSlug) {
-    redirectTo = `/admin/stage/${user.stageSlug}`;
-  } else if (user.stageId) {
-    redirectTo = `/admin/stage/${user.stageId}`;
-  } else if (user.stage?.slug) {
-    redirectTo = `/admin/stage/${user.stage.slug}`;
-  } else {
-    redirectTo = "/admin";
-  }
-} else if (from && from !== "/") {
-  redirectTo = from;
-}
-
-    navigate(redirectTo, { replace: true });
-
-  } catch (err) {
-    const data = err.response?.data;
-
-    if (data?.code === 'MFA_REQUIRED') {
-      setNeedTotp(true);
-      setError('Ingresá el código de tu app de autenticación.');
-    } else {
-      setError(data?.message || 'No se pudo iniciar sesión');
+    try {
+      await login(email, password, needTotp ? totpCode : undefined);
+      // Cada rol cae en su pantalla: lo deciden Dashboard y RoleRoute.
+      navigate(from, { replace: true });
+    } catch (err) {
+      if (err.response?.data?.code === 'MFA_REQUIRED') {
+        setNeedTotp(true);
+      } else {
+        setError(loginErrorMessage(err, needTotp));
+      }
+      setLoading(false);
     }
+  };
 
-  } finally {
-    setLoading(false);
-  }
-};
-
- 
   return (
-    <section className="min-h-screen grid place-items-center px-4 py-24 grain relative overflow-hidden">
-      <Seo title="Acceso administrador" noindex />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-br from-ink-900 via-ink-800 to-brand-900 opacity-80" />
-      <motion.form
-        initial={{ y: 20, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        onSubmit={submit}
-        className="card w-full max-w-md p-8"
-      >
-        <div className="flex items-center gap-3 mb-6">
-          <img src={BRAND_LOGO} alt="Batallón 11" className="h-12 w-12 object-contain" />
+    <main className="public-site grid min-h-screen place-items-center bg-petrol-900 px-4 py-10">
+      <Seo title="Ingreso al panel" noindex />
+      <form onSubmit={submit} className="w-full max-w-md rounded-lg bg-white p-6 sm:p-9">
+        <div className="mb-7 flex items-center gap-4">
+          <img src={BRAND_LOGO} alt="" width="64" height="64" className="h-16 w-16 object-contain" />
           <div>
-            <h1 className="text-xl font-bold">Acceso administrador</h1>
-            <p className="text-xs text-white/60">Panel del Batallón 11</p>
+            <h1 className="font-serif text-2xl font-bold text-petrol-900">Ingreso al panel</h1>
+            <p className="text-sm text-slate-600">Administración y coordinadores</p>
           </div>
         </div>
 
-        {error && (
-          <div className="mb-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-200 px-3 py-2 text-sm">
-            {error}
-          </div>
-        )}
+        <div role="alert">
+          {error && (
+            <p className="mb-5 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+              {error}
+            </p>
+          )}
+        </div>
 
-        <label className="label">Email</label>
+        <label htmlFor="email" className={label}>Email</label>
         <input
+          id="email"
+          name="email"
           type="email"
           autoComplete="username"
+          autoCapitalize="none"
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className="field"
-          placeholder="tu@email.com"
+          className={field}
         />
 
-        <label className="label mt-4">Contraseña</label>
-        <input
-          type="password"
-          autoComplete="current-password"
-          required
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          className="field"
-          placeholder="••••••••"
-        />
+        <label htmlFor="password" className={`${label} mt-5`}>Contraseña</label>
+        <div className="relative">
+          <input
+            id="password"
+            name="password"
+            type={showPassword ? 'text' : 'password'}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck="false"
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={`${field} pr-14`}
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-md text-slate-600 hover:text-petrol-900"
+          >
+            {showPassword ? (
+              <EyeOff className="h-5 w-5" aria-hidden="true" />
+            ) : (
+              <Eye className="h-5 w-5" aria-hidden="true" />
+            )}
+          </button>
+        </div>
 
         {needTotp && (
           <>
-            <label className="label mt-4">Código TOTP (6 dígitos)</label>
+            <label htmlFor="totp" className={`${label} mt-5`}>Código de verificación</label>
             <input
+              id="totp"
+              name="totp"
               type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
               pattern="[0-9]{6}"
               maxLength={6}
-              required={needTotp}
+              required
+              autoFocus
+              aria-describedby="totp-ayuda"
               value={totpCode}
-              onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              className="field"
-              placeholder="000000"
+              onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
+              className={field}
             />
+            <p id="totp-ayuda" className="mt-1.5 text-sm text-slate-600">
+              Son los 6 números que muestra tu app de autenticación.
+            </p>
           </>
         )}
 
-        <button className="btn-primary w-full mt-6" disabled={loading}>
-          {loading ? 'Ingresando…' : 'Iniciar sesión'}
+        <button className="public-button-primary mt-7 w-full disabled:cursor-wait disabled:opacity-70" disabled={loading}>
+          {loading ? 'Ingresando…' : 'Ingresar'}
         </button>
 
-        <Link to="/" className="block text-center text-sm text-white/60 mt-4 hover:text-white">
-          ← Volver al sitio
-        </Link>
-      </motion.form>
-    </section>
+        <div className="mt-6 text-center">
+          <BackLink to="/">Volver al sitio</BackLink>
+        </div>
+      </form>
+    </main>
   );
 }

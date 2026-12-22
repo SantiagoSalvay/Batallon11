@@ -15,7 +15,7 @@ const { validateBody } = require('../middleware/validateRequest');
 const { postBodySchema, postBodyUpdateSchema } = require('../schemas/contentSchemas');
 const { MAX_POST_IMAGES } = require('../utils/publicacionApi');
 
-router.get('/', listPosts);
+router.get('/', attachUserOptional, listPosts);
 router.get('/:id', attachUserOptional, getPost);
 
 router.post(

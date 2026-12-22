@@ -62,44 +62,6 @@
       padding-right: max(2rem, calc((100vw - 80rem) / 2 + 2rem));
     }
   }
-  .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-2.5 font-semibold transition focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-ink-900 disabled:opacity-50 disabled:cursor-not-allowed;
-  }
-  .btn-primary {
-    @apply btn bg-brand-500 hover:bg-brand-600 text-white focus:ring-brand-400 shadow-glow;
-  }
-  .btn-accent {
-    @apply btn bg-accent-500 hover:bg-accent-600 text-ink-900 focus:ring-accent-500;
-  }
-  .btn-ghost {
-    @apply btn bg-white/5 hover:bg-white/10 text-white border border-white/10;
-  }
-  .card {
-    @apply rounded-2xl bg-ink-800/60 border border-white/5 backdrop-blur-sm overflow-hidden;
-  }
-  .field {
-    @apply w-full rounded-xl bg-ink-800 border border-white/10 px-4 py-2.5 text-white placeholder-white/40 focus:outline-none focus:ring-2 focus:ring-brand-500;
-  }
-  .label {
-    @apply block text-sm font-medium text-white/70 mb-1;
-  }
-  .admin-date-field {
-    color-scheme: dark;
-  }
-  .admin-date-field::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-    opacity: 0.8;
-    filter: invert(1);
-  }
-  .admin-date-field::-webkit-calendar-picker-indicator:hover {
-    opacity: 1;
-  }
-  .badge {
-    @apply inline-flex items-center rounded-full bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-white/80;
-  }
-  .section-title {
-    @apply text-3xl sm:text-4xl font-extrabold;
-  }
   .public-section {
     @apply bg-papel text-petrol-950;
   }
@@ -182,6 +144,114 @@
     }
   }
 
+  /* Panel: controles de 44 px o más, pensados para usarse con el pulgar. */
+  .panel-nav {
+    @apply flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left font-semibold text-white/85 transition-colors hover:bg-white/10 hover:text-white;
+  }
+  .panel-nav.active {
+    @apply bg-sol hover:bg-sol;
+    color: theme('colors.petrol.950');
+  }
+  .panel-mini {
+    @apply flex min-h-11 min-w-11 flex-col items-center justify-center rounded-md text-xs font-semibold text-white;
+  }
+  .panel-tab {
+    @apply flex min-h-16 flex-1 flex-col items-center justify-center gap-1 border-t-4 border-transparent text-xs font-semibold text-white/80;
+  }
+  .panel-tab-activa {
+    @apply border-sol text-sol;
+  }
+  .panel-label {
+    @apply mb-1.5 block font-bold text-petrol-900;
+  }
+  .panel-field {
+    @apply block min-h-12 w-full rounded-md border border-slate-500 bg-white px-3.5 py-2.5 text-base text-petrol-950;
+  }
+  .panel-nuevo,
+  .panel-guardar {
+    @apply inline-flex min-h-12 w-full shrink-0 items-center justify-center gap-2 rounded-md bg-sol px-5 font-bold transition-colors hover:bg-petrol-900 hover:text-white disabled:cursor-wait disabled:opacity-60 sm:w-auto;
+    color: theme('colors.petrol.950');
+  }
+  .panel-nuevo:hover,
+  .panel-guardar:hover {
+    color: #fff;
+  }
+  .panel-atajo {
+    @apply flex h-full items-center gap-4 rounded-md bg-petrol-900 p-5 text-white transition-colors hover:bg-petrol-600 sm:flex-col sm:items-start sm:p-6;
+  }
+  .panel-atajo svg {
+    @apply text-sol;
+  }
+  .panel-accion {
+    @apply inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-slate-300 px-4 text-sm font-bold text-petrol-900 transition-colors hover:border-petrol-900 sm:flex-none;
+  }
+  .panel-accion-borrar {
+    @apply text-red-700 hover:border-red-700;
+  }
+  .panel-boton-borrar {
+    @apply inline-flex min-h-11 items-center justify-center rounded-md bg-red-700 px-5 text-sm font-bold text-white hover:bg-red-800 disabled:opacity-60;
+  }
+  .panel-archivo {
+    @apply flex flex-wrap items-center gap-x-4 gap-y-2;
+  }
+  .peer:focus-visible ~ .panel-archivo .panel-accion {
+    outline: 3px solid theme('colors.petrol.600');
+    outline-offset: 3px;
+  }
+  .panel-opcion {
+    @apply flex cursor-pointer gap-3 rounded-md border border-slate-300 p-4;
+  }
+  .panel-opcion input {
+    @apply mt-1 h-5 w-5 shrink-0;
+    accent-color: theme('colors.petrol.600');
+  }
+  .panel-opcion:has(:checked) {
+    border-color: theme('colors.petrol.600');
+    box-shadow: inset 0 0 0 1px theme('colors.petrol.600');
+  }
+  .panel-estado {
+    @apply rounded px-2 py-0.5 text-xs font-bold;
+  }
+  .panel-estado-si {
+    @apply bg-emerald-100 text-emerald-900;
+  }
+  .panel-estado-no {
+    @apply bg-slate-200 text-slate-800;
+  }
+  .panel-aviso {
+    @apply mb-6 flex gap-3 rounded-md border-l-4 px-4 py-3 font-semibold;
+  }
+  .panel-aviso-ok {
+    @apply border-emerald-600 bg-emerald-100 text-emerald-900;
+  }
+  .panel-aviso-error {
+    @apply border-red-700 bg-red-100 text-red-900;
+  }
+  .panel-vacio {
+    @apply rounded-md p-6 sm:p-10;
+    background-color: rgb(2 58 84 / 0.06);
+  }
+  .panel-etapa {
+    @apply flex flex-col items-center gap-1.5 rounded-md border border-slate-300 bg-white p-2.5 text-center text-xs font-bold leading-tight text-petrol-900 transition-colors hover:border-petrol-900;
+  }
+  .panel-etapa[aria-current] {
+    border-color: theme('colors.petrol.600');
+    box-shadow: inset 0 0 0 2px theme('colors.petrol.600');
+  }
+  .panel-pestana {
+    @apply -mb-px flex min-h-11 items-center border-b-4 border-transparent font-bold text-slate-600 hover:text-petrol-900;
+  }
+  .panel-pestana.active {
+    @apply text-petrol-900;
+    border-color: theme('colors.sol');
+  }
+  .panel-dialogo {
+    @apply m-auto w-[calc(100vw-2rem)] max-w-md rounded-md bg-white p-6 text-petrol-950;
+  }
+  .panel-dialogo::backdrop {
+    background-color: rgb(3 26 39 / 0.7);
+  }
+
   .stage-gallery-carousel {
     @apply -mx-4 px-4 sm:mx-0 sm:px-0;
   }
@@ -250,6 +320,55 @@
 }
 .page-dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]) {
   @apply border-noche-700;
+}
+.page-dark .panel-label,
+.page-dark .panel-accion,
+.page-dark .panel-etapa,
+.page-dark .panel-pestana.active {
+  @apply text-white;
+}
+.page-dark .panel-field {
+  @apply border-slate-400 bg-noche-950 text-white;
+  color-scheme: dark;
+}
+.page-dark .panel-accion,
+.page-dark .panel-opcion,
+.page-dark .panel-etapa {
+  @apply border-noche-700 hover:border-white;
+}
+.page-dark .panel-etapa,
+.page-dark .panel-vacio,
+.page-dark .panel-dialogo {
+  @apply bg-noche-900;
+}
+.page-dark .panel-dialogo {
+  @apply text-white;
+}
+.page-dark .panel-opcion:has(:checked),
+.page-dark .panel-etapa[aria-current] {
+  border-color: theme('colors.sol');
+  box-shadow: inset 0 0 0 1px theme('colors.sol');
+}
+.page-dark .panel-opcion input {
+  accent-color: theme('colors.sol');
+}
+.page-dark .panel-pestana {
+  @apply text-slate-300;
+}
+.page-dark .panel-accion-borrar,
+.page-dark.panel .text-red-700 {
+  @apply text-red-300;
+}
+.page-dark .panel-nuevo:hover,
+.page-dark .panel-guardar:hover {
+  background-color: #fff;
+  color: theme('colors.petrol.950');
+}
+.page-dark .peer:focus-visible ~ .panel-archivo .panel-accion {
+  outline-color: theme('colors.sol');
+}
+.page-dark.panel .text-petrol-600 {
+  @apply text-petrol-300;
 }
 .page-dark .hover\:text-petrol-900:hover {
   @apply text-white;

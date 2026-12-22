@@ -90,10 +90,11 @@ async function serveMedia(req, res, next) {
     const object = await getS3Client().send(
       new GetObjectCommand({ Bucket: process.env.BUCKET_NAME, Key: key })
     );
+    // Una hora y no más: una foto borrada (de un chico, por ejemplo) tiene que dejar de verse.
     res.set({
       'Content-Type': 'image/webp',
       'Content-Length': String(object.ContentLength),
-      'Cache-Control': 'public, max-age=31536000, s-maxage=31536000, immutable',
+      'Cache-Control': 'public, max-age=3600',
     });
     object.Body.on('error', next).pipe(res);
   } catch (err) {
