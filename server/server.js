@@ -1,6 +1,8 @@
 require('dotenv').config({
   path: require('path').resolve(__dirname, '.env')
 });
+// Una NODE_ENV=development suelta en Amplify apagaría CSP, HSTS y cookies seguras.
+if (process.env.AMPLIFY_DATABASE_HOST) process.env.NODE_ENV = 'production';
 const { validateEnv } = require('./config/validateEnv');
 validateEnv();
 
@@ -18,6 +20,8 @@ const { correlationId } = require('./middleware/correlationId');
 const { requireCsrf } = require('./middleware/csrf');
 const errorHandler = require('./middleware/errorHandler');
 const { cleanupExpiredRecords } = require('./jobs/cleanupExpiredRecords');
+const { syncUsersFromEnv } = require('./lib/syncUsers');
+const { serveMedia } = require('./utils/storage');
 
 const authRoutes = require('./routes/auth');
 const stageRoutes = require('./routes/stages');
@@ -30,7 +34,10 @@ const eventRoutes = require('./routes/events');
 const app = express();
 app.disable('x-powered-by');
 
-if (process.env.TRUST_PROXY === 'true') {
+if (process.env.AMPLIFY_DATABASE_HOST) {
+  // La IP real es la cuarta desde el final de X-Forwarded-For (3 proxies de Amplify).
+  app.set('trust proxy', 4);
+} else if (process.env.TRUST_PROXY === 'true') {
   app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS || 1));
 }
 
@@ -38,7 +45,7 @@ const PORT = process.env.PORT || 4000;
 const CLIENT_PORT = Number(process.env.CLIENT_PORT || 5173);
 const isProd = process.env.NODE_ENV === 'production';
 const corsOrigins = isProd
-  ? (process.env.CLIENT_URL || 'http://localhost:5173')
+  ? (process.env.CLIENT_URL || process.env.AMPLIFY_APP_URL || '')
       .split(',')
       .map((s) => s.trim())
       .filter(Boolean)
@@ -146,6 +153,8 @@ app.use(
   })
 );
 
+app.get('/media/*', serveMedia);
+
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: Number(process.env.API_RATE_LIMIT_MAX || (isProd ? 150 : 5000)),
@@ -155,16 +164,7 @@ const apiLimiter = rateLimit({
 });
 app.use('/api', apiLimiter);
 
-app.use('/api', (req, res, next) => {
-  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(req.method)) {
-    return next();
-  }
-  const pathOnly = req.originalUrl.split('?')[0];
-  if (/\/api\/auth\/(refresh|prepare)$/.test(pathOnly)) {
-    return next();
-  }
-  return requireCsrf(req, res, next);
-});
+app.use('/api', requireCsrf);
 
 app.get('/api/health', async (_req, res) => {
   try {
@@ -175,6 +175,19 @@ app.get('/api/health', async (_req, res) => {
       .status(503)
       .json(isProd ? { status: 'error' } : { status: 'error', db: 'disconnected' });
   }
+});
+
+// Nada de /api se guarda en el CDN salvo los listados públicos, que no dependen
+// de quién pide. El panel los pide con ?t= para no ver una copia vieja.
+const PUBLIC_LISTS =
+  /^\/(posts|events|gallery|stage-gallery(\/mixed)?|stages(\/[a-z0-9-]+(\/(posts|gallery))?)?)\/?$/;
+app.use('/api', (req, res, next) => {
+  const cacheable = req.method === 'GET' && !req.query.t && PUBLIC_LISTS.test(req.path);
+  res.set(
+    'Cache-Control',
+    cacheable ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=86400' : 'no-store'
+  );
+  next();
 });
 
 app.use('/api/auth', authRoutes);
@@ -223,6 +236,10 @@ const server = app.listen(PORT, HOST, () => {
   cleanupExpiredRecords().catch((err) => {
     // eslint-disable-next-line no-console
     console.error('[cleanup] error al iniciar:', err.message);
+  });
+  syncUsersFromEnv().catch((err) => {
+    // eslint-disable-next-line no-console
+    console.error('[usuarios] error al sincronizar:', err.message);
   });
   if (process.env.NODE_ENV !== 'test') {
     setInterval(

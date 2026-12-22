@@ -22,10 +22,10 @@ export default function Home() {
     if (!target) return;
     const t = setTimeout(() => {
       if (target === 'top') {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0 });
       } else {
         const el = document.getElementById(target);
-        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        if (el) el.scrollIntoView({ block: 'start' });
       }
       window.history.replaceState({}, '');
     }, 150);
@@ -60,15 +60,17 @@ export default function Home() {
       <AboutSection />
       <StagesGrid stages={LOCAL_STAGES} />
       <EventsSection events={events} />
-      <Gallery
-        title="Galería de Nuestro Batallón"
-        images={stageGalleryImages}
-        maxItems={8}
-        layout="carousel"
-        viewAllLink="/galeria"
-        viewAllLabel="Ver todas las fotos"
-        viewAllThreshold={3}
-      />
+      {stageGalleryImages.length > 0 && (
+        <Gallery
+          title="Galería de nuestro batallón"
+          images={stageGalleryImages}
+          maxItems={8}
+          layout="carousel"
+          viewAllLink="/galeria"
+          viewAllLabel="Ver todas las fotos"
+          viewAllThreshold={3}
+        />
+      )}
       <VisitUsSection />
       <ContactSection />
     </>

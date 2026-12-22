@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { api } from '../services/api.js';
 import Gallery from '../components/Gallery.jsx';
+import BackLink from '../components/BackLink.jsx';
 import Seo from '../components/Seo.jsx';
 import { LOCAL_STAGES } from '../lib/stages.js';
 import { breadcrumbLd } from '../lib/seo.js';
@@ -56,28 +56,23 @@ export default function GalleryPage() {
 
   if (loading) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-stone-50 pt-24 text-slate-500">
+      <div className="grid min-h-[60vh] place-items-center bg-papel pt-24 text-slate-500">
         {seo}
-        Cargando...
+        <p role="status">Cargando…</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-stone-50 pt-16">
+    <div className="bg-papel pt-16">
       {seo}
       <div className="container-app pb-2 pt-8">
-        <Link
-          to="/"
-          className="text-sm font-semibold text-slate-500 transition hover:text-blue-950"
-        >
-          {'<-'} Volver al inicio
-        </Link>
+        <BackLink to="/">Volver al inicio</BackLink>
       </div>
       {error ? (
         <div className="container-app py-8 text-sm text-red-700">{error}</div>
       ) : (
-        <Gallery title="Galeria de Nuestro Batallon" images={images} />
+        <Gallery title="Galería de nuestro batallón" images={images} />
       )}
     </div>
   );

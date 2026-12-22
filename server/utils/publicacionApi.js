@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 const prisma = require('../config/prisma');
-const { resolveStorageUrl } = require('./supabaseStorage');
+const { resolveStorageUrl } = require('./storage');
 
 const MAX_POST_IMAGES = 6;
 

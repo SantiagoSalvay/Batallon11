@@ -1,4 +1,5 @@
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
+import { fadeUp, inView } from '../lib/motion.js';
 
 const LEADERS = [
   {
@@ -29,118 +30,60 @@ function WhatsAppIcon({ className }) {
   );
 }
 
-function LeaderWhatsAppButton({ leader, idx, variant }) {
-  const isMobile = variant === 'mobile';
-
+function LeaderWhatsAppButton({ leader }) {
   return (
-    <motion.a
+    <a
       href={buildWhatsAppUrl(leader.phone)}
       target="_blank"
       rel="noopener noreferrer"
-      initial={{ opacity: 0, y: 10 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ delay: idx * 0.08, duration: 0.4 }}
-      className={
-        isMobile
-          ? 'contact-whatsapp-pill'
-          : 'rounded-md border border-white/15 bg-white/5 p-4 transition hover:border-emerald-400/60 hover:bg-emerald-500/10'
-      }
+      className="flex items-center gap-3 rounded-md border border-white/20 p-4 transition-colors hover:border-emerald-300 hover:bg-white/5"
     >
-      {isMobile ? (
-        <>
-          <WhatsAppIcon className="h-5 w-5 shrink-0" />
-          <span>{leader.name}</span>
-        </>
-      ) : (
-        <div className="flex items-center gap-3">
-          <WhatsAppIcon className="h-6 w-6 text-emerald-300" />
-          <div>
-            <div className="font-display font-extrabold">{leader.name}</div>
-            <div className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-white/55">
-              {leader.role}
-            </div>
-          </div>
-        </div>
-      )}
-    </motion.a>
+      <WhatsAppIcon className="h-7 w-7 shrink-0 text-emerald-300" />
+      <span>
+        <span className="block font-serif text-lg font-bold">{leader.name}</span>
+        <span className="block text-sm text-white/75">{leader.role}</span>
+      </span>
+    </a>
   );
 }
 
 export default function ContactSection() {
   return (
-    <section id="contacto" className="relative isolate overflow-hidden bg-slate-950 text-white">
-      <div className="absolute inset-0 -z-10 lg:hidden">
-        <img
-          src="/Seccion_Contacto.jpg"
-          alt=""
-          className="h-full w-full object-cover object-top"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-slate-950/85 via-slate-950/75 to-slate-950/95" />
-      </div>
+    <section id="contacto" className="on-petrol overflow-hidden bg-petrol-900 text-white">
+      <div className="container-app grid gap-10 pt-16 sm:pt-20 lg:grid-cols-2 lg:gap-14">
+        <motion.div
+          variants={fadeUp}
+          initial="hidden"
+          whileInView="visible"
+          viewport={inView}
+          className="lg:order-2 lg:self-center lg:pb-20"
+        >
+          <p className="text-sm font-semibold text-petrol-300">Contacto</p>
+          <h2 className="mt-2 font-serif text-3xl font-bold leading-[1.15] sm:text-[2.6rem]">
+            Hablemos con alguien del batallón
+          </h2>
+          <p className="mt-5 max-w-xl text-base leading-7 text-white/85 sm:text-lg sm:leading-8">
+            Para consultas sobre actividades, inscripciones o acercarte por
+            primera vez, podés escribir directamente por WhatsApp a los jefes.
+          </p>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+            {LEADERS.map((leader) => (
+              <LeaderWhatsAppButton key={leader.name} leader={leader} />
+            ))}
+          </div>
+        </motion.div>
 
-      <div className="split-layout lg:items-center">
-        <div className="relative hidden overflow-hidden lg:block lg:h-[420px]">
+        <div className="arco mx-auto w-full max-w-xl self-end">
           <img
-            src="/Seccion_Contacto.jpg"
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover object-top"
+            src="/img/jefes-1080.webp"
+            srcSet="/img/jefes-540.webp 540w, /img/jefes-1080.webp 1080w"
+            sizes="(min-width: 640px) 576px, 92vw"
+            width="1080"
+            height="545"
+            loading="lazy"
+            alt="Facundo Zamora y Germán Girón, jefes de batallón, de uniforme"
+            className="aspect-[4/3] w-full object-cover object-[52%_top]"
           />
-          <div className="absolute inset-0 bg-slate-950/20" />
-        </div>
-
-        <div className="container-app relative flex min-h-[62vh] items-center py-16 sm:min-h-[68vh] sm:py-20 lg:min-h-0 lg:items-center lg:py-10 lg:pl-0 lg:pr-0 split-layout__right-pad">
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.55 }}
-            className="w-full max-w-2xl lg:pl-10 xl:pl-14"
-          >
-            <div className="lg:hidden">
-              <span className="badge mb-3">Comunicate</span>
-              <h2 className="section-title">Contacto</h2>
-              <p className="mt-4 text-base leading-7 text-white/80">
-                Si tenés alguna consulta, podés comunicarte directamente con los
-                jefes del batallón por WhatsApp.
-              </p>
-
-              <div className="mt-10 flex flex-wrap items-center justify-center gap-3">
-                {LEADERS.map((leader, idx) => (
-                  <LeaderWhatsAppButton
-                    key={leader.name}
-                    leader={leader}
-                    idx={idx}
-                    variant="mobile"
-                  />
-                ))}
-              </div>
-            </div>
-
-            <div className="hidden lg:block">
-              <span className="text-xs font-bold uppercase tracking-[0.18em] text-sky-200">
-                Contacto
-              </span>
-              <h2 className="mt-3 font-display text-2xl font-extrabold leading-tight sm:text-3xl">
-                Hablemos con alguien del batallón
-              </h2>
-              <p className="mt-3 text-base leading-7 text-white/75">
-                Para consultas sobre actividades, inscripciones o acercarte por
-                primera vez, podés escribir directamente por WhatsApp.
-              </p>
-
-              <div className="mt-7 grid gap-3 sm:grid-cols-2">
-                {LEADERS.map((leader, idx) => (
-                  <LeaderWhatsAppButton
-                    key={leader.name}
-                    leader={leader}
-                    idx={idx}
-                    variant="desktop"
-                  />
-                ))}
-              </div>
-            </div>
-          </motion.div>
         </div>
       </div>
     </section>

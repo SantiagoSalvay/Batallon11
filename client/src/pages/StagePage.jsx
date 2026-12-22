@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useParams, Link, useNavigate } from 'react-router';
-import { motion } from 'framer-motion';
-import { ArrowLeft } from 'lucide-react';
+import { m as motion } from 'framer-motion';
 import { api, asset } from '../services/api.js';
 import PostsList from '../components/PostsList.jsx';
 import Gallery from '../components/Gallery.jsx';
+import SectionHeader from '../components/SectionHeader.jsx';
 import StageInfoSection from '../components/StageInfoSection.jsx';
 import StageContactSection from '../components/StageContactSection.jsx';
+import BackLink from '../components/BackLink.jsx';
+import EmptyState from '../components/EmptyState.jsx';
 import Seo from '../components/Seo.jsx';
 import StageStepIndicator from '../components/StageStepIndicator.jsx';
 import { logoForStage } from '../lib/stageAssets.js';
@@ -19,39 +21,35 @@ function metaDescription(stage) {
   return full.length > 160 ? `${full.slice(0, 157).trimEnd()}…` : full;
 }
 
-function resolveLogo(path) {
-  if (!path) return null;
-  if (path.startsWith('/uploads/')) return asset(path);
-  return path;
-}
-
 export default function StagePage() {
   const { slug } = useParams();
   const navigate = useNavigate();
-  const [stage, setStage] = useState(null);
+  // Las etapas son fijas: se muestran al instante y la API suma novedades y fotos.
+  const local = localStageBySlug(slug);
+  const [remote, setRemote] = useState(null);
+  const stage = remote?.slug === slug ? remote : local;
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }, [slug]);
 
   useEffect(() => {
+    if (!localStageBySlug(slug)) return undefined;
+    let cancelled = false;
     setLoading(true);
-    setError(null);
     api
       .get(`/stages/${slug}`)
-      .then((r) => setStage(r.data))
-      .catch((err) => {
-        const local = localStageBySlug(slug);
-        const isNetworkError = !err.response;
-        if (local && isNetworkError) {
-          setStage({ ...local, posts: [], gallery: [] });
-          return;
-        }
-        setError(err.response?.data?.message || err.message);
+      .then((r) => {
+        if (!cancelled) setRemote(r.data);
       })
-      .finally(() => setLoading(false));
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [slug]);
 
   const goHome = (e) => {
@@ -59,18 +57,11 @@ export default function StagePage() {
     navigate('/', { state: { scrollTo: 'top' } });
   };
 
-  if (loading) {
+  if (!stage) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-stone-50 pt-20 text-slate-500">
-        Cargando...
-      </div>
-    );
-  }
-  if (error || !stage) {
-    return (
-      <div className="grid min-h-[60vh] place-items-center bg-stone-50 px-4 pt-20 text-slate-700">
+      <div className="grid min-h-[60vh] place-items-center bg-papel px-4 pt-20 text-slate-700">
         <div className="text-center">
-          <p>{error || 'Etapa no encontrada'}</p>
+          <p>Etapa no encontrada</p>
           <Link to="/" className="public-button-primary mt-4">
             Volver al inicio
           </Link>
@@ -79,10 +70,11 @@ export default function StagePage() {
     );
   }
 
-  const localStage = localStageBySlug(slug);
-  const color = localStage?.color || stage.color || '#172554';
+  const color = local?.color || stage.color;
   const displayStage = { ...stage, color };
-  const logo = resolveLogo(logoForStage(displayStage));
+  const posts = stage.posts || [];
+  const gallery = stage.gallery || [];
+  const logo = logoForStage(displayStage);
 
   return (
     <>
@@ -97,25 +89,17 @@ export default function StagePage() {
           { name: stage.name, path: `/etapas/${slug}` },
         ])}
       />
-      <section className="bg-stone-50 pt-24 text-slate-950">
-        <div className="container-app pb-8 pt-4 sm:pb-16 sm:pt-6">
-          <Link
-            to="/"
-            onClick={goHome}
-            className="group inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-blue-950"
-          >
-            <ArrowLeft
-              className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1"
-              aria-hidden="true"
-            />
+      <section className="bg-papel pt-24 text-petrol-950">
+        <div className="container-app pb-12 sm:pb-16">
+          <BackLink to="/" onClick={goHome}>
             Volver al inicio
-          </Link>
+          </BackLink>
 
           <motion.div
             initial={{ y: 24, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-6 overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm sm:mt-10"
+            className="mt-6 sm:mt-8"
           >
             {stage.coverImage && (
               <div className="h-36 overflow-hidden bg-slate-100 sm:h-64">
@@ -126,25 +110,23 @@ export default function StagePage() {
                 />
               </div>
             )}
-            <div className="flex items-center gap-4 p-4 sm:grid sm:grid-cols-[140px_1fr] sm:items-center sm:gap-8 sm:p-8">
+            <div className="flex items-center gap-5 sm:gap-10">
               {logo && (
                 <img
                   src={logo}
                   alt={stage.name}
-                  className="h-28 w-28 shrink-0 object-contain sm:h-36 sm:w-36"
+                  width="192"
+                  height="192"
+                  className="h-28 w-28 shrink-0 object-contain sm:h-48 sm:w-48"
                 />
               )}
               <div className="min-w-0 flex-1">
-                <span
-                  className="mb-2 inline-block h-1 w-10 rounded-full sm:mb-4 sm:h-1.5 sm:w-14"
-                  style={{ backgroundColor: color }}
-                />
                 <StageStepIndicator slug={slug} />
-                <h1 className="mt-1 font-display text-2xl font-extrabold leading-tight text-slate-950 sm:mt-2 sm:text-5xl">
+                <h1 className="mt-1 font-serif text-3xl font-extrabold leading-tight text-petrol-900 sm:text-6xl">
                   {stage.name}
                 </h1>
                 {stage.motto && (
-                  <p className="mt-2 text-sm font-medium italic leading-snug text-slate-600 sm:mt-3 sm:text-lg">
+                  <p className="mt-2 text-base text-slate-600 sm:text-xl">
                     {stage.motto}
                   </p>
                 )}
@@ -156,27 +138,43 @@ export default function StagePage() {
 
       <StageInfoSection stage={displayStage} />
 
-      <PostsList
-        title={`Publicaciones de ${displayStage.name}`}
-        posts={stage.posts || []}
-        emptyText="Aún no hay publicaciones en esta etapa."
-        compact
-        maxItems={4}
-        viewAllLink={`/etapas/${slug}/publicaciones`}
-        viewAllThreshold={4}
-        viewAllLabel="Ver más publicaciones"
-        animate={false}
-      />
+      {posts.length > 0 && (
+        <PostsList
+          title={`Publicaciones de ${displayStage.name}`}
+          posts={posts}
+          emptyText="Todavía no hay publicaciones de esta etapa"
+          compact
+          maxItems={4}
+          viewAllLink={`/etapas/${slug}/publicaciones`}
+          viewAllThreshold={4}
+          viewAllLabel="Ver más publicaciones"
+          animate={false}
+        />
+      )}
 
-      <Gallery
-        title={`Galería de ${displayStage.name}`}
-        images={stage.gallery || []}
-        carousel
-        viewAllLink={`/etapas/${slug}/galeria`}
-        viewAllThreshold={4}
-        viewAllLabel="Ver más fotos"
-        animate={false}
-      />
+      {gallery.length > 0 && (
+        <Gallery
+          title={`Galería de ${displayStage.name}`}
+          images={gallery}
+          carousel
+          viewAllLink={`/etapas/${slug}/galeria`}
+          viewAllThreshold={4}
+          viewAllLabel="Ver más fotos"
+          animate={false}
+        />
+      )}
+
+      {!loading && posts.length === 0 && gallery.length === 0 && (
+        <section className="public-section pt-16 sm:pt-24">
+          <div className="container-app">
+            <SectionHeader eyebrow="Novedades" title="Publicaciones y fotos" />
+            <EmptyState
+              title="Esta etapa todavía no publicó novedades"
+              text="Cuando haya publicaciones o fotos nuevas, las vas a encontrar acá."
+            />
+          </div>
+        </section>
+      )}
 
       <StageContactSection stage={displayStage} />
     </>

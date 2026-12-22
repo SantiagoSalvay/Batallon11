@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { LOCAL_STAGES } from '../lib/stages.js';
 import { EASE_OUT } from '../lib/motion.js';
 
@@ -17,7 +17,7 @@ export default function StageStepIndicator({ slug }) {
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <p className="public-eyebrow text-[0.65rem] sm:text-xs">
+      <p className="public-eyebrow">
         Etapa {index + 1} de {total}
       </p>
 
@@ -30,14 +30,14 @@ export default function StageStepIndicator({ slug }) {
                 to={`/etapas/${s.slug}`}
                 aria-label={`Etapa ${i + 1}: ${s.name}`}
                 aria-current={isCurrent ? 'step' : undefined}
-                className="block rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900 focus-visible:ring-offset-2"
+                className="block rounded-full py-2"
               >
                 <motion.span
                   initial={{ scale: 0.6, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ delay: 0.3 + i * 0.05, duration: 0.35, ease: EASE_OUT }}
-                  className={`block rounded-full transition-all duration-300 hover:opacity-100 ${
-                    isCurrent ? 'h-2.5 w-7' : 'h-2.5 w-2.5 opacity-40 hover:w-4'
+                  className={`block rounded-full transition-opacity duration-300 hover:opacity-100 ${
+                    isCurrent ? 'h-2.5 w-7' : 'h-2.5 w-2.5 opacity-60'
                   }`}
                   style={{ backgroundColor: isCurrent ? s.color : '#94a3b8' }}
                 />

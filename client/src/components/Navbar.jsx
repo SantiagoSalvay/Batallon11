@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import { motion } from 'framer-motion';
 import { EMBLEMA } from '../lib/stageAssets.js';
+import { useEscape } from '../lib/useEscape.js';
 import { usePageBackground } from '../context/PageBackgroundContext.jsx';
 
 const links = [
@@ -14,22 +14,17 @@ const links = [
 
 function scrollToTarget(target) {
   if (target === 'top') {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0 });
     return;
   }
-  const el = document.getElementById(target);
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById(target)?.scrollIntoView({ block: 'start' });
 }
 
 function DarkModeToggle({ scrolled, darkMode }) {
   const { toggleDarkMode } = usePageBackground();
 
-  const idleClass = darkMode
-    ? 'text-white/85 hover:bg-white/10 hover:text-white'
-    : 'text-white/85 hover:bg-white/10 hover:text-white';
-  const scrolledClass = darkMode
-    ? 'text-slate-300 hover:bg-slate-800 hover:text-white'
-    : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950';
+  const idleClass = 'text-white/90 hover:bg-white/10 hover:text-white';
+  const scrolledClass = darkMode ? idleClass : 'text-slate-700 hover:bg-petrol-900/10 hover:text-petrol-950';
 
   return (
     <button
@@ -37,7 +32,7 @@ function DarkModeToggle({ scrolled, darkMode }) {
       onClick={toggleDarkMode}
       aria-label={darkMode ? 'Modo claro' : 'Modo oscuro'}
       title={darkMode ? 'Modo claro' : 'Modo oscuro'}
-      className={`rounded-md p-2 transition ${scrolled ? scrolledClass : idleClass}`}
+      className={`rounded-md p-2.5 transition-colors ${scrolled ? scrolledClass : idleClass}`}
     >
       {darkMode ? (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -54,22 +49,33 @@ function DarkModeToggle({ scrolled, darkMode }) {
 }
 
 export default function Navbar() {
-  const [scrolled, setScrolled] = useState(false);
+  const [pastTop, setPastTop] = useState(false);
   const [open, setOpen] = useState(false);
+  const toggleRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
   const { darkMode } = usePageBackground();
+  // Solo la portada tiene un fondo oscuro detrás de la barra.
+  const scrolled = pastTop || location.pathname !== '/';
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 20);
+    const onScroll = () => setPastTop(window.scrollY > 20);
     onScroll();
-    window.addEventListener('scroll', onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   useEffect(() => {
     setOpen(false);
   }, [location.pathname]);
+
+  useEscape(
+    open &&
+      (() => {
+        setOpen(false);
+        toggleRef.current?.focus();
+      })
+  );
 
   const handleNav = (e, target) => {
     e.preventDefault();
@@ -83,25 +89,18 @@ export default function Navbar() {
   };
 
   const headerScrolledClass = darkMode
-    ? 'border-b border-slate-800 bg-slate-950/95 text-white shadow-sm backdrop-blur-md'
-    : 'border-b border-slate-200 bg-stone-50/95 text-slate-950 shadow-sm backdrop-blur-md';
+    ? 'border-noche-700 bg-noche-950 text-white'
+    : 'border-slate-200 bg-papel text-petrol-950';
 
-  const headerIdleClass = darkMode
-    ? 'bg-gradient-to-b from-black/80 to-transparent text-white'
-    : 'bg-gradient-to-b from-slate-950/70 to-transparent text-white';
-
+  const linkIdleClass = 'text-white/90 hover:bg-white/10 hover:text-white';
   const linkScrolledClass = darkMode
-    ? 'text-slate-300 hover:bg-slate-800 hover:text-white'
-    : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950';
-
-  const linkIdleClass = 'text-white/85 hover:bg-white/10 hover:text-white';
+    ? linkIdleClass
+    : 'text-slate-700 hover:bg-petrol-900/10 hover:text-petrol-950';
 
   return (
-    <motion.header
-      initial={{ y: -20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      className={`fixed inset-x-0 top-0 z-50 transition-colors ${
-        scrolled ? headerScrolledClass : headerIdleClass
+    <header
+      className={`fixed inset-x-0 top-0 z-40 border-b transition-colors duration-300 ${
+        scrolled || open ? headerScrolledClass : 'on-petrol border-transparent text-white'
       }`}
     >
       <div className="container-app flex h-16 items-center justify-between">
@@ -109,23 +108,25 @@ export default function Navbar() {
           to="/"
           onClick={(e) => handleNav(e, 'top')}
           className="flex items-center"
-          aria-label="Inicio"
+          aria-label="Batallón 11, ir al inicio"
         >
           <img
             src={EMBLEMA}
-            alt="Exploradores Argentinos de Don Bosco"
-            className="h-12 w-12 object-contain drop-shadow-[0_2px_8px_rgba(0,0,0,0.35)]"
+            alt=""
+            width="48"
+            height="48"
+            className="h-12 w-12"
           />
         </Link>
 
         <div className="flex items-center gap-1">
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
             {links.map((l) => (
               <a
                 key={l.target}
                 href={`#${l.target}`}
                 onClick={(e) => handleNav(e, l.target)}
-                className={`rounded-md px-3 py-2 text-sm font-semibold transition ${
+                className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors ${
                   scrolled ? linkScrolledClass : linkIdleClass
                 }`}
               >
@@ -134,20 +135,18 @@ export default function Navbar() {
             ))}
           </nav>
 
-          <DarkModeToggle scrolled={scrolled} darkMode={darkMode} />
+          <DarkModeToggle scrolled={scrolled || open} darkMode={darkMode} />
 
           <button
-            aria-label="Abrir menú"
-            className={`rounded-md p-2 md:hidden ${
-              scrolled
-                ? darkMode
-                  ? 'bg-slate-800 text-white'
-                  : 'bg-slate-200 text-slate-950'
-                : 'bg-white/10 text-white'
-            }`}
+            ref={toggleRef}
+            type="button"
+            aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={open}
+            aria-controls="menu-movil"
+            className="rounded-md p-2.5 md:hidden"
             onClick={() => setOpen((v) => !v)}
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
               <path
                 strokeLinecap="round"
                 strokeWidth="2"
@@ -159,33 +158,21 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <motion.div
-          initial={{ height: 0, opacity: 0 }}
-          animate={{ height: 'auto', opacity: 1 }}
-          className={`border-t shadow-lg md:hidden ${
-            darkMode
-              ? 'border-slate-800 bg-slate-950 text-white'
-              : 'border-slate-200 bg-stone-50 text-slate-950'
-          }`}
-        >
+        <nav id="menu-movil" aria-label="Principal" className="menu-movil md:hidden">
           <div className="container-app flex flex-col gap-1 py-4">
             {links.map((l) => (
               <a
                 key={l.target}
                 href={`#${l.target}`}
                 onClick={(e) => handleNav(e, l.target)}
-                className={`rounded-md px-3 py-2 text-sm font-semibold ${
-                  darkMode
-                    ? 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                    : 'text-slate-700 hover:bg-slate-200/70 hover:text-slate-950'
-                }`}
+                className={`rounded-md px-3 py-3 font-semibold ${linkScrolledClass}`}
               >
                 {l.label}
               </a>
             ))}
           </div>
-        </motion.div>
+        </nav>
       )}
-    </motion.header>
+    </header>
   );
 }

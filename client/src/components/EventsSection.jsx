@@ -1,6 +1,7 @@
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { asset } from '../services/api.js';
 import { safeText } from '../lib/safeText.js';
+import EmptyState from './EmptyState.jsx';
 import SectionHeader from './SectionHeader.jsx';
 import { fadeUp, inView, stagger } from '../lib/motion.js';
 
@@ -19,7 +20,7 @@ function formatDate(d) {
 
 export default function EventsSection({ events = [] }) {
   return (
-    <section id="eventos" className="public-band py-16 sm:py-24">
+    <section id="eventos" className="public-section py-16 sm:py-24">
       <div className="container-app">
         <SectionHeader
           eyebrow="Agenda"
@@ -28,28 +29,31 @@ export default function EventsSection({ events = [] }) {
         />
 
         {events.length === 0 ? (
-          <div className="mt-8 rounded-md border border-dashed border-slate-300 bg-stone-50 px-5 py-8 text-sm text-slate-500">
-            No hay eventos programados por el momento.
-          </div>
+          <EmptyState
+            title="Todavía no hay fechas publicadas"
+            text="Cuando se confirme la próxima actividad, la vas a encontrar acá con día y lugar."
+          />
         ) : (
           <motion.ul
             variants={stagger(0.07)}
             initial="hidden"
             whileInView="visible"
             viewport={inView}
-            className="mt-8 divide-y divide-slate-200 border-y border-slate-200"
+            className="mt-8 divide-y divide-slate-200"
           >
             {events.map((e) => (
               <motion.li
                 key={e.id}
                 variants={fadeUp}
-                className="group grid gap-5 py-5 transition-colors duration-300 hover:bg-stone-50/70 sm:grid-cols-[96px_1fr] sm:items-center lg:grid-cols-[96px_140px_1fr]"
+                className={`grid gap-5 py-6 sm:grid-cols-[96px_1fr] sm:items-center ${
+                  e.imageUrl ? 'lg:grid-cols-[96px_140px_1fr]' : ''
+                }`}
               >
-                <div className="w-24 rounded-md border border-blue-950/20 bg-blue-950 px-3 py-3 text-center text-white transition-transform duration-300 group-hover:-translate-y-0.5">
-                  <div className="text-xs font-bold uppercase tracking-[0.16em] text-white/75">
+                <div className="w-24 rounded-md bg-petrol-900 px-3 py-3 text-center text-white">
+                  <div className="text-sm font-semibold text-white/80">
                     {new Date(e.date).toLocaleDateString('es-AR', { month: 'short' })}
                   </div>
-                  <div className="mt-1 text-3xl font-extrabold leading-none">
+                  <div className="mt-1 font-serif text-3xl font-bold leading-none">
                     {new Date(e.date).getDate()}
                   </div>
                 </div>
@@ -58,18 +62,19 @@ export default function EventsSection({ events = [] }) {
                   <img
                     src={asset(e.imageUrl)}
                     alt={safeText(e.title)}
+                    loading="lazy"
                     className="hidden h-24 w-32 rounded-md object-cover lg:block"
                   />
                 )}
 
                 <div>
-                  <h3 className="font-display text-xl font-extrabold text-slate-950">
+                  <h3 className="font-serif text-xl font-bold text-petrol-900">
                     {safeText(e.title)}
                   </h3>
                   <p className="mt-2 line-clamp-2 text-sm leading-6 text-slate-700">
                     {safeText(e.description)}
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs font-semibold uppercase tracking-[0.1em] text-slate-500">
+                  <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
                     <span>{formatDate(e.date)}</span>
                     {e.location && <span>{safeText(e.location)}</span>}
                   </div>

@@ -1,3 +1,4 @@
+import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { defineConfig, loadEnv } from 'vite';
@@ -5,12 +6,49 @@ import react from '@vitejs/plugin-react';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+/** Genera sitemap.xml y robots.txt con el dominio real del despliegue. */
+function seoFiles(siteUrl) {
+  return {
+    name: 'seo-files',
+    apply: 'build',
+    generateBundle() {
+      const stages = JSON.parse(
+        fs.readFileSync(path.resolve(__dirname, '../shared/stagesData.json'), 'utf8')
+      );
+      const paths = [
+        '/',
+        '/publicaciones',
+        '/galeria',
+        ...stages.flatMap(({ slug }) =>
+          ['', '/publicaciones', '/galeria'].map((sub) => `/etapas/${slug}${sub}`)
+        ),
+      ];
+      const urls = paths.map((p) => `  <url><loc>${siteUrl}${p}</loc></url>`).join('\n');
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sitemap.xml',
+        source: `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`,
+      });
+      this.emitFile({
+        type: 'asset',
+        fileName: 'robots.txt',
+        source: `User-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /p/\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const apiUrl = env.VITE_API_URL || 'http://localhost:4000';
+  // Único lugar donde se decide el dominio: propio (VITE_SITE_URL) o el que asigna Amplify.
+  const siteUrl = (env.VITE_SITE_URL || env.AMPLIFY_APP_URL || 'http://localhost:5173')
+    .trim()
+    .replace(/\/+$/, '');
+  process.env.VITE_SITE_URL = siteUrl;
 
   return {
-    plugins: [react()],
+    plugins: [react(), seoFiles(siteUrl)],
     resolve: {
       alias: {
         '@shared': path.resolve(__dirname, '../shared'),
@@ -24,6 +62,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         '/api': { target: apiUrl, changeOrigin: true },
         '/uploads': { target: apiUrl, changeOrigin: true },
+        '/media': { target: apiUrl, changeOrigin: true },
       },
     },
   };

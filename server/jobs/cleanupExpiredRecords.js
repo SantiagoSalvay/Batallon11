@@ -2,9 +2,10 @@ const prisma = require('../config/prisma');
 
 async function cleanupExpiredRecords() {
   const now = new Date();
-  const [jtiResult, totpResult] = await Promise.all([
+  const [jtiResult, totpResult, refreshResult] = await Promise.all([
     prisma.jtiAccesoRevocado.deleteMany({ where: { expiresAt: { lt: now } } }),
     prisma.codigoTotpUsado.deleteMany({ where: { expiresAt: { lt: now } } }),
+    prisma.sesionRefresco.deleteMany({ where: { expiresAt: { lt: now } } }),
   ]);
   // eslint-disable-next-line no-console
   console.log(
@@ -13,6 +14,7 @@ async function cleanupExpiredRecords() {
       action: 'cleanup.expired_records',
       revokedJti: jtiResult.count,
       totpCodes: totpResult.count,
+      refreshSessions: refreshResult.count,
     })
   );
 }

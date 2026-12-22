@@ -7,7 +7,7 @@ const {
   isStorageConfigured,
   uploadBuffer,
   buildStorageKey,
-} = require('../utils/supabaseStorage');
+} = require('../utils/storage');
 
 let fileTypeFromBufferFn;
 async function detectMimeFromBuffer(buffer) {
@@ -57,13 +57,13 @@ async function bufferToWebpDisk(buffer, context = {}) {
     throw err;
   }
 
+  // Sin withMetadata(): sharp descarta EXIF por defecto y las fotos traen el GPS de los chicos.
   const webpBuffer = await sharp(buffer, {
     animated: false,
     limitInputPixels: MAX_PIXELS,
   })
     .rotate()
     .webp({ quality: QUALITY, effort: 4 })
-    .withMetadata(false)
     .toBuffer();
 
   const file = await persistWebp(webpBuffer, {
@@ -84,7 +84,7 @@ async function bufferToWebpDisk(buffer, context = {}) {
 }
 
 /**
- * Guarda un buffer webp en Supabase Storage (si está configurado) o en disco,
+ * Guarda un buffer webp en S3 (si está configurado) o en disco,
  * y devuelve un descriptor compatible con fileToStorageReference.
  */
 async function persistWebp(webpBuffer, { kind, stageSlug }) {
@@ -105,6 +105,7 @@ async function persistWebp(webpBuffer, { kind, stageSlug }) {
   }
 
   const outPath = path.join(uploadDir, outName);
+  await fs.promises.mkdir(uploadDir, { recursive: true });
   await fs.promises.writeFile(outPath, webpBuffer);
   const stat = await fs.promises.stat(outPath);
   return { ...base, path: outPath, size: stat.size };

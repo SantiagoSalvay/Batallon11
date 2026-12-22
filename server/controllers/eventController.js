@@ -69,9 +69,9 @@ async function updateEvent(req, res, next) {
     };
     if (req.file) {
       data.imageUrl = fileToStorageReference(req.file);
-      deleteOldFileFromUrl(fs, current.imageUrl, uploadDir);
     }
     const event = await prisma.evento.update({ where: { id }, data });
+    if (req.file) await deleteOldFileFromUrl(fs, current.imageUrl, uploadDir);
     res.json(withResolvedImageUrl(event));
   } catch (err) {
     next(err);
@@ -84,7 +84,7 @@ async function deleteEvent(req, res, next) {
     const current = await prisma.evento.findUnique({ where: { id } });
     if (!current) return res.status(404).json({ message: 'Evento no encontrado' });
     await prisma.evento.delete({ where: { id } });
-    deleteOldFileFromUrl(fs, current.imageUrl, uploadDir);
+    await deleteOldFileFromUrl(fs, current.imageUrl, uploadDir);
     audit(req, 'event.delete', { eventId: id });
     res.json({ ok: true });
   } catch (err) {

@@ -18,8 +18,9 @@ pnpm dev:client              # Vite only (port 5173)
 pnpm build                   # production build of client
 pnpm start                   # run server in production mode
 
-pnpm prisma:migrate          # dev migration (server/prisma)
-pnpm prisma:deploy           # deploy migrations (prod)
+pnpm build:amplify           # client build + .amplify/ bundle (what Amplify runs)
+
+pnpm prisma:migrate          # dev migration (server/prisma, local database only)
 pnpm prisma:generate
 pnpm prisma:seed
 pnpm prisma:studio
@@ -39,7 +40,18 @@ pnpm --filter batallon11-client exec vitest run src/lib/safeText.test.js
 
 Both packages use Vitest; test files live next to the code they test (`*.test.js`), not in a separate `__tests__` tree.
 
-Env files: `server/.env` and `client/.env` (see README for required keys — DB, JWT, admin gate, maps, Turnstile). `server/config/validateEnv.js` fails fast at boot if required vars are missing.
+Env files: `server/.env` and `client/.env` (see README for the keys). `server/config/validateEnv.js` fails fast at boot if required vars are missing.
+
+### Deployment (AWS Amplify Gen3)
+
+Pushing `main` deploys the `production` environment; every other branch deploys `preview`. `amplify.jsonc` defines the build, and `server/server.js` serves `/api` and `/media` while the client build goes out as static files.
+
+- **Database**: Amplify's PostgreSQL. `server/config/prisma.js` connects with an IAM token when `AMPLIFY_DATABASE_HOST` exists and with `DATABASE_URL` otherwise.
+- **Migrations**: production only reads `migrations/<YYYYMMDDHHMMSS>_<name>.sql` at the repo root, applied once each before the build. A schema change needs `schema.prisma` plus a new file there; never edit an applied one. `server/prisma/migrations/` is local history and has drifted from the schema.
+- **Users**: there is no user screen. `server/lib/syncUsers.js` creates and updates the admin and coordinators at boot from `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `COORD_*_PASSWORD`, ignoring weak passwords. To rotate one, change the secret and redeploy; that user's sessions are closed.
+- **Limits**: all environment variables together must stay under 4 KB, requests under 6 MB (`client/src/lib/shrinkImage.js` shrinks photos before upload), and only `/tmp` is writable.
+- **CDN cache**: public lists are cached for 60 s (`PUBLIC_LISTS` in `server.js`). `services/api.js` adds `?t=` under `/admin` so the panel skips that cache.
+- **Domain**: `client/vite.config.js` resolves the site URL (`VITE_SITE_URL`, else `AMPLIFY_APP_URL`) and generates `sitemap.xml` and `robots.txt` from it.
 
 ## Architecture
 
@@ -67,7 +79,7 @@ Posts and galleries each exist in two parallel flavors — general (`Publicacion
 
 ### Images
 
-Uploads go through `server/middleware/upload.js` (multer) → `server/middleware/processImage.js` (sharp: resize/optimize, strips metadata) → stored either on local disk (`server/uploads/`, served statically with a path-traversal guard in `server.js`) or Supabase Storage (`server/utils/supabaseStorage.js`), depending on config. `ImagenPublicacion` keeps both the original and optimized path plus dimensions; `server/utils/imageRefs.js` and `server/scripts/repairImages.js` exist for reconciling orphaned/broken references.
+Uploads go through `server/middleware/upload.js` (multer) → `server/middleware/processImage.js` (sharp: resize/optimize, strips metadata) → stored either on local disk (`server/uploads/`, served statically with a path-traversal guard in `server.js`) or, when `BUCKET_NAME` is set, a private S3 bucket (`server/utils/storage.js`) read back through `/media/<key>`. `ImagenPublicacion` keeps both the original and optimized path plus dimensions; `server/utils/imageRefs.js` reconciles orphaned references.
 
 ### Security posture
 

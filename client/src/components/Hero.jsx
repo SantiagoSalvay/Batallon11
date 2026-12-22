@@ -1,119 +1,67 @@
-import { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { BRAND_LOGO } from '../lib/stageAssets.js';
-import { usePageBackground } from '../context/PageBackgroundContext.jsx';
-import { EASE_OUT, fadeUp, stagger } from '../lib/motion.js';
-
-const DEFAULT_BG = '/Fondo_Primera_seccion.jpg';
+import { fadeUp, stagger } from '../lib/motion.js';
 
 function scrollToId(id) {
-  const el = document.getElementById(id);
-  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById(id)?.scrollIntoView({ block: 'start' });
 }
 
 export default function Hero() {
-  const { darkMode } = usePageBackground();
-  const sectionRef = useRef(null);
-
-  // Parallax leve: la foto se mueve menos que el texto al bajar.
-  const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ['start start', 'end start'],
-  });
-  const bgY = useTransform(scrollYProgress, [0, 1], ['0%', '14%']);
-  const contentOpacity = useTransform(scrollYProgress, [0, 0.85], [1, 0]);
-
   return (
-    <section
-      id="top"
-      ref={sectionRef}
-      className="relative isolate min-h-[88vh] overflow-hidden bg-slate-950 text-white"
-    >
-      <div className="absolute inset-0 -z-10">
-        <motion.img
-          src={DEFAULT_BG}
-          alt=""
-          style={{ y: bgY }}
-          initial={{ scale: 1.08 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 1.6, ease: EASE_OUT }}
-          className="h-[114%] w-full object-cover object-center"
-        />
-        <div className="absolute inset-0 bg-slate-950/55" />
-        <div
-          className={`pointer-events-none absolute inset-x-0 bottom-0 h-48 sm:h-56 ${
-            darkMode ? 'hero-bottom-fade-dark' : 'hero-bottom-fade-light'
-          }`}
-        />
-      </div>
-
-      <div className="container-app flex min-h-[88vh] items-end pb-10 pt-20 sm:pb-24 sm:pt-24 lg:pb-48 lg:pt-28 xl:pb-52">
+    <section id="top" className="on-petrol overflow-hidden bg-petrol-900 text-white">
+      <div className="container-app grid gap-10 pt-24 lg:min-h-[min(90vh,740px)] lg:grid-cols-[1fr_1.35fr] lg:gap-12 lg:pt-28">
         <motion.div
-          variants={stagger(0.1, 0.15)}
+          variants={stagger(0.08, 0.1)}
           initial="hidden"
           animate="visible"
-          style={{ opacity: contentOpacity }}
-          className="mb-[17vh] w-full max-w-3xl sm:mb-0"
+          className="lg:self-center lg:pb-16"
         >
-          <motion.div variants={fadeUp} className="mb-6 flex items-center gap-4">
-            <img
-              src={BRAND_LOGO}
-              alt="Batallón 11"
-              className="h-16 w-16 object-contain sm:h-20 sm:w-20"
-            />
-            <div className="border-l border-white/35 pl-4">
-              <p className="text-xs font-bold uppercase tracking-[0.22em] text-white/75">
-                Exploradores Argentinos de Don Bosco
-              </p>
-              <p className="mt-1 text-sm font-semibold text-white/70">
-                Córdoba, Argentina
-              </p>
-            </div>
+          <motion.div variants={fadeUp} className="flex items-center gap-4">
+            <img src={BRAND_LOGO} alt="" width="80" height="80" className="h-16 w-16 sm:h-20 sm:w-20" />
+            <p className="text-sm font-semibold leading-5 text-white/85">
+              Exploradores Argentinos de Don Bosco
+              <span className="block font-normal text-white/70">Córdoba, Argentina</span>
+            </p>
           </motion.div>
 
           <motion.h1
             variants={fadeUp}
-            className="font-display text-5xl font-extrabold leading-[0.95] text-white sm:text-6xl lg:text-7xl"
+            className="mt-7 whitespace-nowrap font-serif text-[clamp(3.1rem,7.2vw,5.6rem)] font-extrabold leading-[0.95] tracking-tight"
           >
             Batallón 11
           </motion.h1>
-          <motion.p
-            variants={fadeUp}
-            className="mt-4 text-xl font-semibold text-white/90 sm:text-2xl"
-          >
+          <motion.p variants={fadeUp} className="mt-3 font-serif text-xl font-bold text-sol sm:text-2xl">
             General José María Paz
           </motion.p>
-          <motion.p
-            variants={fadeUp}
-            className="mt-6 max-w-2xl text-base leading-7 text-white/80 sm:text-lg"
-          >
+          <motion.p variants={fadeUp} className="mt-5 max-w-lg text-base leading-7 text-white/85 sm:text-lg sm:leading-8">
             Una comunidad de chicos, jóvenes y animadores que crece entre la vida
             de grupo, el servicio, la fe y las actividades al aire libre.
           </motion.p>
 
-          <motion.div variants={fadeUp} className="mt-9 flex flex-wrap gap-3">
-            <motion.button
-              type="button"
-              onClick={() => scrollToId('quienes-somos')}
-              whileHover={{ y: -2 }}
-              whileTap={{ y: 0, scale: 0.98 }}
-              transition={{ duration: 0.2, ease: EASE_OUT }}
-              className="public-button-primary"
-            >
+          <motion.div variants={fadeUp} className="mt-8 flex flex-wrap gap-3">
+            <button type="button" onClick={() => scrollToId('quienes-somos')} className="public-button-sol">
               Conocer el batallón
-            </motion.button>
-            <motion.button
-              type="button"
-              onClick={() => scrollToId('etapas')}
-              whileHover={{ y: -2 }}
-              whileTap={{ y: 0, scale: 0.98 }}
-              transition={{ duration: 0.2, ease: EASE_OUT }}
-              className="public-button-secondary"
-            >
+            </button>
+            <button type="button" onClick={() => scrollToId('etapas')} className="public-button-secondary">
               Ver etapas
-            </motion.button>
+            </button>
           </motion.div>
         </motion.div>
+
+        <div className="arco-aro mx-auto w-full max-w-[760px] self-end px-2.5 pt-2.5 sm:px-4 sm:pt-4">
+          <div className="arco bg-petrol-950">
+            <img
+              src="/img/batallon-960.webp"
+              srcSet="/img/batallon-480.webp 480w, /img/batallon-720.webp 720w, /img/batallon-960.webp 960w"
+              sizes="(min-width: 1024px) 690px, 92vw"
+              width="960"
+              height="720"
+              fetchpriority="high"
+              alt="El batallón reunido con sus instrumentos bajo los árboles, con la bandera del Batallón 11 al fondo"
+              className="arco-foto w-full"
+            />
+          </div>
+        </div>
       </div>
     </section>
   );

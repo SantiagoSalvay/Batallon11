@@ -37,7 +37,10 @@ const stagePostBodyUpdateSchema = stagePostBodySchema.partial();
 const eventBodySchema = z.object({
   title: z.string().trim().min(1).max(200),
   description: z.string().trim().min(1).max(10_000),
-  date: z.string().min(1, 'La fecha es obligatoria'),
+  date: z
+    .string()
+    .min(1, 'La fecha es obligatoria')
+    .refine((v) => !Number.isNaN(Date.parse(v)), 'Fecha inválida'),
   location: z.string().trim().max(300).optional().nullable(),
 });
 

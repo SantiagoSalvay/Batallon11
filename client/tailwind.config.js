@@ -25,10 +25,25 @@ export default {
           800: '#111733',
           700: '#1b2447',
         },
+        // Sitio público: colores tomados del escudo del batallón.
+        petrol: {
+          300: '#8cc4dd',
+          600: '#0a6189',
+          900: '#023a54',
+          950: '#04293b',
+        },
+        sol: '#ffd92e',
+        papel: '#f4f7f9',
+        noche: {
+          700: '#1f4559',
+          900: '#07283a',
+          950: '#031a27',
+        },
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['"Plus Jakarta Sans"', 'Inter', 'system-ui', 'sans-serif'],
+        sans: ['Archivo', 'system-ui', 'sans-serif'],
+        display: ['Archivo', 'system-ui', 'sans-serif'],
+        serif: ['Bitter', 'Georgia', 'serif'],
       },
       boxShadow: {
         glow: '0 0 60px -10px rgba(52, 88, 255, 0.35)',

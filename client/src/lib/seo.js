@@ -1,7 +1,7 @@
 // Configuración central de SEO del sitio.
-// El dominio se puede sobreescribir con VITE_SITE_URL en el build.
+// vite.config.js define VITE_SITE_URL en el build (también para sitemap.xml y robots.txt).
 
-export const SITE_URL = (import.meta.env.VITE_SITE_URL || 'https://batallon11.com')
+export const SITE_URL = (import.meta.env.VITE_SITE_URL || window.location.origin)
   .trim()
   .replace(/\/+$/, '');
 

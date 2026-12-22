@@ -1,12 +1,13 @@
-// Logos de etapas en /public (fuente única; no se guardan en la base de datos).
+// Logos de etapas en /public/img (fuente única; no se guardan en la base de datos).
+// Son versiones livianas de los originales que están en /public.
 
 export const STAGE_LOGOS = {
-  soles: '/Logo_Soles.png',
-  'horneros-pichones': '/Logo_Honeros_Pichones.jpg',
-  'caminantes-chispistas': '/Logo_Caminantes_y_Chispistas.png',
-  'pioneros-fuegos': '/Logo_Pioneros_y_Fuegos.png',
-  rastreadores: '/Logo_Rastradores.png',
-  baqueanos: '/Logo_Baqueanos.png',
+  soles: '/img/etapa-soles.webp',
+  'horneros-pichones': '/img/etapa-horneros-pichones.webp',
+  'caminantes-chispistas': '/img/etapa-caminantes-chispistas.webp',
+  'pioneros-fuegos': '/img/etapa-pioneros-fuegos.webp',
+  rastreadores: '/img/etapa-rastreadores.webp',
+  baqueanos: '/img/etapa-baqueanos.webp',
 };
 
 // Color predominante real del logo (para el glow/luz que difumina alrededor).
@@ -19,19 +20,8 @@ export const STAGE_GLOW_COLORS = {
   baqueanos: '#3a4c93',
 };
 
-// Factor de escala por etapa, para que TODOS los logos se vean del mismo tamaño
-// visual (algunos archivos tienen mucho padding interno o son rectangulares).
-export const STAGE_LOGO_SCALE = {
-  soles: 1.05,
-  'horneros-pichones': 1.1,
-  'caminantes-chispistas': 1.2,
-  'pioneros-fuegos': 1.28,
-  rastreadores: 1.1,
-  baqueanos: 1.2,
-};
-
-export const BRAND_LOGO = '/LogoBatallon11.png';
-export const EMBLEMA = '/Emblema-Mes.png';
+export const BRAND_LOGO = '/img/escudo.webp';
+export const EMBLEMA = '/img/emblema.webp';
 
 export function logoForStage(stage) {
   if (!stage) return null;
@@ -41,9 +31,4 @@ export function logoForStage(stage) {
 export function glowColorForStage(stage) {
   if (!stage) return '#3458ff';
   return STAGE_GLOW_COLORS[stage.slug] || stage.color || '#3458ff';
-}
-
-export function logoScaleForStage(stage) {
-  if (!stage) return 1;
-  return STAGE_LOGO_SCALE[stage.slug] ?? 1;
 }

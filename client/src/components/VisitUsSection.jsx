@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import {
   BATTALION_MAP_EMBED_URL,
   BATTALION_MAP_OPEN_URL,
@@ -43,7 +43,7 @@ function ExternalLinkIcon({ className }) {
 
 export default function VisitUsSection() {
   return (
-    <section id="conocenos" className="public-section">
+    <section id="conocenos" className="public-band">
       <div className="split-layout">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -53,32 +53,26 @@ export default function VisitUsSection() {
           className="split-layout__left-pad py-16 sm:py-24"
         >
           <span className="public-eyebrow">Ubicación</span>
-          <h2 className="public-title mt-3">Vení a conocer el batallón</h2>
-          <p className="public-copy mt-4">
+          <h2 className="public-title mt-2">Vení a conocer el batallón</h2>
+          <p className="public-copy mt-5">
             Si querés acercarte, escribirnos o ubicar nuestra sede, acá tenés
             la información principal para dar el primer paso.
           </p>
 
-          <div className="mt-7 rounded-md border border-slate-200 bg-white p-5">
-            <div className="flex items-start gap-4">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-blue-950 text-white">
-                <MapPinIcon className="h-5 w-5" />
-              </div>
-              <div>
-                <p className="font-display text-lg font-extrabold text-slate-950">
-                  Batallón 11 Gral. José María Paz
-                </p>
-                <p className="mt-1 text-sm text-slate-600">Córdoba, Argentina</p>
-              </div>
-            </div>
-          </div>
+          <p className="mt-8 flex items-center gap-4 text-petrol-900">
+            <MapPinIcon className="h-8 w-8 shrink-0" />
+            <span>
+              <span className="block font-serif text-lg font-bold">Batallón 11 Gral. José María Paz</span>
+              <span className="block text-slate-600">Córdoba, Argentina</span>
+            </span>
+          </p>
 
           {BATTALION_MAP_OPEN_URL && (
             <a
               href={BATTALION_MAP_OPEN_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="public-maps-link mt-5"
+              className="public-button-outline mt-6"
             >
               <ExternalLinkIcon className="h-4 w-4" />
               Abrir en Google Maps
@@ -91,13 +85,10 @@ export default function VisitUsSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.55, delay: 0.08 }}
-          className="split-layout__right-pad flex items-center py-10 lg:py-16"
+          className="split-layout__right-pad flex items-center pb-16 lg:py-16"
         >
-          <div className="w-full overflow-hidden rounded-md border border-slate-200 bg-white shadow-sm">
-            <div className="border-b border-slate-200 px-4 py-3 text-sm font-bold text-slate-700">
-              Nuestra sede
-            </div>
-            <div className="h-80 lg:h-[min(28rem,calc(100vh-12rem))]">
+          <div className="w-full overflow-hidden rounded-md border border-slate-200">
+            <div className="h-80 lg:h-[28rem]">
               {BATTALION_MAP_EMBED_URL ? (
                 <iframe
                   title="Ubicación del Batallón 11"
@@ -109,7 +100,7 @@ export default function VisitUsSection() {
                 />
               ) : (
                 <div className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-500">
-                  Mapa próximamente. El link de Google Maps ya está disponible.
+                  El mapa no está disponible. Escribinos por WhatsApp y te pasamos la dirección.
                 </div>
               )}
             </div>

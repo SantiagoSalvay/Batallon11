@@ -6,7 +6,7 @@
   "main": "server.js",
   "type": "commonjs",
   "scripts": {
-    "dev": "nodemon server.js",
+    "dev": "node --watch server.js",
     "start": "node server.js",
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
@@ -21,7 +21,9 @@
     "seed": "node prisma/seed.js"
   },
   "dependencies": {
+    "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-sdk/client-s3": "^3.1141.0",
+    "@prisma/adapter-pg": "5.22.0",
     "@prisma/client": "^5.22.0",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
@@ -34,13 +36,13 @@
     "helmet": "^8.3.0",
     "jsonwebtoken": "^9.0.3",
     "morgan": "^1.12.1",
-    "multer": "^2.4.0",
+    "multer": "^2.5.0",
     "otplib": "^13.5.0",
+    "pg": "^8.23.1",
     "sharp": "^0.35.5",
-    "zod": "^4.6.5"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14",
     "prisma": "^5.22.0",
     "vitest": "^4.1.12"
   }

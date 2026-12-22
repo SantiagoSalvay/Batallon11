@@ -21,20 +21,46 @@ function buildDatabaseUrl() {
   }
 }
 
-const databaseUrl = buildDatabaseUrl();
+/** En Amplify no hay contraseña de base: cada conexión usa un token IAM de una hora. */
+function amplifyAdapter() {
+  const { Pool } = require('pg');
+  const { PrismaPg } = require('@prisma/adapter-pg');
+  const { createDatabaseConnector } = require('@aws-amplifygen3/db-js');
 
-const prismaOptions = {
-  log:
-    process.env.NODE_ENV === 'development'
-      ? ['warn', 'error']
-      : ['error'],
-};
-
-if (databaseUrl) {
-  prismaOptions.datasources = { db: { url: databaseUrl } };
+  const connector = createDatabaseConnector();
+  const pool = new Pool({
+    host: process.env.AMPLIFY_DATABASE_HOST,
+    port: Number(process.env.AMPLIFY_DATABASE_PORT),
+    database: process.env.AMPLIFY_DATABASE_NAME,
+    user: 'amplify_admin',
+    password: async () => (await connector.credentials()).password,
+    ssl: { rejectUnauthorized: true },
+    max: 5,
+    idleTimeoutMillis: 10_000,
+    connectionTimeoutMillis: 15_000,
+  });
+  // Sin este listener, que la base se duerma y corte una conexión ociosa tira el proceso.
+  pool.on('error', (err) => {
+    // eslint-disable-next-line no-console
+    console.error('[db] conexión ociosa cerrada:', err.message);
+  });
+  return new PrismaPg(pool);
 }
 
-const prisma = globalForPrisma.__batallonPrisma ?? new PrismaClient(prismaOptions);
+function createPrisma() {
+  const options = {
+    log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
+  };
+  if (process.env.AMPLIFY_DATABASE_HOST) {
+    options.adapter = amplifyAdapter();
+  } else {
+    const url = buildDatabaseUrl();
+    if (url) options.datasources = { db: { url } };
+  }
+  return new PrismaClient(options);
+}
+
+const prisma = globalForPrisma.__batallonPrisma ?? createPrisma();
 
 if (process.env.NODE_ENV !== 'production') {
   globalForPrisma.__batallonPrisma = prisma;

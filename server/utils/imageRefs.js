@@ -36,7 +36,7 @@ async function deleteImageIfUnused(ref) {
   if (!ref) return;
   const stillUsed = await countImageRefs(ref);
   if (stillUsed > 0) return;
-  deleteOldFileFromUrl(fs, ref, uploadDir);
+  await deleteOldFileFromUrl(fs, ref, uploadDir);
 }
 
 async function deleteImagesIfUnused(refs) {

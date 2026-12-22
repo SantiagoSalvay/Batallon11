@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { shrinkImage } from '../../lib/shrinkImage.js';
 
 export default function AdminFileInput({
   id,
@@ -21,6 +22,12 @@ export default function AdminFileInput({
     .join('|');
 
   const [previews, setPreviews] = useState([]);
+  const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState([]);
+
+  // Achicar las fotos tarda: al terminar hay que sumar a lo elegido en ese momento.
+  const latestFiles = useRef(selectedFiles);
+  latestFiles.current = selectedFiles;
 
   useEffect(() => {
     if (count === 0 && inputRef.current) {
@@ -43,23 +50,38 @@ export default function AdminFileInput({
     onChange(multiple ? nextList : nextList[0] || null);
   };
 
-  const handleChange = (e) => {
-    const picked = Array.from(e.target.files || []);
+  // El tamaño no sirve para comparar: cambia al achicar la foto.
+  const isSame = (a, b) => a.name === b.name && a.lastModified === b.lastModified;
+
+  const handleChange = async (e) => {
+    const input = e.target;
+    if (busy) return;
+    const picked = Array.from(input.files || [])
+      .filter((f) => !multiple || !selectedFiles.some((x) => isSame(x, f)))
+      .slice(0, multiple ? maxFiles - count : 1);
+    // Permite volver a elegir el mismo archivo.
+    input.value = '';
     if (picked.length === 0) return;
 
-    if (!multiple) {
-      emit(picked.slice(0, 1));
-      return;
-    }
-
-    // Acumula con lo ya elegido, evita duplicados y respeta el máximo.
-    const merged = [...selectedFiles];
+    // Bloquea el envío del formulario hasta que las fotos estén listas.
+    input.setCustomValidity('Esperá a que terminen de prepararse las fotos.');
+    setBusy(true);
+    setErrors([]);
+    const ready = [];
+    const failed = [];
     for (const f of picked) {
-      const isDup = merged.some((x) => x.name === f.name && x.size === f.size);
-      if (!isDup) merged.push(f);
+      try {
+        ready.push(await shrinkImage(f));
+      } catch (err) {
+        failed.push(err.message);
+      }
     }
-    emit(merged.slice(0, maxFiles));
-    if (inputRef.current) inputRef.current.value = '';
+    input.setCustomValidity('');
+    setBusy(false);
+    setErrors(failed);
+    if (ready.length) {
+      emit(multiple ? [...latestFiles.current, ...ready].slice(0, maxFiles) : ready);
+    }
   };
 
   const removeAt = (index) => {
@@ -69,6 +91,7 @@ export default function AdminFileInput({
   const reachedMax = multiple && count >= maxFiles;
 
   const statusText = (() => {
+    if (busy) return 'Preparando imagen…';
     if (count === 0) {
       return currentImageUrl ? 'Imagen actual cargada' : 'Sin archivo seleccionado';
     }
@@ -85,16 +108,24 @@ export default function AdminFileInput({
         <label
           htmlFor={id}
           className={`btn-ghost w-fit cursor-pointer text-sm ${
-            reachedMax ? 'pointer-events-none opacity-40' : ''
+            reachedMax || busy ? 'pointer-events-none opacity-40' : ''
           }`}
         >
           {multiple ? 'Agregar fotos' : 'Seleccionar archivo'}
         </label>
-        <span className="min-w-0 truncate text-sm text-white/60">{statusText}</span>
+        <span className="min-w-0 truncate text-sm text-white/60" aria-live="polite">{statusText}</span>
       </div>
       {multiple && (
         <div className="mt-1 text-xs text-white/45">
           Hasta {maxFiles} fotos{reachedMax ? ' (máximo alcanzado)' : ''}
+        </div>
+      )}
+
+      {errors.length > 0 && (
+        <div role="alert" className="mt-2 space-y-1 text-sm text-red-200">
+          {errors.map((msg) => (
+            <p key={msg}>{msg}</p>
+          ))}
         </div>
       )}
 

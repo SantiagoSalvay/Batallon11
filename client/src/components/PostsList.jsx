@@ -1,11 +1,15 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link } from 'react-router';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { asset } from '../services/api.js';
 import { safeText } from '../lib/safeText.js';
-import ZoomableImage from './ZoomableImage.jsx';
+import { useEscape } from '../lib/useEscape.js';
+import EmptyState from './EmptyState.jsx';
 import SectionHeader from './SectionHeader.jsx';
+
+// El visor con zoom se baja recién al abrir una publicación.
+const ZoomableImage = lazy(() => import('./ZoomableImage.jsx'));
 
 function formatDate(d) {
   try {
@@ -36,10 +40,26 @@ function postImages(post) {
   return post.imageUrl ? [{ id: `${post.id}-cover`, imageUrl: post.imageUrl }] : [];
 }
 
+/** Texto completo de la publicación abierta, debajo de la foto si la tiene. */
+function PostText({ post, onClose }) {
+  useEscape(onClose);
+
+  return (
+    <article className="mx-auto mt-4 max-w-2xl rounded-md bg-white p-6 text-petrol-950 sm:p-10">
+      <p className="text-sm font-semibold text-petrol-600">{formatDate(post.createdAt)}</p>
+      <h3 className="mt-2 font-serif text-2xl font-bold leading-tight">{safeText(post.title)}</h3>
+      <p className="mt-4 whitespace-pre-line leading-7">{safeText(post.content)}</p>
+      <button type="button" autoFocus onClick={onClose} className="public-button-primary mt-8">
+        Cerrar
+      </button>
+    </article>
+  );
+}
+
 export default function PostsList({
   title,
   posts = [],
-  emptyText = 'Próximamente publicaciones.',
+  emptyText = 'Todavía no hay publicaciones',
   showViewAll = false,
   compact = false,
   maxItems,
@@ -50,7 +70,6 @@ export default function PostsList({
 }) {
   const [activePost, setActivePost] = useState(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
-  const [showPostDetails, setShowPostDetails] = useState(true);
   const [previewImageIndexes, setPreviewImageIndexes] = useState({});
   const visiblePosts = maxItems != null ? posts.slice(0, maxItems) : posts;
   const showMoreLink = viewAllLink && posts.length > viewAllThreshold;
@@ -60,13 +79,11 @@ export default function PostsList({
   const openPost = (post) => {
     setActivePost(post);
     setActiveImageIndex(previewImageIndexes[post.id] || 0);
-    setShowPostDetails(true);
   };
 
   const closePost = () => {
     setActivePost(null);
     setActiveImageIndex(0);
-    setShowPostDetails(true);
   };
 
   const moveImage = (direction) => {
@@ -93,13 +110,13 @@ export default function PostsList({
     <section id="publicaciones" className="public-section py-16 sm:py-24">
       <div className="container-app">
         <SectionHeader
-          eyebrow="Cartelera"
+          eyebrow="Novedades"
           title={title || 'Últimas novedades'}
           action={
             (showViewAll && posts.length >= 3) || showMoreLink ? (
               <Link
                 to={viewAllLink || '/publicaciones'}
-                className={`inline-flex w-fit rounded-md border border-slate-300 px-4 py-2 text-sm font-bold text-slate-800 transition hover:border-blue-950 hover:text-blue-950 ${
+                className={`public-button-outline ${
                   compact && showMoreLink ? 'hidden lg:inline-flex' : ''
                 }`}
               >
@@ -110,9 +127,10 @@ export default function PostsList({
         />
 
         {visiblePosts.length === 0 ? (
-          <div className="mt-8 rounded-md border border-dashed border-slate-300 bg-white px-5 py-8 text-sm text-slate-500">
-            {emptyText}
-          </div>
+          <EmptyState
+            title={emptyText}
+            text="Las novedades, avisos y crónicas de actividades se publican en esta página."
+          />
         ) : (
           <div className={gridClass}>
             {visiblePosts.map((p, idx) => {
@@ -143,7 +161,9 @@ export default function PostsList({
                     tabIndex={0}
                     onClick={() => openPost(p)}
                     onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') openPost(p);
+                      if (e.target !== e.currentTarget || (e.key !== 'Enter' && e.key !== ' ')) return;
+                      e.preventDefault();
+                      openPost(p);
                     }}
                     className="block h-full w-full cursor-pointer text-left"
                   >
@@ -151,8 +171,8 @@ export default function PostsList({
                       <div
                         className={`relative ${
                           compact
-                            ? 'aspect-[4/3] overflow-hidden bg-slate-950 lg:aspect-[16/9]'
-                            : 'aspect-[16/9] overflow-hidden bg-slate-950'
+                            ? 'aspect-[4/3] overflow-hidden bg-petrol-950 lg:aspect-[16/9]'
+                            : 'aspect-[16/9] overflow-hidden bg-petrol-950'
                         }`}
                       >
                         <img
@@ -163,7 +183,7 @@ export default function PostsList({
                         />
                         {images.length > 1 && (
                           <>
-                            <span className="absolute right-3 top-3 rounded-full bg-slate-950/80 px-2.5 py-1 text-xs font-bold text-white">
+                            <span className="absolute right-3 top-3 rounded-full bg-petrol-950/80 px-2.5 py-1 text-xs font-bold text-white">
                               {previewImageIndex + 1}/{images.length}
                             </span>
                             <button
@@ -186,20 +206,20 @@ export default function PostsList({
                         )}
                       </div>
                     ) : compact ? (
-                      <div className="flex aspect-[4/3] items-center justify-center bg-slate-100 px-2 text-center text-[0.65rem] font-semibold uppercase tracking-wide text-slate-400 lg:hidden">
+                      <div className="flex aspect-[4/3] items-center justify-center bg-slate-100 px-2 text-center text-xs font-semibold text-slate-600 lg:hidden">
                         Sin imagen
                       </div>
                     ) : null}
                     <div className={compact ? 'flex flex-1 flex-col p-3 lg:p-5' : 'p-5'}>
                       {compact ? (
                         <>
-                          <div className="text-[0.65rem] font-bold uppercase tracking-[0.1em] text-blue-950 lg:hidden">
+                          <div className="text-xs font-semibold text-petrol-900 lg:hidden">
                             {formatDateShort(p.createdAt)}
                           </div>
-                          <div className="hidden text-xs font-bold uppercase tracking-[0.12em] text-blue-950 lg:block">
+                          <div className="hidden text-sm font-semibold text-petrol-900 lg:block">
                             {formatDate(p.createdAt)}
                           </div>
-                          <h3 className="mt-1 line-clamp-2 font-display text-sm font-extrabold leading-snug text-slate-950 lg:mt-2 lg:line-clamp-none lg:text-xl lg:leading-tight">
+                          <h3 className="mt-1 line-clamp-2 font-serif text-sm font-bold leading-snug text-petrol-950 lg:mt-2 lg:line-clamp-none lg:text-xl lg:leading-tight">
                             {safeText(p.title)}
                           </h3>
                           <p className="mt-1 line-clamp-2 text-xs leading-5 text-slate-600 lg:mt-3 lg:line-clamp-4 lg:whitespace-pre-line lg:text-sm lg:leading-6 lg:text-slate-700">
@@ -208,10 +228,10 @@ export default function PostsList({
                         </>
                       ) : (
                         <>
-                          <div className="text-xs font-bold uppercase tracking-[0.12em] text-blue-950">
+                          <div className="text-sm font-semibold text-petrol-900">
                             {formatDate(p.createdAt)}
                           </div>
-                          <h3 className="mt-2 font-display text-xl font-extrabold leading-tight text-slate-950">
+                          <h3 className="mt-2 font-serif text-xl font-bold leading-tight text-petrol-950">
                             {safeText(p.title)}
                           </h3>
                           <p className="mt-3 line-clamp-4 whitespace-pre-line text-sm leading-6 text-slate-700">
@@ -245,6 +265,9 @@ export default function PostsList({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={safeText(activePost.title)}
             className="fixed inset-0 z-50 overflow-y-auto bg-black/90 px-4 py-6 text-white sm:px-6"
             onClick={closePost}
           >
@@ -257,89 +280,47 @@ export default function PostsList({
               >
                 {activeImage && (
                   <div className="relative">
-                    <ZoomableImage
-                      src={asset(activeImage.imageUrl)}
-                      alt={safeText(activePost.title)}
-                      imageKey={activeImage.id || activeImage.imageUrl}
-                      className="h-[70vh] w-full"
-                      onClose={closePost}
-                    >
-                      {(imageBox) => (
-                        <>
-                          {activeImages.length > 1 && (
-                            <>
-                              <button
-                                type="button"
-                                onClick={() => moveImage(-1)}
-                                className="absolute z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-md text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] transition hover:bg-black/25 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/60"
-                                style={{ left: imageBox.left + 8, top: imageBox.top + imageBox.height / 2 }}
-                                aria-label="Foto anterior"
-                                title="Foto anterior"
-                              >
-                                <ChevronLeft className="h-6 w-6" strokeWidth={2.2} />
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => moveImage(1)}
-                                className="absolute z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-md text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] transition hover:bg-black/25 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/60"
-                                style={{ left: imageBox.left + imageBox.width - 48, top: imageBox.top + imageBox.height / 2 }}
-                                aria-label="Foto siguiente"
-                                title="Foto siguiente"
-                              >
-                                <ChevronRight className="h-6 w-6" strokeWidth={2.2} />
-                              </button>
-                            </>
-                          )}
-
-                          <div
-                            className={`pointer-events-none absolute z-20 flex items-end px-6 pb-6 pt-20 ${
-                              showPostDetails ? 'bg-gradient-to-t from-black/70 via-black/25 to-transparent' : ''
-                            }`}
-                            style={{ left: imageBox.left, top: imageBox.top, width: imageBox.width, height: imageBox.height }}
-                          >
-                            <div className="flex w-full items-end justify-between gap-4">
-                              <AnimatePresence initial={false}>
-                                {showPostDetails && (
-                                  <motion.div
-                                    key="post-details"
-                                    initial={{ opacity: 0, y: 8 }}
-                                    animate={{ opacity: 1, y: 0 }}
-                                    exit={{ opacity: 0, y: 8 }}
-                                    className="max-w-3xl"
-                                  >
-                                    <div className="text-xs font-bold uppercase tracking-[0.12em] text-sky-200 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-                                      {formatDate(activePost.createdAt)}
-                                    </div>
-                                    <h3 className="mt-2 font-display text-2xl font-extrabold leading-tight text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]">
-                                      {safeText(activePost.title)}
-                                    </h3>
-                                    <p className="mt-3 max-h-28 overflow-hidden whitespace-pre-line text-sm leading-6 text-white/95 drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)] sm:max-h-36">
-                                      {safeText(activePost.content)}
-                                    </p>
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
-
-                              <button
-                                type="button"
-                                onClick={() => setShowPostDetails((current) => !current)}
-                                className="pointer-events-auto ml-auto grid h-10 w-10 shrink-0 place-items-center rounded-md text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] transition hover:bg-black/25 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/60"
-                                aria-label={showPostDetails ? 'Ocultar texto' : 'Mostrar texto'}
-                                title={showPostDetails ? 'Ocultar texto' : 'Mostrar texto'}
-                              >
-                                {showPostDetails ? (
-                                  <ChevronDown className="h-6 w-6" strokeWidth={2.2} />
-                                ) : (
-                                  <ChevronUp className="h-6 w-6" strokeWidth={2.2} />
-                                )}
-                              </button>
-                            </div>
-                          </div>
-                        </>
-                      )}
-                    </ZoomableImage>
+                    <Suspense fallback={null}>
+                      <ZoomableImage
+                        src={asset(activeImage.imageUrl)}
+                        alt={safeText(activePost.title)}
+                        imageKey={activeImage.id || activeImage.imageUrl}
+                        className="h-[42vh] w-full sm:h-[60vh]"
+                        onClose={closePost}
+                      >
+                        {(imageBox) => (
+                          <>
+                            {activeImages.length > 1 && (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => moveImage(-1)}
+                                  className="absolute z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-md text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] transition hover:bg-black/25 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/60"
+                                  style={{ left: imageBox.left + 8, top: imageBox.top + imageBox.height / 2 }}
+                                  aria-label="Foto anterior"
+                                  title="Foto anterior"
+                                >
+                                  <ChevronLeft className="h-6 w-6" strokeWidth={2.2} />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => moveImage(1)}
+                                  className="absolute z-20 grid h-10 w-10 -translate-y-1/2 place-items-center rounded-md text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] transition hover:bg-black/25 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/60"
+                                  style={{ left: imageBox.left + imageBox.width - 48, top: imageBox.top + imageBox.height / 2 }}
+                                  aria-label="Foto siguiente"
+                                  title="Foto siguiente"
+                                >
+                                  <ChevronRight className="h-6 w-6" strokeWidth={2.2} />
+                                </button>
+                              </>
+                            )}
+                          </>
+                        )}
+                      </ZoomableImage>
+                    </Suspense>
                   </div>
                 )}
+                <PostText post={activePost} onClose={closePost} />
               </motion.div>
             </div>
           </motion.div>

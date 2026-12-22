@@ -37,8 +37,21 @@ api.interceptors.request.use((config) => {
     config.headers = config.headers || {};
     config.headers['X-CSRF-Token'] = csrf;
   }
+  // El CDN guarda los listados públicos un minuto; con ?t= el panel ve siempre lo último.
+  if (config.method === 'get' && window.location.pathname.startsWith('/admin')) {
+    config.params = { ...config.params, t: Date.now() };
+  }
   return config;
 });
+
+// El refresh token rota en cada uso: los 401 simultáneos esperan la misma renovación.
+let refreshing = null;
+const refreshSession = () => {
+  refreshing ??= api.post('/auth/refresh').finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+};
 
 api.interceptors.response.use(
   (r) => {
@@ -69,11 +82,11 @@ api.interceptors.response.use(
       }
       originalConfig._retry = true;
       try {
-        await api.post('/auth/refresh');
-        return api(originalConfig);
+        await refreshSession();
       } catch {
-        /* sesión terminada */
+        return Promise.reject(error); // sesión terminada
       }
+      return api(originalConfig);
     }
     return Promise.reject(error);
   }

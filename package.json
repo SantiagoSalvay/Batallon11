@@ -19,9 +19,11 @@
     "prisma:deploy": "pnpm --filter batallon11-server prisma:deploy",
     "prisma:generate": "pnpm --filter batallon11-server prisma:generate",
     "prisma:seed": "pnpm --filter batallon11-server prisma:seed",
-    "prisma:studio": "pnpm --filter batallon11-server prisma:studio"
+    "prisma:studio": "pnpm --filter batallon11-server prisma:studio",
+    "build:amplify": "adapter-nodejs build --entrypoint server/server.js --route /api --route /media --static-dir client/dist && node scripts/amplify-manifest.mjs"
   },
   "devDependencies": {
+    "@aws-amplifygen3/adapter-nodejs": "^1.0.1",
     "concurrently": "^9.2.4"
   }
 }

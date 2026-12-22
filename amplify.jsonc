@@ -1,0 +1,16 @@
+{
+  "name": "batallon11",
+  "deploy": {
+    "install": "pnpm install --frozen-lockfile",
+    "build": "pnpm run build:amplify",
+    "output_directory": ".amplify"
+  },
+  // React Router resuelve las rutas en el navegador.
+  "spa_fallback": "/index.html",
+  "env": {
+    "production": {},
+    "preview": {}
+  },
+  // No borrar: sin este bloque, un deploy con --allow-destroy elimina la base.
+  "backend": {}
+}

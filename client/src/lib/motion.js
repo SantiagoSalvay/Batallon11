@@ -40,15 +40,6 @@ export const scaleIn = {
   },
 };
 
-// Regla horizontal que se dibuja de izquierda a derecha.
-export const drawRule = {
-  hidden: { scaleX: 0 },
-  visible: {
-    scaleX: 1,
-    transition: { duration: DURATION.slow, ease: EASE_OUT },
-  },
-};
-
 export function stagger(gap = 0.08, delay = 0) {
   return {
     hidden: {},

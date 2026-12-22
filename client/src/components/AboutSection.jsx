@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 import { fadeUp, inView, stagger } from '../lib/motion.js';
 
 const VALUES = [
@@ -18,66 +18,41 @@ const VALUES = [
 
 export default function AboutSection() {
   return (
-    <section id="quienes-somos" className="public-section -mt-px py-16 sm:py-24">
-      <div className="container-app">
-        <div className="grid gap-10 lg:grid-cols-[0.95fr_1.05fr] lg:items-start">
-          <motion.div
-            variants={fadeUp}
-            initial="hidden"
-            whileInView="visible"
-            viewport={inView}
-          >
-            <span className="public-eyebrow">Quiénes somos</span>
-            <h2 className="public-title mt-3">
-              Un batallón hecho de comunidad, camino y servicio.
-            </h2>
-          </motion.div>
-
-          <motion.div
-            variants={stagger(0.12)}
-            initial="hidden"
-            whileInView="visible"
-            viewport={inView}
-            className="space-y-5"
-          >
-            <motion.p variants={fadeUp} className="public-copy">
-              El Batallón 11 General José María Paz forma parte de los
-              Exploradores Argentinos de Don Bosco. Es un espacio donde niños,
-              adolescentes y jóvenes encuentran pertenencia, amistad, aventura y
-              una propuesta de crecimiento con valores.
-            </motion.p>
-            <motion.p variants={fadeUp} className="public-copy">
-              La vida del batallón se construye semana a semana: encuentros,
-              juegos, celebraciones, caminatas, campamentos, proyectos y pequeños
-              gestos de servicio que ayudan a crecer en grupo.
-            </motion.p>
-          </motion.div>
-        </div>
-
-        <motion.div
-          variants={stagger(0.1)}
-          initial="hidden"
-          whileInView="visible"
-          viewport={inView}
-          className="mt-12 grid gap-4 md:grid-cols-3"
-        >
-          {VALUES.map((item) => (
-            <motion.article
-              key={item.title}
-              variants={fadeUp}
-              className="group public-card rounded-md p-6 transition duration-300 hover:-translate-y-1 hover:border-blue-950/25 hover:shadow-md"
-            >
-              <div className="mb-4 h-1 w-12 rounded-full bg-blue-950 transition-all duration-300 group-hover:w-20" />
-              <h3 className="font-display text-xl font-extrabold text-slate-950">
-                {item.title}
-              </h3>
-              <p className="mt-3 text-sm leading-6 text-slate-700">
-                {item.text}
-              </p>
-            </motion.article>
-          ))}
+    <section id="quienes-somos" className="public-section py-16 sm:py-24">
+      <motion.div
+        variants={stagger(0.1)}
+        initial="hidden"
+        whileInView="visible"
+        viewport={inView}
+        className="container-app grid gap-x-14 gap-y-10 lg:grid-cols-2"
+      >
+        <motion.div variants={fadeUp}>
+          <span className="public-eyebrow">Quiénes somos</span>
+          <h2 className="public-title mt-2">
+            Un batallón hecho de comunidad, camino y servicio.
+          </h2>
+          <p className="public-copy mt-6">
+            El Batallón 11 General José María Paz forma parte de los
+            Exploradores Argentinos de Don Bosco. Es un espacio donde niños,
+            adolescentes y jóvenes encuentran pertenencia, amistad, aventura y
+            una propuesta de crecimiento con valores.
+          </p>
+          <p className="public-copy mt-4">
+            La vida del batallón se construye semana a semana: encuentros,
+            juegos, celebraciones, caminatas, campamentos, proyectos y pequeños
+            gestos de servicio que ayudan a crecer en grupo.
+          </p>
         </motion.div>
-      </div>
+
+        <dl className="divide-y divide-slate-200 lg:self-center">
+          {VALUES.map((item) => (
+            <motion.div key={item.title} variants={fadeUp} className="grid gap-1 py-6 sm:grid-cols-[11rem_1fr] sm:gap-6">
+              <dt className="font-serif text-xl font-bold text-petrol-900">{item.title}</dt>
+              <dd className="leading-7 text-slate-700">{item.text}</dd>
+            </motion.div>
+          ))}
+        </dl>
+      </motion.div>
     </section>
   );
 }

@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router';
 import { api } from '../services/api.js';
 import PostsList from '../components/PostsList.jsx';
+import BackLink from '../components/BackLink.jsx';
 import Seo from '../components/Seo.jsx';
 import { breadcrumbLd } from '../lib/seo.js';
 
 export default function PublicationsPage() {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -19,6 +20,9 @@ export default function PublicationsPage() {
       .get('/posts', { params: { limit: 100 } })
       .then((r) => {
         if (!cancelled) setPosts(r.data);
+      })
+      .catch(() => {
+        if (!cancelled) setError(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -42,26 +46,30 @@ export default function PublicationsPage() {
 
   if (loading) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-stone-50 pt-24 text-slate-500">
+      <div className="grid min-h-[60vh] place-items-center bg-papel pt-24 text-slate-500">
         {seo}
-        Cargando...
+        <p role="status">Cargando…</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-stone-50 pt-16">
+    <div className="bg-papel pt-16">
       {seo}
       <div className="container-app pb-2 pt-8">
-        <Link to="/" className="text-sm font-semibold text-slate-500 transition hover:text-blue-950">
-          {'<-'} Volver al inicio
-        </Link>
+        <BackLink to="/">Volver al inicio</BackLink>
       </div>
-      <PostsList
-        title="Todas las publicaciones"
-        posts={posts}
-        emptyText="Aún no hay publicaciones."
-      />
+      {error ? (
+        <div className="container-app py-8 text-red-700">
+          No se pudieron cargar las publicaciones. Probá de nuevo en un rato.
+        </div>
+      ) : (
+        <PostsList
+          title="Todas las publicaciones"
+          posts={posts}
+          emptyText="Todavía no hay publicaciones"
+        />
+      )}
     </div>
   );
 }

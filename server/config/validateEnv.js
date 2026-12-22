@@ -12,6 +12,8 @@ const WEAK_VALUES = new Set([
 
 function validateEnv() {
   const isProd = process.env.NODE_ENV === 'production';
+  // Amplify inyecta la conexión a la base (token IAM + TLS) y la URL del sitio.
+  const onAmplify = Boolean(process.env.AMPLIFY_DATABASE_HOST);
   const errors = [];
   const warnings = [];
 
@@ -52,14 +54,16 @@ function validateEnv() {
       errors.push('JWT_SECRET y COOKIE_SIGNING_SECRET deben ser distintos entre sí.');
     }
 
-    if (!process.env.DATABASE_URL) {
+    if (onAmplify) {
+      /* sin DATABASE_URL: ver config/prisma.js */
+    } else if (!process.env.DATABASE_URL) {
       errors.push('DATABASE_URL es requerida en producción.');
     } else if (!process.env.DATABASE_URL.includes('sslmode=require')) {
       errors.push('DATABASE_URL en producción debe incluir sslmode=require.');
     }
 
     const clientUrl = (process.env.CLIENT_URL || '').trim();
-    if (!clientUrl) {
+    if (!clientUrl && !onAmplify) {
       errors.push('CLIENT_URL es requerida en producción.');
     } else if (/localhost|127\.0\.0\.1/i.test(clientUrl)) {
       errors.push('CLIENT_URL no debe apuntar a localhost en producción.');

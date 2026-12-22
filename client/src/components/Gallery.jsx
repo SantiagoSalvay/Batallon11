@@ -1,11 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { m as motion, AnimatePresence } from 'framer-motion';
 import { asset } from '../services/api.js';
 import { safeText } from '../lib/safeText.js';
-import ZoomableImage from './ZoomableImage.jsx';
+import EmptyState from './EmptyState.jsx';
 import SectionHeader from './SectionHeader.jsx';
+
+// El visor con zoom se baja recién al abrir una foto.
+const ZoomableImage = lazy(() => import('./ZoomableImage.jsx'));
+
+function photoLabel(img) {
+  return safeText(img.caption) || 'Foto del batallón';
+}
 
 function GalleryGrid({ images, animate, onSelect }) {
   return (
@@ -31,7 +38,7 @@ function GalleryGrid({ images, animate, onSelect }) {
           >
             <img
               src={asset(img.imageUrl)}
-              alt={safeText(img.caption) || ''}
+              alt={photoLabel(img)}
               loading="lazy"
               className="h-full w-full object-cover transition group-hover:scale-105"
             />
@@ -50,8 +57,8 @@ function GalleryCarouselArrow({ direction, onClick }) {
       type="button"
       onClick={onClick}
       className={`absolute ${
-        isPrev ? 'left-0' : 'right-0'
-      } top-1/2 z-10 grid h-14 w-10 -translate-y-1/2 place-items-center text-white/80 drop-shadow transition hover:text-white focus:outline-none`}
+        isPrev ? 'left-2' : 'right-2'
+      } top-1/2 z-10 grid h-12 w-11 -translate-y-1/2 place-items-center rounded-md bg-petrol-950/70 text-white transition-colors hover:bg-petrol-950`}
       aria-label={isPrev ? 'Foto anterior' : 'Foto siguiente'}
     >
       {isPrev ? <ChevronLeft className="h-7 w-7" strokeWidth={2.2} /> : <ChevronRight className="h-7 w-7" strokeWidth={2.2} />}
@@ -195,11 +202,14 @@ function GalleryCarousel({ images, onSelect }) {
             type="button"
             onClick={() => handleSelect(img)}
             draggable={false}
+            {...(shouldLoop && Math.floor(idx / images.length) !== 1
+              ? { tabIndex: -1, 'aria-hidden': true }
+              : {})}
             className="group relative aspect-[4/3] w-[82%] shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shadow-sm sm:w-[54%] lg:w-[35%] xl:w-[31%]"
           >
             <img
               src={asset(img.imageUrl)}
-              alt={safeText(img.caption) || ''}
+              alt={photoLabel(img)}
               loading="lazy"
               draggable={false}
               className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
@@ -248,9 +258,10 @@ export default function Gallery({
         />
 
         {visibleImages.length === 0 ? (
-          <div className="mt-8 rounded-md border border-dashed border-slate-300 bg-stone-50 px-5 py-8 text-sm text-slate-500">
-            Próximamente imágenes.
-          </div>
+          <EmptyState
+            title="Todavía no hay fotos publicadas"
+            text="Las fotos de actividades y campamentos van a aparecer acá."
+          />
         ) : showSlider ? (
           <GalleryCarousel images={visibleImages} onSelect={setActive} />
         ) : carousel ? (
@@ -266,7 +277,7 @@ export default function Gallery({
                   >
                     <img
                       src={asset(img.imageUrl)}
-                      alt={safeText(img.caption) || ''}
+                      alt={photoLabel(img)}
                       loading="lazy"
                       className="h-full w-full object-cover transition group-hover:scale-105"
                     />
@@ -300,6 +311,9 @@ export default function Gallery({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Foto ampliada"
             className="fixed inset-0 z-50 grid place-items-center bg-black/90 p-6"
             onClick={() => setActive(null)}
           >
@@ -310,14 +324,16 @@ export default function Gallery({
               className="relative h-[86vh] w-[94vw] max-w-6xl"
               onClick={(event) => event.stopPropagation()}
             >
-              <ZoomableImage
-                src={asset(active.imageUrl)}
-                alt={safeText(active.caption) || ''}
-                imageKey={active.id}
-                className="h-full"
-                onClose={() => setActive(null)}
-                caption={safeText(active.caption)}
-              />
+              <Suspense fallback={null}>
+                <ZoomableImage
+                  src={asset(active.imageUrl)}
+                  alt={safeText(active.caption) || ''}
+                  imageKey={active.id}
+                  className="h-full"
+                  onClose={() => setActive(null)}
+                  caption={safeText(active.caption)}
+                />
+              </Suspense>
             </motion.div>
           </motion.div>
         )}

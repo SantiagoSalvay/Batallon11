@@ -1,13 +1,8 @@
 import { useRef } from 'react';
 import { Link } from 'react-router';
 import { ArrowRight } from 'lucide-react';
-import { motion, useScroll, useSpring } from 'framer-motion';
-import { asset } from '../services/api.js';
-import {
-  logoForStage,
-  glowColorForStage,
-  logoScaleForStage,
-} from '../lib/stageAssets.js';
+import { m as motion, useScroll, useSpring } from 'framer-motion';
+import { logoForStage, glowColorForStage } from '../lib/stageAssets.js';
 import SectionHeader from './SectionHeader.jsx';
 import { fadeUp, inView } from '../lib/motion.js';
 
@@ -16,12 +11,6 @@ function leadSentence(text, max = 160) {
   const clean = String(text).replace(/\s+/g, ' ').trim();
   if (clean.length <= max) return clean;
   return `${clean.slice(0, max).replace(/[\s,;:.]+\S*$/, '')}…`;
-}
-
-function resolveLogo(path) {
-  if (!path) return null;
-  if (path.startsWith('/uploads/')) return asset(path);
-  return path;
 }
 
 /**
@@ -47,28 +36,24 @@ export default function StagesGrid({ stages = [] }) {
         <SectionHeader
           eyebrow="Etapas"
           title="Un camino para cada edad"
-          lead="Cada etapa tiene su identidad, sus actividades y su forma de acompañar el crecimiento dentro del batallón."
+          lead="Son seis etapas. Cada una tiene su identidad, sus actividades y su forma de acompañar el crecimiento dentro del batallón."
         />
 
-        <div ref={trailRef} className="relative mt-10">
+        <div ref={trailRef} className="relative mt-8">
           {/* Riel del camino: una guía tenue y, encima, el tramo ya recorrido. */}
           <div
             aria-hidden="true"
-            className="absolute bottom-6 left-[21px] top-6 w-px bg-slate-200 sm:left-[31px]"
+            className="absolute bottom-14 left-[21px] top-14 w-0.5 bg-slate-200 sm:left-[31px]"
           />
           <motion.div
             aria-hidden="true"
             style={{ scaleY: trailProgress }}
-            className="absolute bottom-6 left-[21px] top-6 w-px origin-top bg-blue-950 sm:left-[31px]"
+            className="absolute bottom-14 left-[21px] top-14 w-0.5 origin-top bg-petrol-600 sm:left-[31px]"
           />
 
-          <ol className="space-y-3">
+          <ol>
             {stages.map((stage, idx) => {
-              const logo = resolveLogo(logoForStage(stage));
               const color = glowColorForStage(stage);
-              const scale = logoScaleForStage(stage);
-              const step = String(idx + 1).padStart(2, '0');
-              const lead = leadSentence(stage.description);
 
               return (
                 <motion.li
@@ -79,64 +64,44 @@ export default function StagesGrid({ stages = [] }) {
                   viewport={inView}
                   className="grid grid-cols-[44px_1fr] items-stretch sm:grid-cols-[64px_1fr]"
                 >
-                  {/* Nodo del camino */}
-                  <div className="relative flex justify-center pt-6">
+                  <div className="relative flex items-center justify-center">
                     <span
-                      className="z-10 grid h-[34px] w-[34px] place-items-center rounded-full border-2 bg-white text-[11px] font-extrabold tabular-nums text-slate-900 transition-transform duration-300"
+                      className="z-10 grid h-9 w-9 place-items-center rounded-full border-[3px] bg-white text-sm font-bold tabular-nums text-petrol-950"
                       style={{ borderColor: color }}
                     >
-                      {step}
+                      {idx + 1}
                     </span>
                   </div>
 
                   <Link
                     to={`/etapas/${stage.slug}`}
-                    className="group relative flex items-center gap-4 overflow-hidden rounded-md border border-slate-200 bg-stone-50 p-4 transition duration-300 hover:-translate-y-0.5 hover:border-slate-300 hover:bg-white hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-900 focus-visible:ring-offset-2 sm:gap-5 sm:p-5"
+                    className="group flex items-center gap-4 rounded-md py-4 pr-2 transition-colors duration-300 hover:bg-petrol-600/10 sm:gap-7 sm:px-5"
                   >
-                    {/* Marca de color de la etapa, que crece al pasar el mouse */}
-                    <span
-                      aria-hidden="true"
-                      className="absolute inset-y-0 left-0 w-1 origin-top scale-y-100 transition-all duration-300 group-hover:w-1.5"
-                      style={{ backgroundColor: color }}
+                    <img
+                      src={logoForStage(stage)}
+                      alt=""
+                      loading="lazy"
+                      width="112"
+                      height="112"
+                      className="h-[72px] w-[72px] shrink-0 object-contain transition-transform duration-300 group-hover:scale-105 sm:h-28 sm:w-28"
                     />
 
-                    <div className="ml-1 flex h-16 w-16 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-white p-2 sm:h-20 sm:w-20 sm:p-3">
-                      {logo ? (
-                        <img
-                          src={logo}
-                          alt=""
-                          loading="lazy"
-                          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-110"
-                          style={{ transform: `scale(${scale})` }}
-                        />
-                      ) : (
-                        <span
-                          className="h-full w-full rounded"
-                          style={{ backgroundColor: `${color}55` }}
-                        />
-                      )}
-                    </div>
-
-                    <div className="min-w-0 flex-1 lg:flex-none lg:w-64">
-                      <h3 className="font-display text-lg font-extrabold leading-tight text-slate-950">
+                    <div className="min-w-0 flex-1 lg:w-72 lg:flex-none">
+                      <h3 className="font-serif text-xl font-bold leading-tight text-petrol-900 sm:text-2xl">
                         {stage.name}
                       </h3>
                       {stage.motto && (
-                        <p className="mt-1 text-sm font-medium text-slate-600">
-                          {stage.motto}
-                        </p>
+                        <p className="mt-1 text-slate-600">{stage.motto}</p>
                       )}
                     </div>
 
-                    {lead && (
-                      <p className="hidden min-w-0 flex-1 border-l border-slate-200 pl-6 text-sm leading-6 text-slate-600 lg:block">
-                        {lead}
-                      </p>
-                    )}
+                    <p className="hidden min-w-0 flex-1 leading-7 text-slate-700 lg:block">
+                      {leadSentence(stage.description)}
+                    </p>
 
                     <ArrowRight
                       aria-hidden="true"
-                      className="hidden h-5 w-5 shrink-0 text-slate-400 transition-all duration-300 group-hover:translate-x-1 group-hover:text-blue-950 sm:block"
+                      className="h-5 w-5 shrink-0 text-petrol-900 transition-transform duration-300 group-hover:translate-x-1"
                     />
                   </Link>
                 </motion.li>

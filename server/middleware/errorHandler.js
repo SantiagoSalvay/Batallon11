@@ -6,6 +6,8 @@ function errorHandler(err, req, res, _next) {
   // eslint-disable-next-line no-console
   console.error('[error]', requestId || '-', err);
 
+  res.set('Cache-Control', 'no-store');
+
   if (err.code === 'P2002') {
     return res.status(409).json({
       message: 'Conflicto: el recurso ya existe.',

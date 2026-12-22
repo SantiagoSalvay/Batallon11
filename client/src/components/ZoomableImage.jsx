@@ -1,5 +1,6 @@
-﻿import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import { useEscape } from '../lib/useEscape.js';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 
 const toolbarButtonClass =
@@ -47,6 +48,7 @@ export default function ZoomableImage({
   caption,
   children,
 }) {
+  useEscape(onClose);
   const containerRef = useRef(null);
   const imageRef = useRef(null);
   const [imageBox, setImageBox] = useState(null);

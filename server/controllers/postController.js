@@ -38,8 +38,8 @@ async function deleteImageUrls(urls) {
 
 async function listPosts(req, res, next) {
   try {
-    const take = Math.min(Number(req.query.limit) || 20, 100);
-    const skip = Number(req.query.offset) || 0;
+    const take = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
+    const skip = Math.max(Number(req.query.offset) || 0, 0);
     const posts = await prisma.publicacion.findMany({
       where: sitePostWhere,
       include: postInclude,

@@ -32,16 +32,16 @@ export default class ErrorBoundary extends Component {
     if (!error) return this.props.children;
 
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-stone-50 px-6 py-16 text-center text-slate-900">
-        <span className="text-xs font-bold uppercase tracking-[0.22em] text-blue-900">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-5 bg-papel px-6 py-16 text-center text-petrol-950">
+        <span className="text-sm font-semibold text-petrol-900">
           Batallón 11
         </span>
-        <h1 className="max-w-xl text-2xl font-extrabold sm:text-3xl">
+        <h1 className="max-w-xl font-serif text-2xl font-bold sm:text-3xl">
           No pudimos mostrar esta sección
         </h1>
         <p className="max-w-md text-sm leading-6 text-slate-600">
-          Ocurrió un problema al cargar el contenido. Podés reintentar; si vuelve
-          a pasar, revisá que el servidor de la API esté disponible.
+          Ocurrió un problema al cargar el contenido. Tocá Reintentar para
+          cargar la página de nuevo.
         </p>
         {import.meta.env.DEV && (
           <pre className="max-w-xl overflow-x-auto rounded-md border border-slate-300 bg-white px-4 py-3 text-left text-xs text-red-700">
@@ -51,7 +51,7 @@ export default class ErrorBoundary extends Component {
         <button
           type="button"
           onClick={this.handleReload}
-          className="rounded-md bg-blue-950 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-blue-900"
+          className="rounded-md bg-petrol-900 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-petrol-900"
         >
           Reintentar
         </button>

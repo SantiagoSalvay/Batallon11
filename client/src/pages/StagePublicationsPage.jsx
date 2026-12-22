@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../services/api.js';
 import PostsList from '../components/PostsList.jsx';
+import BackLink from '../components/BackLink.jsx';
 import Seo from '../components/Seo.jsx';
 import { localStageBySlug } from '../lib/stages.js';
 import { breadcrumbLd } from '../lib/seo.js';
@@ -39,7 +40,7 @@ export default function StagePublicationsPage() {
 
   if (!stage) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-stone-50 px-4 pt-24 text-slate-700">
+      <div className="grid min-h-[60vh] place-items-center bg-papel px-4 pt-24 text-slate-700">
         <div className="text-center">
           <p>Etapa no encontrada</p>
           <Link to="/" className="public-button-primary mt-4">
@@ -65,23 +66,18 @@ export default function StagePublicationsPage() {
 
   if (loading) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-stone-50 pt-24 text-slate-500">
+      <div className="grid min-h-[60vh] place-items-center bg-papel pt-24 text-slate-500">
         {seo}
-        Cargando...
+        <p role="status">Cargando…</p>
       </div>
     );
   }
 
   return (
-    <div className="bg-stone-50 pt-16">
+    <div className="bg-papel pt-16">
       {seo}
       <div className="container-app pb-2 pt-8">
-        <Link
-          to={`/etapas/${slug}`}
-          className="text-sm font-semibold text-slate-500 transition hover:text-blue-950"
-        >
-          {'<-'} Volver a {stage.name}
-        </Link>
+        <BackLink to={`/etapas/${slug}`}>Volver a {stage.name}</BackLink>
       </div>
       {error ? (
         <div className="container-app py-8 text-sm text-red-700">{error}</div>
@@ -89,7 +85,7 @@ export default function StagePublicationsPage() {
         <PostsList
           title={`Publicaciones de ${stage.name}`}
           posts={posts}
-          emptyText="Aún no hay publicaciones en esta etapa."
+          emptyText="Todavía no hay publicaciones de esta etapa"
         />
       )}
     </div>

@@ -3,6 +3,7 @@ const rateLimit = require('express-rate-limit');
 const slowDown = require('express-slow-down');
 const { login, refresh, logout, prepare, me } = require('../controllers/authController');
 const { authRequired } = require('../middleware/auth');
+const { attachUserOptional } = require('../middleware/attachUserOptional');
 const { validateBody } = require('../middleware/validateRequest');
 const { loginSchema } = require('../schemas/authSchemas');
 
@@ -12,7 +13,7 @@ const loginLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) => {
-    const email = req.body?.email ? String(req.body.email).toLowerCase().slice(0, 255) : '';
+    const email = req.body?.email ? String(req.body.email).trim().toLowerCase().slice(0, 255) : '';
     return email ? `${req.ip}:${email}` : req.ip;
   },
   message: { message: 'Demasiados intentos. Intentá más tarde.' },
@@ -41,7 +42,8 @@ router.get('/prepare', prepare);
 
 router.post('/login', loginSlow, loginLimiter, validateBody(loginSchema), login);
 router.post('/refresh', refreshLimiter, refresh);
-router.post('/logout', authRequired, logout);
+// Sin authRequired: con el access token vencido igual hay que borrar el refresh.
+router.post('/logout', attachUserOptional, logout);
 router.get('/me', authRequired, me);
 
 module.exports = router;

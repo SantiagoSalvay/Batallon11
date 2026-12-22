@@ -23,6 +23,13 @@ const { decrypt } = require('../utils/cryptoAtRest');
 const { verifyTotpAntiReplay } = require('../utils/totpSecurity');
 const { audit, maskEmail } = require('../utils/auditLog');
 
+// Hash bcrypt válido y del mismo costo que los reales: con uno mal formado,
+// compare() vuelve al instante y el tiempo delata qué emails existen.
+const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
+
+// Dos pestañas pueden renovar a la vez con el mismo token; eso no es un robo.
+const REFRESH_RACE_MS = 30_000;
+
 async function verifyTurnstileIfConfigured(token, remoteip) {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
   if (!secret) return true;
@@ -88,19 +95,19 @@ async function login(req, res, next) {
     if (!turnstileOk) {
       await uniformLoginDelay(120);
       audit(req, 'auth.login.failed', { reason: 'turnstile' });
-      return res.status(400).json({ message: 'Verificaci�n anti-bot fallida.' });
+      return res.status(400).json({ message: 'Verificación anti-bot fallida.' });
     }
 
     const { email, password, totpCode } = body;
 
     const userFull = await prisma.usuario.findUnique({ where: { email: email.trim() } });
-    const hash = userFull?.password || '$2b$10$invalidinvalidinvalidinvalidinv';
+    const hash = userFull?.password || DUMMY_HASH;
     const ok = await bcrypt.compare(password, hash);
 
     if (!userFull || !ok) {
       await uniformLoginDelay(140);
       audit(req, 'auth.login.failed', { email: maskEmail(email) });
-      return res.status(401).json({ message: 'Credenciales inv�lidas' });
+      return res.status(401).json({ message: 'Credenciales inválidas' });
     }
 
     if (userFull.totpEnabled) {
@@ -110,7 +117,7 @@ async function login(req, res, next) {
       if (!totpCode) {
         await uniformLoginDelay(120);
         return res.status(401).json({
-          message: 'Credenciales inv�lidas',
+          message: 'Credenciales inválidas',
           code: 'MFA_REQUIRED',
         });
       }
@@ -121,7 +128,7 @@ async function login(req, res, next) {
       } catch {
         await uniformLoginDelay(120);
         audit(req, 'auth.login.failed', { userId: userFull.id, reason: 'totp_decrypt' });
-        return res.status(401).json({ message: 'Credenciales inv�lidas' });
+        return res.status(401).json({ message: 'Credenciales inválidas' });
       }
 
       const totpResult = verifySync({
@@ -132,14 +139,14 @@ async function login(req, res, next) {
       if (!totpResult.valid) {
         await uniformLoginDelay(120);
         audit(req, 'auth.login.failed', { userId: userFull.id, reason: 'totp_invalid' });
-        return res.status(401).json({ message: 'Credenciales inv�lidas' });
+        return res.status(401).json({ message: 'Credenciales inválidas' });
       }
 
       const notReplay = await verifyTotpAntiReplay(userFull.id, totpCode);
       if (!notReplay) {
         await uniformLoginDelay(120);
         audit(req, 'auth.login.failed', { userId: userFull.id, reason: 'totp_replay' });
-        return res.status(401).json({ message: 'Credenciales inv�lidas' });
+        return res.status(401).json({ message: 'Credenciales inválidas' });
       }
     }
 
@@ -197,26 +204,13 @@ async function refresh(req, res, next) {
           },
         });
 
-        if (!session) {
-          const reused = await tx.sesionRefresco.findFirst({
-            where: { tokenHash: h },
-          });
-          if (reused?.revokedAt) {
-            await tx.sesionRefresco.deleteMany({ where: { userId: reused.userId } });
-            await tx.usuario.update({
-              where: { id: reused.userId },
-              data: { tokenVersion: { increment: 1 } },
-            });
-          }
-          const err = new Error('REUSE_DETECTED');
-          err.status = 401;
-          throw err;
-        }
+        if (!session) throw new Error('REUSE_DETECTED');
 
-        await tx.sesionRefresco.update({
-          where: { id: session.id },
+        const { count } = await tx.sesionRefresco.updateMany({
+          where: { id: session.id, revokedAt: null },
           data: { revokedAt: new Date() },
         });
+        if (count !== 1) throw new Error('REUSE_DETECTED');
 
         const nextRaw = randomRefreshRaw();
         const days = Number(process.env.REFRESH_TOKEN_DAYS || 7);
@@ -238,10 +232,26 @@ async function refresh(req, res, next) {
       user = result.user;
     } catch (err) {
       if (err.message === 'REUSE_DETECTED') {
-        clearAuthCookies(res);
-        audit(req, 'auth.refresh.reuse_detected');
+        // Fuera de la transacción: adentro, el throw revertía la revocación.
+        const reused = await prisma.sesionRefresco.findFirst({
+          where: { tokenHash: h, revokedAt: { not: null } },
+        });
+        const isRace = reused && Date.now() - reused.revokedAt.getTime() < REFRESH_RACE_MS;
+        if (!isRace) {
+          clearAuthCookies(res);
+          if (reused) {
+            await prisma.$transaction([
+              prisma.sesionRefresco.deleteMany({ where: { userId: reused.userId } }),
+              prisma.usuario.update({
+                where: { id: reused.userId },
+                data: { tokenVersion: { increment: 1 } },
+              }),
+            ]);
+            audit(req, 'auth.refresh.reuse_detected', { userId: reused.userId });
+          }
+        }
         return res.status(401).json({
-          message: 'Sesi�n inv�lida. Inici� sesi�n nuevamente.',
+          message: 'Sesión inválida. Iniciá sesión nuevamente.',
         });
       }
       throw err;

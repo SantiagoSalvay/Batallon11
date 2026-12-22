@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { m as motion } from 'framer-motion';
 
 export const STAGE_COORDINATORS = {
   'horneros-pichones': [
@@ -61,7 +61,7 @@ export default function StageContactSection({ stage }) {
           className="max-w-2xl"
         >
           <span className="public-eyebrow">Contacto</span>
-          <h2 className="public-title mt-3">Contacto de {stage.name}</h2>
+          <h2 className="public-title mt-2">Contacto de {stage.name}</h2>
           <p className="public-copy mt-4">
             Para consultas específicas de esta etapa, estos son sus referentes.
           </p>
@@ -84,7 +84,7 @@ export default function StageContactSection({ stage }) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: idx * 0.08, duration: 0.4 }}
-                className={`rounded-md border bg-white p-5 shadow-sm transition ${
+                className={`rounded-md border bg-white p-5 transition-colors ${
                   url
                     ? 'border-slate-200 hover:border-emerald-500'
                     : 'border-slate-200 opacity-75'
@@ -98,10 +98,10 @@ export default function StageContactSection({ stage }) {
                     <WhatsAppIcon className="h-5 w-5" />
                   </div>
                   <div>
-                    <div className="font-display font-extrabold text-slate-950">
+                    <div className="font-serif text-lg font-bold text-petrol-900">
                       {person.name}
                     </div>
-                    <div className="mt-1 text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">
+                    <div className="text-sm text-slate-600">
                       {url ? 'WhatsApp' : 'Contacto próximamente'}
                     </div>
                   </div>

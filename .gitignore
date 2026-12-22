@@ -2,6 +2,7 @@ node_modules/
 .pnpm-store/
 dist/
 build/
+.amplify/
 .DS_Store
 Thumbs.db
 

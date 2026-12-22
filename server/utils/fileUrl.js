@@ -1,5 +1,5 @@
 const path = require('path');
-const { resolveStorageUrl, deleteStorageObject } = require('./supabaseStorage');
+const { resolveStorageUrl, deleteStorageObject } = require('./storage');
 
 function fileToStorageReference(file) {
   if (!file) return null;
@@ -32,14 +32,14 @@ function isPathInsideDir(filePath, dirPath) {
   return resolvedFile.startsWith(prefix);
 }
 
-function deleteOldFileFromUrl(fs, urlPath, uploadDir) {
+async function deleteOldFileFromUrl(fs, urlPath, uploadDir) {
   if (!urlPath || typeof urlPath !== 'string') return;
 
-  if (/^https?:\/\//i.test(urlPath) || !urlPath.startsWith('/uploads/')) {
-    void deleteStorageObject(urlPath);
+  if (!urlPath.startsWith('/uploads/')) {
+    // Con await: en Amplify el proceso se congela apenas sale la respuesta.
+    await deleteStorageObject(urlPath);
+    return;
   }
-
-  if (!urlPath.startsWith('/uploads/')) return;
 
   const filename = path.basename(urlPath);
   if (!filename || filename === '.' || filename === '..') return;
