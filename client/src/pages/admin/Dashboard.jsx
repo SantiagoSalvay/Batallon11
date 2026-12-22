@@ -1,8 +1,8 @@
 import { Link } from 'react-router';
-import { CalendarDays, FileText, Images } from 'lucide-react';
+import { ArrowRight, CalendarDays, FileText, Images } from 'lucide-react';
 import { asset } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { logoForStage } from '../../lib/stageAssets.js';
+import { glowColorForStage, logoForStage } from '../../lib/stageAssets.js';
 import { LOCAL_STAGES, localStageBySlug } from '../../lib/stages.js';
 import { ListState, StatusPill } from '../../components/admin/AdminUi.jsx';
 import { NoStage } from '../../components/admin/StageScope.jsx';
@@ -12,15 +12,17 @@ const formatDate = (d) => new Date(d).toLocaleDateString('es-AR', { day: 'numeri
 
 function Actions({ items }) {
   return (
-    <ul className="grid gap-3 sm:grid-flow-col sm:auto-cols-fr sm:gap-4">
-      {items.map(({ to, label, help, Icon }) => (
-        <li key={to}>
+    <ul className="flex flex-col gap-3 sm:flex-row sm:gap-4">
+      {items.map(({ to, label, help, Icon }, i) => (
+        // La primera es la que más se usa: más ancha y con el título más grande.
+        <li key={to} className={i === 0 ? 'sm:flex-[1.5]' : 'sm:flex-1'}>
           <Link to={to} className="panel-atajo">
             <Icon className="h-8 w-8 shrink-0" aria-hidden="true" />
             <span>
-              <span className="block font-serif text-xl font-bold">{label}</span>
+              <span className={`block font-serif font-bold ${i === 0 ? 'text-2xl' : 'text-xl'}`}>{label}</span>
               <span className="text-sm">{help}</span>
             </span>
+            <ArrowRight className="panel-atajo-flecha ml-auto h-5 w-5 shrink-0 sm:ml-0 sm:mt-auto" aria-hidden="true" />
           </Link>
         </li>
       ))}
@@ -42,19 +44,31 @@ function Section({ title, to, linkLabel, children }) {
   );
 }
 
+function Thumb({ image }) {
+  const size = 'h-12 w-14 shrink-0 rounded';
+  return image ? (
+    <img src={asset(image)} alt="" loading="lazy" className={`${size} object-cover`} />
+  ) : (
+    <span className={`public-tint ${size}`} aria-hidden="true" />
+  );
+}
+
 function RecentPosts({ url, params, to }) {
   const list = useAdminList(url, params);
   return (
     <Section title="Últimas publicaciones" to={to} linkLabel="Ver todas">
       <ListState {...list} emptyTitle="Sin publicaciones" emptyText="La primera que crees va a aparecer acá.">
-        <ul className="public-card divide-y divide-slate-200 rounded-md">
+        <ul className="public-card divide-y divide-slate-200 rounded-lg">
           {list.items?.slice(0, 4).map((p) => (
             <li key={p.id}>
-              <Link to={`${to}?editar=${p.id}`} className="block px-4 py-3 hover:underline">
-                <span className="line-clamp-1 font-bold text-petrol-900">{p.title}</span>
-                <span className="mt-1 flex items-center gap-2 text-sm text-slate-600">
-                  <StatusPill published={p.published} />
-                  {formatDate(p.createdAt)}
+              <Link to={`${to}?editar=${p.id}`} className="flex items-center gap-3 px-3 py-3 hover:underline">
+                <Thumb image={p.imageUrl} />
+                <span className="min-w-0">
+                  <span className="line-clamp-1 font-bold text-petrol-900">{p.title}</span>
+                  <span className="mt-1 flex items-center gap-2 text-sm text-slate-600">
+                    <StatusPill published={p.published} />
+                    {formatDate(p.createdAt)}
+                  </span>
                 </span>
               </Link>
             </li>
@@ -87,14 +101,17 @@ function NextEvents() {
   return (
     <Section title="Próximos eventos" to="/admin/eventos" linkLabel="Ver agenda">
       <ListState {...list} emptyTitle="Sin eventos próximos" emptyText="La portada muestra la agenda vacía.">
-        <ul className="public-card divide-y divide-slate-200 rounded-md">
+        <ul className="public-card divide-y divide-slate-200 rounded-lg">
           {list.items?.slice(0, 4).map((ev) => (
             <li key={ev.id}>
-              <Link to={`/admin/eventos?editar=${ev.id}`} className="block px-4 py-3 hover:underline">
-                <span className="line-clamp-1 font-bold text-petrol-900">{ev.title}</span>
-                <span className="text-sm text-slate-600">
-                  {formatDate(ev.date)}
-                  {ev.location ? `, ${ev.location}` : ''}
+              <Link to={`/admin/eventos?editar=${ev.id}`} className="flex items-center gap-3 px-3 py-3 hover:underline">
+                <Thumb image={ev.imageUrl} />
+                <span className="min-w-0">
+                  <span className="line-clamp-1 font-bold text-petrol-900">{ev.title}</span>
+                  <span className="line-clamp-1 text-sm text-slate-600">
+                    {formatDate(ev.date)}
+                    {ev.location ? `, ${ev.location}` : ''}
+                  </span>
                 </span>
               </Link>
             </li>
@@ -124,7 +141,7 @@ function AdminHome() {
         <p className="mb-4 mt-1 text-slate-700">Cada etapa tiene sus propias publicaciones y fotos.</p>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {LOCAL_STAGES.map((stage) => (
-            <li key={stage.slug} className="public-card flex items-center gap-4 rounded-md p-3">
+            <li key={stage.slug} className="public-card flex items-center gap-4 rounded-lg p-3">
               <img src={logoForStage(stage)} alt="" className="h-14 w-14 shrink-0 object-contain" />
               <div className="min-w-0">
                 <h3 className="font-bold text-petrol-900">{stage.name}</h3>
@@ -155,7 +172,7 @@ function CoordinatorHome({ stage }) {
   const params = { stageSlug: stage.slug };
   return (
     <div className="space-y-10 lg:space-y-12">
-      <header className="flex items-center gap-5 border-b-4 pb-6" style={{ borderColor: stage.color }}>
+      <header className="flex items-center gap-5 border-b-4 pb-6" style={{ borderColor: glowColorForStage(stage) }}>
         <img src={logoForStage(stage)} alt="" className="h-24 w-24 shrink-0 object-contain sm:h-32 sm:w-32" />
         <div>
           <h1 className="public-title">{stage.name}</h1>

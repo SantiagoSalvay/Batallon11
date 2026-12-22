@@ -155,7 +155,7 @@ export default function AdminFileInput({
               <button
                 type="button"
                 onClick={() => removeAt(index)}
-                className="absolute right-1 top-1 grid h-9 w-9 place-items-center rounded-full bg-black/80 text-lg font-bold text-white hover:bg-red-700"
+                className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-black/80 text-lg font-bold text-white hover:bg-red-700"
                 aria-label="Quitar foto"
               >
                 ×

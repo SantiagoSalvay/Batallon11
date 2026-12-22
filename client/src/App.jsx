@@ -15,6 +15,7 @@ const StageGalleryPage = lazy(() => import('./pages/StageGalleryPage.jsx'));
 const GalleryPage = lazy(() => import('./pages/GalleryPage.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 const Login = lazy(() => import('./pages/Login.jsx'));
+const Register = lazy(() => import('./pages/Register.jsx'));
 const AdminLayout = lazy(() => import('./layouts/AdminLayout.jsx'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard.jsx'));
 const PostsAdmin = lazy(() => import('./pages/admin/PostsAdmin.jsx'));
@@ -40,6 +41,7 @@ export default function App() {
             </Route>
 
             <Route path="/p" element={<Login />} />
+            <Route path="/registro" element={<Register />} />
 
             <Route
               path="/admin"

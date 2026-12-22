@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../services/api.js';
 import Gallery from '../components/Gallery.jsx';
-import BackLink from '../components/BackLink.jsx';
+import { PageBand } from '../components/SectionHeader.jsx';
 import Seo from '../components/Seo.jsx';
 import { localStageBySlug } from '../lib/stages.js';
 import { breadcrumbLd } from '../lib/seo.js';
@@ -74,15 +74,13 @@ export default function StageGalleryPage() {
   }
 
   return (
-    <div className="bg-papel pt-16">
+    <div className="bg-papel">
       {seo}
-      <div className="container-app pb-2 pt-8">
-        <BackLink to={`/etapas/${slug}`}>Volver a {stage.name}</BackLink>
-      </div>
+      <PageBand back={`/etapas/${slug}`} backLabel={`Volver a ${stage.name}`} title={`Galería de ${stage.name}`} />
       {error ? (
         <div className="container-app py-8 text-sm text-red-700">{error}</div>
       ) : (
-        <Gallery title={`Galería de ${stage.name}`} images={images} />
+        <Gallery images={images} hideHeader />
       )}
     </div>
   );

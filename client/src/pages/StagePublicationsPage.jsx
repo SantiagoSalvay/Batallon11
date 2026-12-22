@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { api } from '../services/api.js';
 import PostsList from '../components/PostsList.jsx';
-import BackLink from '../components/BackLink.jsx';
+import { PageBand } from '../components/SectionHeader.jsx';
 import Seo from '../components/Seo.jsx';
 import { localStageBySlug } from '../lib/stages.js';
 import { breadcrumbLd } from '../lib/seo.js';
@@ -74,16 +74,14 @@ export default function StagePublicationsPage() {
   }
 
   return (
-    <div className="bg-papel pt-16">
+    <div className="bg-papel">
       {seo}
-      <div className="container-app pb-2 pt-8">
-        <BackLink to={`/etapas/${slug}`}>Volver a {stage.name}</BackLink>
-      </div>
+      <PageBand back={`/etapas/${slug}`} backLabel={`Volver a ${stage.name}`} title={`Publicaciones de ${stage.name}`} />
       {error ? (
         <div className="container-app py-8 text-sm text-red-700">{error}</div>
       ) : (
         <PostsList
-          title={`Publicaciones de ${stage.name}`}
+          hideHeader
           posts={posts}
           emptyText="Todavía no hay publicaciones de esta etapa"
         />

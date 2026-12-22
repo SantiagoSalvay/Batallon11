@@ -7,9 +7,9 @@ export default function NotFound() {
   const navigate = useNavigate();
 
   return (
-    <section className="public-section relative flex flex-1 items-center overflow-hidden pb-16 pt-28 sm:pb-24">
+    <section className="on-petrol flex min-h-[80vh] items-center bg-petrol-900 pb-16 pt-28 text-white sm:pb-24">
       <Seo title="Página no encontrada" description="La dirección que buscás no existe o ya no está disponible." noindex />
-      <div className="container-app relative w-full">
+      <div className="container-app">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -22,15 +22,15 @@ export default function NotFound() {
             className="mx-auto h-24 w-24"
           />
 
-          <p className="mt-8 font-serif text-8xl font-extrabold leading-none text-petrol-900 sm:text-9xl">
+          <p className="mt-8 font-serif text-8xl font-extrabold leading-none text-sol sm:text-9xl">
             404
           </p>
 
-          <h1 className="public-title mt-4 text-2xl sm:text-3xl">
+          <h1 className="mt-4 font-serif text-2xl font-bold sm:text-3xl">
             Página no encontrada
           </h1>
 
-          <p className="public-copy mt-4">
+          <p className="mt-4 text-base leading-7 text-white/85 sm:text-lg">
             La dirección que buscás no existe, fue movida o ya no está disponible.
           </p>
 
@@ -38,13 +38,13 @@ export default function NotFound() {
             <button
               type="button"
               onClick={() => navigate('/', { state: { scrollTo: 'top' } })}
-              className="public-button-primary"
+              className="public-button-sol"
             >
               Volver al inicio
             </button>
             <Link
               to="/publicaciones"
-              className="public-button-outline py-3"
+              className="public-button-secondary"
             >
               Ver novedades
             </Link>

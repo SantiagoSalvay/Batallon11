@@ -8,9 +8,13 @@ const links = [
   { target: 'top', label: 'Inicio' },
   { target: 'quienes-somos', label: 'Quiénes somos' },
   { target: 'etapas', label: 'Etapas' },
+  { target: 'eventos', label: 'Eventos' },
   { target: 'conocenos', label: 'Ubicación' },
   { target: 'contacto', label: 'Contacto' },
 ];
+
+const LOGIN = { to: '/p', label: 'Iniciar sesión' };
+const REGISTER = { to: '/registro', label: 'Registrarse' };
 
 function scrollToTarget(target) {
   if (target === 'top') {
@@ -58,6 +62,8 @@ export default function Navbar() {
   // Solo la portada tiene un fondo oscuro detrás de la barra.
   const scrolled = pastTop || location.pathname !== '/';
 
+  const solid = scrolled || open;
+
   useEffect(() => {
     const onScroll = () => setPastTop(window.scrollY > 20);
     onScroll();
@@ -92,15 +98,19 @@ export default function Navbar() {
     ? 'border-noche-700 bg-noche-950 text-white'
     : 'border-slate-200 bg-papel text-petrol-950';
 
-  const linkIdleClass = 'text-white/90 hover:bg-white/10 hover:text-white';
+  const linkIdleClass = 'text-white/90 hover:text-white after:bg-sol';
+  // Sobre la barra clara el amarillo no contrasta: el subrayado va en petróleo.
   const linkScrolledClass = darkMode
     ? linkIdleClass
+    : 'text-slate-700 hover:text-petrol-950 after:bg-petrol-600';
+  const mobileLinkClass = darkMode
+    ? 'text-white/90 hover:bg-white/10 hover:text-white'
     : 'text-slate-700 hover:bg-petrol-900/10 hover:text-petrol-950';
 
   return (
     <header
       className={`fixed inset-x-0 top-0 z-40 border-b transition-colors duration-300 ${
-        scrolled || open ? headerScrolledClass : 'on-petrol border-transparent text-white'
+        solid ? headerScrolledClass : 'on-petrol border-transparent text-white'
       }`}
     >
       <div className="container-app flex h-16 items-center justify-between">
@@ -110,24 +120,18 @@ export default function Navbar() {
           className="flex items-center"
           aria-label="Batallón 11, ir al inicio"
         >
-          <img
-            src={EMBLEMA}
-            alt=""
-            width="48"
-            height="48"
-            className="h-12 w-12"
-          />
+          <img src={EMBLEMA} alt="" width="48" height="48" className="h-12 w-12" />
         </Link>
 
         <div className="flex items-center gap-1">
-          <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
+          <nav aria-label="Principal" className="hidden items-center lg:flex xl:gap-1">
             {links.map((l) => (
               <a
                 key={l.target}
                 href={`#${l.target}`}
                 onClick={(e) => handleNav(e, l.target)}
-                className={`rounded-md px-3 py-2 text-sm font-semibold transition-colors ${
-                  scrolled ? linkScrolledClass : linkIdleClass
+                className={`relative whitespace-nowrap rounded-md px-2 py-2 text-sm font-semibold transition-colors after:absolute after:inset-x-2 after:bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:after:scale-x-100 xl:px-3 xl:after:inset-x-3 ${
+                  solid ? linkScrolledClass : linkIdleClass
                 }`}
               >
                 {l.label}
@@ -135,7 +139,26 @@ export default function Navbar() {
             ))}
           </nav>
 
-          <DarkModeToggle scrolled={scrolled || open} darkMode={darkMode} />
+          <DarkModeToggle scrolled={solid} darkMode={darkMode} />
+
+          <div className="ml-2 hidden items-center gap-2 lg:flex">
+            <Link
+              to={LOGIN.to}
+              className={`whitespace-nowrap rounded-md border px-3.5 py-2 text-sm font-bold transition-colors ${
+                solid && !darkMode
+                  ? 'border-petrol-900 text-petrol-900 hover:bg-petrol-900 hover:text-white'
+                  : 'border-white/60 text-white hover:bg-white hover:text-petrol-950'
+              }`}
+            >
+              {LOGIN.label}
+            </Link>
+            <Link
+              to={REGISTER.to}
+              className="public-button-sol whitespace-nowrap border border-transparent px-3.5 py-2 hover:bg-petrol-300"
+            >
+              {REGISTER.label}
+            </Link>
+          </div>
 
           <button
             ref={toggleRef}
@@ -143,7 +166,7 @@ export default function Navbar() {
             aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={open}
             aria-controls="menu-movil"
-            className="rounded-md p-2.5 md:hidden"
+            className="rounded-md p-2.5 lg:hidden"
             onClick={() => setOpen((v) => !v)}
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
@@ -158,18 +181,28 @@ export default function Navbar() {
       </div>
 
       {open && (
-        <nav id="menu-movil" aria-label="Principal" className="menu-movil md:hidden">
+        <nav id="menu-movil" aria-label="Principal" className="menu-movil max-h-[calc(100svh-4rem)] overflow-y-auto lg:hidden">
           <div className="container-app flex flex-col gap-1 py-4">
             {links.map((l) => (
               <a
                 key={l.target}
                 href={`#${l.target}`}
                 onClick={(e) => handleNav(e, l.target)}
-                className={`rounded-md px-3 py-3 font-semibold ${linkScrolledClass}`}
+                className={`rounded-md px-3 py-3 font-semibold ${mobileLinkClass}`}
               >
                 {l.label}
               </a>
             ))}
+            <div
+              className={`mt-3 grid grid-cols-2 gap-3 border-t pt-5 ${darkMode ? 'border-noche-700' : 'border-slate-200'}`}
+            >
+              <Link to={LOGIN.to} className="public-button-outline !w-full">
+                {LOGIN.label}
+              </Link>
+              <Link to={REGISTER.to} className="public-button-sol hover:bg-petrol-300">
+                {REGISTER.label}
+              </Link>
+            </div>
           </div>
         </nav>
       )}

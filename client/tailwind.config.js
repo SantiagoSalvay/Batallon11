@@ -13,10 +13,13 @@ export default {
         petrol: {
           300: '#8cc4dd',
           600: '#0a6189',
-          900: '#023a54',
+          900: '#003a54',
           950: '#04293b',
         },
-        sol: '#ffd92e',
+        sol: '#ffed00',
+        rojo: '#e31e24',
+        rio: '#7690c9',
+        monte: '#009846',
         papel: '#f4f7f9',
         noche: {
           700: '#1f4559',

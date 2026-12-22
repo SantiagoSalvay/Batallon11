@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api.js';
 import Gallery from '../components/Gallery.jsx';
-import BackLink from '../components/BackLink.jsx';
+import { PageBand } from '../components/SectionHeader.jsx';
 import Seo from '../components/Seo.jsx';
 import { LOCAL_STAGES } from '../lib/stages.js';
 import { breadcrumbLd } from '../lib/seo.js';
@@ -64,15 +64,13 @@ export default function GalleryPage() {
   }
 
   return (
-    <div className="bg-papel pt-16">
+    <div className="bg-papel">
       {seo}
-      <div className="container-app pb-2 pt-8">
-        <BackLink to="/">Volver al inicio</BackLink>
-      </div>
+      <PageBand back="/" backLabel="Volver al inicio" title="Galería de nuestro batallón" />
       {error ? (
         <div className="container-app py-8 text-sm text-red-700">{error}</div>
       ) : (
-        <Gallery title="Galería de nuestro batallón" images={images} />
+        <Gallery images={images} hideHeader />
       )}
     </div>
   );

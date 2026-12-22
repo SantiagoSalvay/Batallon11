@@ -11,7 +11,7 @@ import BackLink from '../components/BackLink.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Seo from '../components/Seo.jsx';
 import StageStepIndicator from '../components/StageStepIndicator.jsx';
-import { logoForStage } from '../lib/stageAssets.js';
+import { logoForStage, glowColorForStage } from '../lib/stageAssets.js';
 import { localStageBySlug } from '../lib/stages.js';
 import { breadcrumbLd, absoluteUrl } from '../lib/seo.js';
 
@@ -89,9 +89,22 @@ export default function StagePage() {
           { name: stage.name, path: `/etapas/${slug}` },
         ])}
       />
-      <section className="bg-papel pt-24 text-petrol-950">
-        <div className="container-app pb-12 sm:pb-16">
-          <BackLink to="/" onClick={goHome}>
+      <section
+        className="on-petrol relative isolate border-b-8 bg-petrol-900 pt-24 text-white sm:pt-28"
+        style={{ borderColor: glowColorForStage(displayStage) }}
+      >
+        {stage.coverImage && (
+          <>
+            <img
+              src={asset(stage.coverImage)}
+              alt=""
+              className="absolute inset-0 -z-10 h-full w-full object-cover"
+            />
+            <div aria-hidden="true" className="absolute inset-0 -z-10 bg-petrol-900/80" />
+          </>
+        )}
+        <div className="container-app pb-10 sm:pb-16">
+          <BackLink to="/" onClick={goHome} onDark>
             Volver al inicio
           </BackLink>
 
@@ -99,38 +112,27 @@ export default function StagePage() {
             initial={{ y: 24, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-6 sm:mt-8"
+            className="mt-6 flex items-center gap-4 sm:mt-10 sm:gap-10"
           >
-            {stage.coverImage && (
-              <div className="h-36 overflow-hidden bg-slate-100 sm:h-64">
-                <img
-                  src={asset(stage.coverImage)}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              </div>
+            {logo && (
+              <img
+                src={logo}
+                alt={stage.name}
+                width="192"
+                height="192"
+                className="h-28 w-28 shrink-0 rounded-md bg-[#fff] object-contain p-2 sm:h-56 sm:w-56 sm:p-4"
+              />
             )}
-            <div className="flex items-center gap-5 sm:gap-10">
-              {logo && (
-                <img
-                  src={logo}
-                  alt={stage.name}
-                  width="192"
-                  height="192"
-                  className="h-28 w-28 shrink-0 object-contain sm:h-48 sm:w-48"
-                />
+            <div className="min-w-0 flex-1">
+              <StageStepIndicator slug={slug} />
+              <h1 className="mt-1 break-words font-serif text-3xl font-extrabold leading-tight sm:text-6xl">
+                {stage.name}
+              </h1>
+              {stage.motto && (
+                <p className="mt-2 text-base text-white/85 sm:text-xl">
+                  {stage.motto}
+                </p>
               )}
-              <div className="min-w-0 flex-1">
-                <StageStepIndicator slug={slug} />
-                <h1 className="mt-1 font-serif text-3xl font-extrabold leading-tight text-petrol-900 sm:text-6xl">
-                  {stage.name}
-                </h1>
-                {stage.motto && (
-                  <p className="mt-2 text-base text-slate-600 sm:text-xl">
-                    {stage.motto}
-                  </p>
-                )}
-              </div>
             </div>
           </motion.div>
         </div>

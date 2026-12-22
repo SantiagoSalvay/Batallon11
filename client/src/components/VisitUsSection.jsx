@@ -1,4 +1,5 @@
 import { m as motion } from 'framer-motion';
+import { fadeUp, inView } from '../lib/motion.js';
 import {
   BATTALION_MAP_EMBED_URL,
   BATTALION_MAP_OPEN_URL,
@@ -43,27 +44,46 @@ function ExternalLinkIcon({ className }) {
 
 export default function VisitUsSection() {
   return (
-    <section id="conocenos" className="public-band">
-      <div className="split-layout">
+    <section id="conocenos" className="public-band relative lg:flex lg:min-h-[36rem] lg:items-center">
+      <div className="h-80 lg:absolute lg:inset-0 lg:h-full">
+        {BATTALION_MAP_EMBED_URL ? (
+          <iframe
+            title="Ubicación del Batallón 11"
+            src={BATTALION_MAP_EMBED_URL}
+            className="h-full w-full border-0"
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
+        ) : (
+          <div className="public-tint flex h-full items-center justify-center px-6 text-center text-sm text-slate-700 lg:pl-[32rem]">
+            El mapa no está disponible. Escribinos por WhatsApp y te pasamos la dirección.
+          </div>
+        )}
+      </div>
+
+      {/* El contenedor deja pasar los clics para que el mapa se pueda usar alrededor de la tarjeta. */}
+      <div className="container-app pointer-events-none relative py-6 lg:py-16">
         <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.5 }}
-          className="split-layout__left-pad py-16 sm:py-24"
+          variants={fadeUp}
+          initial="hidden"
+          whileInView="visible"
+          viewport={inView}
+          className="on-petrol pointer-events-auto rounded-md bg-petrol-900 p-6 text-white sm:p-8 lg:max-w-md"
         >
-          <span className="public-eyebrow">Ubicación</span>
-          <h2 className="public-title mt-2">Vení a conocer el batallón</h2>
-          <p className="public-copy mt-5">
+          <h2 className="font-serif text-3xl font-bold leading-[1.15] sm:text-4xl">
+            Vení a conocer el batallón
+          </h2>
+          <p className="mt-4 text-base leading-7 text-white/85">
             Si querés acercarte, escribirnos o ubicar nuestra sede, acá tenés
             la información principal para dar el primer paso.
           </p>
 
-          <p className="mt-8 flex items-center gap-4 text-petrol-900">
-            <MapPinIcon className="h-8 w-8 shrink-0" />
+          <p className="mt-6 flex items-center gap-4 border-t border-white/20 pt-6">
+            <MapPinIcon className="h-8 w-8 shrink-0 text-sol" />
             <span>
               <span className="block font-serif text-lg font-bold">Batallón 11 Gral. José María Paz</span>
-              <span className="block text-slate-600">Córdoba, Argentina</span>
+              <span className="block text-white/80">Córdoba, Argentina</span>
             </span>
           </p>
 
@@ -72,39 +92,12 @@ export default function VisitUsSection() {
               href={BATTALION_MAP_OPEN_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="public-button-outline mt-6"
+              className="public-button-sol mt-6 gap-2"
             >
               <ExternalLinkIcon className="h-4 w-4" />
               Abrir en Google Maps
             </a>
           )}
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.55, delay: 0.08 }}
-          className="split-layout__right-pad flex items-center pb-16 lg:py-16"
-        >
-          <div className="w-full overflow-hidden rounded-md border border-slate-200">
-            <div className="h-80 lg:h-[28rem]">
-              {BATTALION_MAP_EMBED_URL ? (
-                <iframe
-                  title="Ubicación del Batallón 11"
-                  src={BATTALION_MAP_EMBED_URL}
-                  className="h-full w-full border-0"
-                  loading="lazy"
-                  referrerPolicy="no-referrer-when-downgrade"
-                  allowFullScreen
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center px-6 text-center text-sm text-slate-500">
-                  El mapa no está disponible. Escribinos por WhatsApp y te pasamos la dirección.
-                </div>
-              )}
-            </div>
-          </div>
         </motion.div>
       </div>
     </section>

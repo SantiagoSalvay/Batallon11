@@ -3,7 +3,7 @@ import { useLocation, useNavigate } from 'react-router';
 import { BRAND_LOGO, EMBLEMA } from '../lib/stageAssets.js';
 import { SOCIAL_LINKS } from '../lib/social.js';
 
-// Puerta de entrada al panel: no hay enlace visible al login en el sitio.
+// Atajos al login, además del botón de la barra.
 const ADMIN_LOGIN_PATH = '/p';
 const MOBILE_BREAKPOINT = 768;
 
@@ -58,11 +58,11 @@ export default function Footer() {
   const linkClass = 'inline-block py-1.5 text-white/80 transition-colors hover:text-white';
 
   return (
-    <footer className="on-petrol border-t border-white/10 bg-petrol-950 text-white">
+    <footer className="on-petrol bg-petrol-950 text-white">
       <div className="container-app grid grid-cols-[1fr_1.4fr] gap-x-6 gap-y-10 py-12 md:grid-cols-[1.4fr_0.8fr_1fr] md:gap-10 md:py-16">
         <div className="col-span-2 md:col-span-1">
           <div className="flex items-center gap-4">
-            <img src={BRAND_LOGO} alt="" width="72" height="72" loading="lazy" className="h-[72px] w-[72px]" />
+            <img src={BRAND_LOGO} alt="" width="128" height="128" loading="lazy" className="h-28 w-28 md:h-32 md:w-32" />
             <img
               src={EMBLEMA}
               alt="Emblema de los Exploradores Argentinos de Don Bosco"
@@ -79,6 +79,7 @@ export default function Footer() {
             Exploradores Argentinos de Don Bosco. Comunidad, formación, aventura
             y servicio.
           </p>
+          <p className="mt-5 font-serif text-2xl font-bold text-petrol-300">Siempre Listo</p>
         </div>
 
         <nav aria-label="Secciones del sitio">
