@@ -52,7 +52,7 @@ export default function Hero() {
         animate="visible"
         className="container-app relative flex flex-col justify-between gap-40 pb-20 pt-[4.5rem] sm:pb-32 sm:pt-[5.5rem]"
       >
-        <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 sm:gap-x-7">
+        <div className="mx-auto grid grid-cols-[auto_auto] items-center justify-center gap-x-4 sm:gap-x-7">
           <motion.img
             variants={fadeUp}
             src={BRAND_LOGO}
@@ -67,24 +67,24 @@ export default function Hero() {
           </motion.p>
           <motion.h1
             variants={fadeUp}
-            className="col-span-2 mt-3 whitespace-nowrap font-serif text-[clamp(2.75rem,min(14vw,14svh),4.5rem)] font-extrabold leading-[0.95] tracking-tight sm:col-span-1 sm:col-start-2 sm:mt-1 sm:text-[clamp(3rem,min(10vw,14svh),8rem)]"
+            className="col-span-2 mt-3 whitespace-nowrap text-center sm:text-left font-serif text-[clamp(2.75rem,min(14vw,14svh),4.5rem)] font-extrabold leading-[0.95] tracking-tight sm:col-span-1 sm:col-start-2 sm:mt-1 sm:text-[clamp(3rem,min(10vw,14svh),8rem)]"
           >
             Batallón 11
           </motion.h1>
           <motion.p
             variants={fadeUp}
-            className="col-span-2 mt-1 font-serif text-xl font-bold text-sol sm:col-span-1 sm:col-start-2 sm:mt-2 sm:text-3xl"
+            className="col-span-2 mt-1 text-center font-serif text-xl font-bold text-sol sm:col-span-1 sm:col-start-2 sm:mt-2 sm:text-left sm:text-3xl"
           >
             General José María Paz
           </motion.p>
         </div>
 
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
+        <div className="flex flex-col items-center gap-4 text-center sm:gap-6">
           <motion.p variants={fadeUp} className="max-w-2xl text-[0.95rem] leading-[1.45] sm:text-lg sm:leading-7">
             Una comunidad de chicos, jóvenes y animadores que crece entre la vida
             de grupo, el servicio, la fe y las actividades al aire libre.
           </motion.p>
-          <motion.div variants={fadeUp} className="flex shrink-0 flex-wrap gap-3">
+          <motion.div variants={fadeUp} className="flex flex-wrap justify-center gap-3">
             <button type="button" onClick={() => scrollToId('quienes-somos')} className="public-button-sol">
               Conocer el batallón
             </button>
