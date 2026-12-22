@@ -1,16 +1,18 @@
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
+import { motion } from 'framer-motion';
 import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { BRAND_LOGO } from '../lib/stageAssets.js';
+import { DURATION, EASE_OUT, fadeUp } from '../lib/motion.js';
 import { loginErrorMessage } from '../lib/loginError.js';
 import { safeInternalPath } from '../lib/safeRedirect.js';
 import BackLink from '../components/BackLink.jsx';
 import Seo from '../components/Seo.jsx';
+import AccessLayout from '../layouts/AccessLayout.jsx';
 
 // text-base: con menos de 16px, el iPhone hace zoom al tocar el campo.
 const field =
-  'w-full rounded-md border border-slate-400 bg-white px-4 py-3 text-base text-petrol-950 placeholder-slate-500';
+  'min-h-12 w-full rounded-md border border-slate-400 bg-white px-4 py-3 text-base text-petrol-950 placeholder-slate-500';
 const label = 'mb-1.5 block text-sm font-semibold text-petrol-950';
 
 export default function Login() {
@@ -47,22 +49,28 @@ export default function Login() {
   };
 
   return (
-    <main className="public-site grid min-h-screen place-items-center bg-petrol-900 px-4 py-10">
-      <Seo title="Ingreso al panel" noindex />
-      <form onSubmit={submit} className="w-full max-w-md rounded-lg bg-white p-6 sm:p-9">
-        <div className="mb-7 flex items-center gap-4">
-          <img src={BRAND_LOGO} alt="" width="64" height="64" className="h-16 w-16 object-contain" />
-          <div>
-            <h1 className="font-serif text-2xl font-bold text-petrol-900">Ingreso al panel</h1>
-            <p className="text-sm text-slate-600">Administración y coordinadores</p>
-          </div>
-        </div>
+    <AccessLayout>
+      <Seo title="Iniciar sesión" noindex />
+      <motion.form
+        onSubmit={submit}
+        initial="hidden"
+        animate="visible"
+        variants={fadeUp}
+        className="w-full max-w-md"
+      >
+        <h1 className="font-serif text-3xl font-bold text-petrol-900">Iniciar sesión</h1>
+        <p className="mb-7 mt-1 text-slate-600">Administración y coordinadores</p>
 
         <div role="alert">
           {error && (
-            <p className="mb-5 rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <motion.p
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: DURATION.fast, ease: EASE_OUT }}
+              className="mb-5 rounded-md border-l-4 border-rojo bg-red-50 px-4 py-3 text-sm font-semibold text-red-800"
+            >
               {error}
-            </p>
+            </motion.p>
           )}
         </div>
 
@@ -132,14 +140,14 @@ export default function Login() {
           </>
         )}
 
-        <button className="public-button-primary mt-7 w-full disabled:cursor-wait disabled:opacity-70" disabled={loading}>
-          {loading ? 'Ingresando…' : 'Ingresar'}
+        <button className="public-button-primary mt-7 min-h-12 w-full disabled:cursor-wait disabled:opacity-70" disabled={loading}>
+          {loading ? 'Ingresando…' : 'Iniciar sesión'}
         </button>
 
         <div className="mt-6 text-center">
           <BackLink to="/">Volver al sitio</BackLink>
         </div>
-      </form>
-    </main>
+      </motion.form>
+    </AccessLayout>
   );
 }

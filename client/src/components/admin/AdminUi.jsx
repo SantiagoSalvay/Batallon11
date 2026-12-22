@@ -194,7 +194,7 @@ export function AdminForm({ title, onSave, onSaved, onCancel, saveLabel, failTex
           Volver sin guardar
         </button>
       )}
-      <form onSubmit={submit} className="public-card max-w-3xl space-y-6 rounded-md p-4 sm:p-7">
+      <form onSubmit={submit} className="public-card max-w-3xl space-y-6 rounded-lg p-4 sm:p-7">
         <h1 ref={heading} tabIndex={-1} className="font-serif text-2xl font-bold text-petrol-900 !outline-none">{title}</h1>
         {children}
         {error && <Notice type="error">{error}</Notice>}

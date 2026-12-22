@@ -40,7 +40,7 @@ function GalleryGrid({ images, animate, onSelect }) {
               src={asset(img.imageUrl)}
               alt={photoLabel(img)}
               loading="lazy"
-              className="h-full w-full object-cover transition group-hover:scale-105"
+              className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-105"
             />
           </Btn>
         );
@@ -57,7 +57,7 @@ function GalleryCarouselArrow({ direction, onClick }) {
       type="button"
       onClick={onClick}
       className={`absolute ${
-        isPrev ? 'left-2' : 'right-2'
+        isPrev ? 'left-2 sm:left-4' : 'right-2 sm:right-4'
       } top-1/2 z-10 grid h-12 w-11 -translate-y-1/2 place-items-center rounded-md bg-petrol-950/70 text-white transition-colors hover:bg-petrol-950`}
       aria-label={isPrev ? 'Foto anterior' : 'Foto siguiente'}
     >
@@ -185,7 +185,7 @@ function GalleryCarousel({ images, onSelect }) {
         onPointerMove={handlePointerMove}
         onPointerUp={endDrag}
         onPointerCancel={endDrag}
-        className={`flex gap-3 sm:gap-4 ${
+        className={`flex gap-1 sm:gap-2 ${shouldLoop ? '' : 'justify-center'} ${
           animateTrack ? 'transition-transform duration-500 ease-out' : ''
         } ${shouldLoop ? 'cursor-grab touch-pan-y select-none active:cursor-grabbing' : ''}`}
         style={{
@@ -205,18 +205,41 @@ function GalleryCarousel({ images, onSelect }) {
             {...(shouldLoop && Math.floor(idx / images.length) !== 1
               ? { tabIndex: -1, 'aria-hidden': true }
               : {})}
-            className="group relative aspect-[4/3] w-[82%] shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-100 shadow-sm sm:w-[54%] lg:w-[35%] xl:w-[31%]"
+            className="group relative aspect-[4/3] w-[82%] shrink-0 overflow-hidden bg-slate-100 sm:w-[54%] lg:w-[35%] xl:w-[31%]"
           >
             <img
               src={asset(img.imageUrl)}
               alt={photoLabel(img)}
               loading="lazy"
               draggable={false}
-              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105"
             />
           </button>
         ))}
       </div>
+    </div>
+  );
+}
+
+/** Pocas fotos: reparten todo el ancho, sin girar, para que ninguna se vea repetida. */
+function GalleryRow({ images, onSelect }) {
+  return (
+    <div className="mt-8 grid gap-2 sm:auto-cols-fr sm:grid-flow-col">
+      {images.map((img) => (
+        <button
+          key={img.id}
+          type="button"
+          onClick={() => onSelect(img)}
+          className="group relative aspect-[4/3] overflow-hidden bg-slate-100 sm:aspect-auto sm:h-[26rem]"
+        >
+          <img
+            src={asset(img.imageUrl)}
+            alt={photoLabel(img)}
+            loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-[1200ms] ease-out group-hover:scale-105"
+          />
+        </button>
+      ))}
     </div>
   );
 }
@@ -231,6 +254,7 @@ export default function Gallery({
   viewAllLabel = 'Ver más fotos',
   viewAllThreshold = 4,
   animate = true,
+  hideHeader = false,
 }) {
   const [active, setActive] = useState(null);
   const visibleImages = maxItems != null ? images.slice(0, maxItems) : images;
@@ -238,33 +262,33 @@ export default function Gallery({
   const showSlider = layout === 'carousel';
 
   return (
-    <section id="galeria" className="public-band py-16 sm:py-24">
+    <section id="galeria" className={`public-band ${hideHeader ? 'pb-16 pt-4 sm:pb-24 sm:pt-8' : 'py-16 sm:py-24'}`}>
       <div className="container-app">
-        <SectionHeader
-          eyebrow="Galería"
-          title={title}
-          action={
-            showMoreLink ? (
-              <Link
-                to={viewAllLink}
-                className={`public-button-outline ${
-                  carousel && !showSlider ? 'hidden lg:inline-flex' : 'inline-flex'
-                }`}
-              >
-                {viewAllLabel}
-              </Link>
-            ) : null
-          }
-        />
+        {!hideHeader && (
+          <SectionHeader
+            eyebrow="Galería"
+            title={title}
+            action={
+              showMoreLink ? (
+                <Link
+                  to={viewAllLink}
+                  className={`public-button-outline ${
+                    carousel && !showSlider ? 'hidden lg:inline-flex' : 'inline-flex'
+                  }`}
+                >
+                  {viewAllLabel}
+                </Link>
+              ) : null
+            }
+          />
+        )}
 
         {visibleImages.length === 0 ? (
           <EmptyState
             title="Todavía no hay fotos publicadas"
             text="Las fotos de actividades y campamentos van a aparecer acá."
           />
-        ) : showSlider ? (
-          <GalleryCarousel images={visibleImages} onSelect={setActive} />
-        ) : carousel ? (
+        ) : showSlider ? null : carousel ? (
           <>
             <div className="stage-gallery-carousel mt-6 lg:hidden">
               <div className="flex gap-3 overflow-x-auto overscroll-x-contain pb-3 pt-1 snap-x snap-mandatory scroll-smooth [-webkit-overflow-scrolling:touch]">
@@ -304,6 +328,14 @@ export default function Gallery({
           <GalleryGrid images={visibleImages} animate={animate} onSelect={setActive} />
         )}
       </div>
+
+      {/* En pantalla entran hasta 5 fotos a la vez: con menos, el carrusel mostraría copias. */}
+      {showSlider && visibleImages.length >= 5 && (
+        <GalleryCarousel images={visibleImages} onSelect={setActive} />
+      )}
+      {showSlider && visibleImages.length > 0 && visibleImages.length < 5 && (
+        <GalleryRow images={visibleImages} onSelect={setActive} />
+      )}
 
       <AnimatePresence>
         {active && (

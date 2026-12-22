@@ -1,5 +1,6 @@
 import { Suspense, useEffect } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
+import { motion } from 'framer-motion';
 import {
   CalendarDays,
   ExternalLink,
@@ -13,7 +14,8 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usePageBackground } from '../context/PageBackgroundContext.jsx';
-import { EMBLEMA, logoForStage } from '../lib/stageAssets.js';
+import { BRAND_LOGO, logoForStage } from '../lib/stageAssets.js';
+import { EASE_OUT } from '../lib/motion.js';
 import { localStageBySlug } from '../lib/stages.js';
 import { roleInfo } from '../lib/roles.js';
 import Seo from '../components/Seo.jsx';
@@ -69,7 +71,7 @@ export default function AdminLayout() {
   const groups = isCoordinator ? COORDINATOR_GROUPS : ADMIN_GROUPS;
   const tabs = isCoordinator ? COORDINATOR_TABS : ADMIN_TABS;
   const role = roleInfo(user?.role).label;
-  const emblem = logoForStage(stage) || EMBLEMA;
+  const emblem = logoForStage(stage) || BRAND_LOGO;
   const ThemeIcon = darkMode ? Sun : Moon;
   const themeLabel = darkMode ? 'Modo claro' : 'Modo oscuro';
 
@@ -97,7 +99,7 @@ export default function AdminLayout() {
       </a>
 
       {/* Escritorio: todas las opciones a la vista */}
-      <aside className="on-petrol sticky top-0 hidden h-screen flex-col overflow-y-auto bg-petrol-900 p-5 text-white lg:flex">
+      <aside className="on-petrol sticky top-0 hidden h-screen flex-col overflow-y-auto bg-petrol-950 p-5 text-white lg:flex">
         <Link to="/admin" className="flex items-center gap-3 rounded-md">
           <img src={emblem} alt="" className="h-12 w-12 shrink-0 object-contain" />
           <span className="leading-tight">
@@ -153,7 +155,7 @@ export default function AdminLayout() {
       </aside>
 
       {/* Celular: quién soy arriba, navegación al alcance del pulgar abajo */}
-      <header className="on-petrol sticky top-0 z-30 flex h-16 items-center gap-2 bg-petrol-900 px-3 text-white lg:hidden">
+      <header className="on-petrol sticky top-0 z-30 flex h-16 items-center gap-2 bg-petrol-950 px-3 text-white lg:hidden">
         <img src={emblem} alt="" className="h-10 w-10 shrink-0 object-contain" />
         <p className="min-w-0 flex-1 leading-tight">
           <span className="block truncate font-serif font-bold">
@@ -180,14 +182,22 @@ export default function AdminLayout() {
       <main id="contenido" tabIndex={-1} className="min-w-0 px-4 pb-28 pt-6 !outline-none sm:px-8 lg:px-12 lg:py-10">
         <div className="mx-auto max-w-5xl">
           <Suspense fallback={<div className="min-h-[60vh]" />}>
-            <Outlet />
+            {/* Sólo por pathname: ?nuevo y ?editar no deben desmontar el formulario. */}
+            <motion.div
+              key={pathname}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: EASE_OUT }}
+            >
+              <Outlet />
+            </motion.div>
           </Suspense>
         </div>
       </main>
 
       <nav
         aria-label="Panel"
-        className="on-petrol fixed inset-x-0 bottom-0 z-30 flex bg-petrol-900 pb-[env(safe-area-inset-bottom)] text-white lg:hidden"
+        className="on-petrol fixed inset-x-0 bottom-0 z-30 flex bg-petrol-950 pb-[env(safe-area-inset-bottom)] text-white lg:hidden"
       >
         {tabs.map(({ to, also, end, label, Icon }) => (
           <NavLink

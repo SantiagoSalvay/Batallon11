@@ -1,6 +1,6 @@
 import { Link, NavLink, useSearchParams } from 'react-router';
 import { useAuth } from '../../context/AuthContext.jsx';
-import { logoForStage } from '../../lib/stageAssets.js';
+import { glowColorForStage, logoForStage } from '../../lib/stageAssets.js';
 import { LOCAL_STAGES, localStageBySlug } from '../../lib/stages.js';
 
 /** Etapa de la pantalla: la propia para coordinadores, la de ?etapa= para el resto. */
@@ -34,6 +34,7 @@ export default function StagePicker({ stage }) {
             to={`?etapa=${s.slug}`}
             aria-current={s.slug === stage.slug ? 'true' : undefined}
             className="panel-etapa"
+            style={{ borderTopColor: glowColorForStage(s) }}
           >
             <img src={logoForStage(s)} alt="" className="h-10 w-10 object-contain" />
             {s.name}

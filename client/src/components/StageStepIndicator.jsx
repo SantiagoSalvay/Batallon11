@@ -17,7 +17,7 @@ export default function StageStepIndicator({ slug }) {
 
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-      <p className="public-eyebrow">
+      <p className="text-sm font-semibold text-sol">
         Etapa {index + 1} de {total}
       </p>
 
@@ -30,16 +30,15 @@ export default function StageStepIndicator({ slug }) {
                 to={`/etapas/${s.slug}`}
                 aria-label={`Etapa ${i + 1}: ${s.name}`}
                 aria-current={isCurrent ? 'step' : undefined}
-                className="block rounded-full py-2"
+                className="block rounded-sm py-2"
               >
                 <motion.span
                   initial={{ scale: 0.6, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
                   transition={{ delay: 0.3 + i * 0.05, duration: 0.35, ease: EASE_OUT }}
-                  className={`block rounded-full transition-opacity duration-300 hover:opacity-100 ${
-                    isCurrent ? 'h-2.5 w-7' : 'h-2.5 w-2.5 opacity-60'
+                  className={`block h-2.5 rounded-sm transition-colors duration-300 ${
+                    isCurrent ? 'w-7 bg-sol' : 'w-2.5 bg-white/50 hover:bg-white'
                   }`}
-                  style={{ backgroundColor: isCurrent ? s.color : '#94a3b8' }}
                 />
               </Link>
             </li>

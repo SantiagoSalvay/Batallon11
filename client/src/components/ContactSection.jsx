@@ -1,5 +1,6 @@
 import { m as motion } from 'framer-motion';
-import { fadeUp, inView } from '../lib/motion.js';
+import Rio from './Rio.jsx';
+import { EASE_OUT, fadeUp, inView, stagger } from '../lib/motion.js';
 
 const LEADERS = [
   {
@@ -36,12 +37,12 @@ function LeaderWhatsAppButton({ leader }) {
       href={buildWhatsAppUrl(leader.phone)}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex items-center gap-3 rounded-md border border-white/20 p-4 transition-colors hover:border-emerald-300 hover:bg-white/5"
+      className="flex h-full items-center gap-3 rounded-md border border-white/40 bg-petrol-900 p-4 transition-colors hover:border-sol hover:bg-petrol-950"
     >
-      <WhatsAppIcon className="h-7 w-7 shrink-0 text-emerald-300" />
+      <WhatsAppIcon className="h-7 w-7 shrink-0 text-sol" />
       <span>
         <span className="block font-serif text-lg font-bold">{leader.name}</span>
-        <span className="block text-sm text-white/75">{leader.role}</span>
+        <span className="block text-sm text-white/80">{leader.role}</span>
       </span>
     </a>
   );
@@ -49,43 +50,62 @@ function LeaderWhatsAppButton({ leader }) {
 
 export default function ContactSection() {
   return (
-    <section id="contacto" className="on-petrol overflow-hidden bg-petrol-900 text-white">
-      <div className="container-app grid gap-10 pt-16 sm:pt-20 lg:grid-cols-2 lg:gap-14">
+    <section
+      id="contacto"
+      className="on-petrol relative overflow-hidden bg-petrol-900 text-white lg:flex lg:min-h-[40rem] lg:items-center xl:min-h-[46rem]"
+    >
+      {/* En escritorio la foto es más ancha que la sección: así los jefes quedan a la derecha del texto. */}
+      <div className="relative overflow-hidden lg:absolute lg:inset-y-0 lg:left-0 lg:w-[130%]">
+        <motion.img
+          initial={{ scale: 1.06 }}
+          whileInView={{ scale: 1 }}
+          viewport={{ once: true }}
+          transition={{ duration: 1.6, ease: EASE_OUT }}
+          src="/img/jefes-1080.webp"
+          srcSet="/img/jefes-540.webp 540w, /img/jefes-1080.webp 1080w"
+          sizes="(min-width: 1024px) 130vw, (min-width: 640px) 100vw, 150vw"
+          width="1080"
+          height="545"
+          loading="lazy"
+          alt="Facundo Zamora y Germán Girón, jefes de batallón, de uniforme"
+          className="aspect-[4/3] w-full origin-top object-cover object-[52%_top] sm:aspect-[2/1] lg:aspect-auto lg:h-full"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 -bottom-px h-1/3 bg-gradient-to-t from-petrol-900 to-transparent lg:hidden"
+        />
+      </div>
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 hidden bg-[linear-gradient(to_right,#003a54_28%,rgb(0_58_84/0.85)_43%,transparent_56%)] lg:block"
+      />
+
+      <div className="container-app relative pb-28 pt-4 sm:pb-36 lg:pt-20">
         <motion.div
-          variants={fadeUp}
+          variants={stagger()}
           initial="hidden"
           whileInView="visible"
           viewport={inView}
-          className="lg:order-2 lg:self-center lg:pb-20"
+          className="lg:max-w-[25rem] xl:max-w-[30rem]"
         >
-          <p className="text-sm font-semibold text-petrol-300">Contacto</p>
-          <h2 className="mt-2 font-serif text-3xl font-bold leading-[1.15] sm:text-[2.6rem]">
+          <motion.h2 variants={fadeUp} className="font-serif text-3xl font-bold leading-[1.15] sm:text-[2.6rem]">
             Hablemos con alguien del batallón
-          </h2>
-          <p className="mt-5 max-w-xl text-base leading-7 text-white/85 sm:text-lg sm:leading-8">
+          </motion.h2>
+          <motion.p variants={fadeUp} className="mt-5 max-w-xl text-base leading-7 text-white/90 sm:text-lg sm:leading-8">
             Para consultas sobre actividades, inscripciones o acercarte por
             primera vez, podés escribir directamente por WhatsApp a los jefes.
-          </p>
-          <div className="mt-8 grid gap-3 sm:grid-cols-2">
+          </motion.p>
+          <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
             {LEADERS.map((leader) => (
-              <LeaderWhatsAppButton key={leader.name} leader={leader} />
+              <motion.div key={leader.name} variants={fadeUp}>
+                <LeaderWhatsAppButton leader={leader} />
+              </motion.div>
             ))}
           </div>
         </motion.div>
-
-        <div className="arco mx-auto w-full max-w-xl self-end">
-          <img
-            src="/img/jefes-1080.webp"
-            srcSet="/img/jefes-540.webp 540w, /img/jefes-1080.webp 1080w"
-            sizes="(min-width: 640px) 576px, 92vw"
-            width="1080"
-            height="545"
-            loading="lazy"
-            alt="Facundo Zamora y Germán Girón, jefes de batallón, de uniforme"
-            className="aspect-[4/3] w-full object-cover object-[52%_top]"
-          />
-        </div>
       </div>
+
+      <Rio className="fill-petrol-950" />
     </section>
   );
 }
