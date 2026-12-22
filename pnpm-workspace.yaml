@@ -19,6 +19,9 @@ overrides:
   proxy-addr: "^2.0.8" # IP spoofing vía IPv4-mapped IPv6
   follow-redirects: "^1.16.2" # fuga de headers con credenciales cross-origin
   source-map-js: "^1.2.2" # DoS del event loop
+  # otplib los carga con require() y Amplify no admite require() de ESM: la 2.x solo trae ESM.
+  "@scure/base": "^1.2.6"
+  "@noble/hashes": "^1.8.0"
   tar: "^8.0.2" # 22 avisos; solo lo trae el adaptador de Amplify, en build
   postcss-selector-parser: "^7.1.6" # GHSA-w9m9-85wc-3x92 + complejidad cuadrática
 

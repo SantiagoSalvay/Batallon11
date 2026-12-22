@@ -19,6 +19,8 @@ overrides:
   proxy-addr: ^2.0.8
   follow-redirects: ^1.16.2
   source-map-js: ^1.2.2
+  '@scure/base': ^1.2.6
+  '@noble/hashes': ^1.8.0
   tar: ^8.0.2
   postcss-selector-parser: ^7.1.6
 
@@ -77,7 +79,7 @@ importers:
         version: 10.7.1(postcss@8.5.35)
       jsdom:
         specifier: ^31.3.0
-        version: 31.3.0(@noble/hashes@2.5.1)
+        version: 31.3.0(@noble/hashes@1.8.2)
       postcss:
         specifier: ^8.5.28
         version: 8.5.35
@@ -89,13 +91,13 @@ importers:
         version: 8.4.4(esbuild@0.28.2)(jiti@1.21.7)
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7))
+        version: 4.1.12(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7))
 
   server:
     dependencies:
       '@aws-amplifygen3/db-js':
         specifier: ^1.0.0
-        version: 1.0.0(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)))
+        version: 1.0.0(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)))
       '@aws-sdk/client-s3':
         specifier: ^3.1141.0
         version: 3.1194.0
@@ -159,7 +161,7 @@ importers:
         version: 5.22.0
       vitest:
         specifier: ^4.1.12
-        version: 4.1.12(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7))
+        version: 4.1.12(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7))
 
 packages:
 
@@ -611,7 +613,7 @@ packages:
     resolution: {integrity: sha512-IcpW84uEn3N7ETtNZMlxKhfl6Pec8rUNGOTBtWbK1FKhJxIFAptZyVrvVRVBimAJxJCgc3PxepxkdWWG4DVzfA==}
     engines: {node: ^20.19.0 || ^22.12.0 || >=24.0.0}
     peerDependencies:
-      '@noble/hashes': ^1.8.0 || ^2.0.0
+      '@noble/hashes': ^1.8.0
     peerDependenciesMeta:
       '@noble/hashes':
         optional: true
@@ -806,9 +808,9 @@ packages:
     resolution: {integrity: sha512-8GB6VZwFrAex77/Mu3UBHhoTKxod8lc0yXxoGyhhyp9uXDLBVE4LoIQCJyOcQInmU7s7GcT0jqa3Vm7aTu7Xww==}
     engines: {node: '>= 20.19.0'}
 
-  '@noble/hashes@2.5.1':
-    resolution: {integrity: sha512-mhnBGOEFngMqupzVZ3fN0kiDrb5SMM9mXnG3FE4FlUSR+wRlaUr1P5GGvTc7aaiZfW5ZtDwPMILuy7IyNpIE4g==}
-    engines: {node: '>= 20.19.0'}
+  '@noble/hashes@1.8.2':
+    resolution: {integrity: sha512-VikVyIydzTgljeRv24Tm3dC6OlUzV9maz6WNtXgNsXXqSWsLggZ5SiVRjnIOuPIscCxpV/8PszvRW2mpsVgKBA==}
+    engines: {node: ^14.21.3 || >=16}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -995,8 +997,8 @@ packages:
       rollup:
         optional: true
 
-  '@scure/base@2.5.1':
-    resolution: {integrity: sha512-pi38Cjk4fPUzffos11L3gf7w5WQMcY1PUG96T7FNb7OOdUxpvJaKg/SCSU/O8xaDqoJdcfDj1w3bz75wYW6fqQ==}
+  '@scure/base@1.2.6':
+    resolution: {integrity: sha512-g/nm5FgUa//MCj1gV09zTJTaM6KBAHqLN907YVQqf7zC49+DcO4B1so4ZX07Ef10Twr6nuqYEH9GEggFXA4Fmg==}
 
   '@simplewebauthn/browser@13.3.0':
     resolution: {integrity: sha512-BE/UWv6FOToAdVk0EokzkqQQDOWtNydYlY6+OrmiZ5SCNmb41VehttboTetUM3T/fr6EAFYVXjz4My2wg230rQ==}
@@ -2742,14 +2744,14 @@ snapshots:
       - rollup
       - supports-color
 
-  '@aws-amplifygen3/auth-js@1.0.0(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)))':
+  '@aws-amplifygen3/auth-js@1.0.0(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)))':
     dependencies:
       '@aws-crypto/sha256-js': 5.2.0
       '@aws-sdk/credential-providers': 3.1194.0
       '@simplewebauthn/browser': 13.3.0
       '@smithy/core': 3.43.3
       '@smithy/signature-v4': 5.7.6
-      better-auth: 1.7.7(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)))
+      better-auth: 1.7.7(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)))
       tslib: 2.8.1
     optionalDependencies:
       react: 18.3.1
@@ -2773,9 +2775,9 @@ snapshots:
       - vitest
       - vue
 
-  '@aws-amplifygen3/db-js@1.0.0(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)))':
+  '@aws-amplifygen3/db-js@1.0.0(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)))':
     dependencies:
-      '@aws-amplifygen3/auth-js': 1.0.0(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)))
+      '@aws-amplifygen3/auth-js': 1.0.0(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)))
     transitivePeerDependencies:
       - '@lynx-js/react'
       - '@opentelemetry/api'
@@ -3174,11 +3176,11 @@ snapshots:
 
   '@better-auth/utils@0.4.2':
     dependencies:
-      '@noble/hashes': 2.5.1
+      '@noble/hashes': 1.8.2
 
   '@better-auth/utils@0.5.3':
     dependencies:
-      '@noble/hashes': 2.5.1
+      '@noble/hashes': 1.8.2
 
   '@better-fetch/fetch@1.3.2': {}
 
@@ -3269,9 +3271,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@exodus/bytes@1.16.0(@noble/hashes@2.5.1)':
+  '@exodus/bytes@1.16.0(@noble/hashes@1.8.2)':
     optionalDependencies:
-      '@noble/hashes': 2.5.1
+      '@noble/hashes': 1.8.2
 
   '@img/colour@1.1.0': {}
 
@@ -3415,7 +3417,7 @@ snapshots:
 
   '@noble/ciphers@2.5.0': {}
 
-  '@noble/hashes@2.5.1': {}
+  '@noble/hashes@1.8.2': {}
 
   '@nodelib/fs.scandir@2.1.5':
     dependencies:
@@ -3441,11 +3443,11 @@ snapshots:
   '@otplib/plugin-base32-scure@13.6.0':
     dependencies:
       '@otplib/core': 13.6.0
-      '@scure/base': 2.5.1
+      '@scure/base': 1.2.6
 
   '@otplib/plugin-crypto-noble@13.6.0':
     dependencies:
-      '@noble/hashes': 2.5.1
+      '@noble/hashes': 1.8.2
       '@otplib/core': 13.6.0
 
   '@otplib/totp@13.6.0':
@@ -3555,7 +3557,7 @@ snapshots:
       estree-walker: 2.0.2
       picomatch: 4.0.7
 
-  '@scure/base@2.5.1': {}
+  '@scure/base@1.2.6': {}
 
   '@simplewebauthn/browser@13.3.0': {}
 
@@ -3825,7 +3827,7 @@ snapshots:
       node-addon-api: 8.9.2
       node-gyp-build: 4.8.4
 
-  better-auth@1.7.7(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7))):
+  better-auth@1.7.7(@prisma/client@5.22.0(prisma@5.22.0))(pg@8.23.1)(prisma@5.22.0)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)(vitest@4.1.12(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7))):
     dependencies:
       '@better-auth/core': 1.7.7(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.2)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5)
       '@better-auth/drizzle-adapter': 1.7.7(@better-auth/core@1.7.7(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.2)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.4.2)
@@ -3837,7 +3839,7 @@ snapshots:
       '@better-auth/utils': 0.4.2
       '@better-fetch/fetch': 1.3.2
       '@noble/ciphers': 2.5.0
-      '@noble/hashes': 2.5.1
+      '@noble/hashes': 1.8.2
       better-call: 1.4.0(zod@4.6.7)
       defu: 6.1.7
       jose: 6.3.1
@@ -3850,7 +3852,7 @@ snapshots:
       prisma: 5.22.0
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
-      vitest: 4.1.12(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7))
+      vitest: 4.1.12(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7))
     transitivePeerDependencies:
       - '@opentelemetry/api'
 
@@ -4004,10 +4006,10 @@ snapshots:
 
   csstype@3.2.4: {}
 
-  data-urls@8.0.0(@noble/hashes@2.5.1):
+  data-urls@8.0.0(@noble/hashes@1.8.2):
     dependencies:
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2(@noble/hashes@2.5.1)
+      whatwg-url: 17.3.2(@noble/hashes@1.8.2)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -4313,9 +4315,9 @@ snapshots:
 
   helmet@8.3.1: {}
 
-  html-encoding-sniffer@7.0.0(@noble/hashes@2.5.1):
+  html-encoding-sniffer@7.0.0(@noble/hashes@1.8.2):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
+      '@exodus/bytes': 1.16.0(@noble/hashes@1.8.2)
     transitivePeerDependencies:
       - '@noble/hashes'
 
@@ -4388,15 +4390,15 @@ snapshots:
 
   js-tokens@4.0.0: {}
 
-  jsdom@31.3.0(@noble/hashes@2.5.1):
+  jsdom@31.3.0(@noble/hashes@1.8.2):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
+      '@exodus/bytes': 1.16.0(@noble/hashes@1.8.2)
       bcp-47: 3.0.1
       bcp-47-match: 3.0.0
       character-entities: 2.0.2
-      data-urls: 8.0.0(@noble/hashes@2.5.1)
+      data-urls: 8.0.0(@noble/hashes@1.8.2)
       decimal.js: 10.6.0
-      html-encoding-sniffer: 7.0.0(@noble/hashes@2.5.1)
+      html-encoding-sniffer: 7.0.0(@noble/hashes@1.8.2)
       is-potential-custom-element-name: 1.0.1
       lru-cache: 11.6.4
       parse5: 8.1.1
@@ -4407,7 +4409,7 @@ snapshots:
       w3c-xmlserializer: 6.0.0
       webidl-conversions: 8.0.1
       whatwg-mimetype: 5.0.0
-      whatwg-url: 17.3.2(@noble/hashes@2.5.1)
+      whatwg-url: 17.3.2(@noble/hashes@1.8.2)
       xml-name-validator: 5.0.0
     transitivePeerDependencies:
       - '@noble/hashes'
@@ -5161,7 +5163,7 @@ snapshots:
       jiti: 1.21.7
       napi-windows-process-start-time: 0.1.0
 
-  vitest@4.1.12(jsdom@31.3.0(@noble/hashes@2.5.1))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)):
+  vitest@4.1.12(jsdom@31.3.0(@noble/hashes@1.8.2))(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7)):
     dependencies:
       '@vitest/expect': 4.1.12
       '@vitest/mocker': 4.1.12(vite@8.4.4(esbuild@0.28.2)(jiti@1.21.7))
@@ -5184,7 +5186,7 @@ snapshots:
       vite: 8.4.4(esbuild@0.28.2)(jiti@1.21.7)
       why-is-node-running: 2.3.0
     optionalDependencies:
-      jsdom: 31.3.0(@noble/hashes@2.5.1)
+      jsdom: 31.3.0(@noble/hashes@1.8.2)
     transitivePeerDependencies:
       - msw
 
@@ -5198,9 +5200,9 @@ snapshots:
 
   whatwg-mimetype@5.0.0: {}
 
-  whatwg-url@17.3.2(@noble/hashes@2.5.1):
+  whatwg-url@17.3.2(@noble/hashes@1.8.2):
     dependencies:
-      '@exodus/bytes': 1.16.0(@noble/hashes@2.5.1)
+      '@exodus/bytes': 1.16.0(@noble/hashes@1.8.2)
       tr46: 7.0.0
       webidl-conversions: 8.0.1
     transitivePeerDependencies:

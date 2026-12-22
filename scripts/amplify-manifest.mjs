@@ -26,6 +26,12 @@ manifest.routes.splice(
   {
     source: '^/assets/.*$',
     target: { kind: 'static', cacheControl: 'public, max-age=31536000, immutable' },
+  },
+  // Rutas de React Router (sin extensión). spa_fallback de amplify.jsonc no se aplica
+  // cuando el build entrega su propio manifiesto.
+  {
+    source: '^/[^.]*$',
+    target: { kind: 'rewrite', targetUri: '/index.html', cacheControl: 'no-cache' },
   }
 );
 
