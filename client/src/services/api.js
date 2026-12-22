@@ -39,7 +39,7 @@ api.interceptors.request.use((config) => {
     config.headers = config.headers || {};
     config.headers['X-CSRF-Token'] = csrf;
   }
-  // El CDN guarda los listados públicos un minuto; con ?t= el panel ve siempre lo último.
+  // El CDN guarda los listados públicos unos segundos; con ?t= el panel ve siempre lo último.
   if (config.method === 'get' && inPanel()) {
     config.params = { ...config.params, t: Date.now() };
   }

@@ -67,6 +67,7 @@ export default function PublicationsPage() {
         <PostsList
           title="Todas las publicaciones"
           posts={posts}
+          showStage
           emptyText="Todavía no hay publicaciones"
         />
       )}

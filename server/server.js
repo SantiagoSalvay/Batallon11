@@ -185,7 +185,7 @@ app.use('/api', (req, res, next) => {
   const cacheable = req.method === 'GET' && !req.query.t && PUBLIC_LISTS.test(req.path);
   res.set(
     'Cache-Control',
-    cacheable ? 'public, max-age=0, s-maxage=60, stale-while-revalidate=300' : 'no-store'
+    cacheable ? 'public, max-age=0, s-maxage=10' : 'no-store'
   );
   next();
 });

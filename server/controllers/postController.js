@@ -10,7 +10,8 @@ const {
   getPostImageUrls,
 } = require('../utils/publicacionApi');
 
-const sitePostWhere = { published: true, stageSlug: null };
+// El sitio muestra juntas las publicaciones generales y las de las etapas.
+const sitePostWhere = { published: true };
 
 function uploadedPostFiles(req) {
   if (Array.isArray(req.files)) return req.files;
@@ -40,10 +41,17 @@ async function listPosts(req, res, next) {
   try {
     const take = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
     const skip = Math.max(Number(req.query.offset) || 0, 0);
-    const withDrafts =
-      req.query.drafts === '1' && ['ADMIN', 'EDITOR'].includes(req.user?.role);
-    // Con borradores la respuesta depende de quién pide: nunca al CDN.
-    if (withDrafts) res.set('Cache-Control', 'no-store');
+    // Lista del panel: sólo las generales, con borradores.
+    const withDrafts = req.query.drafts === '1';
+    if (withDrafts) {
+      // Depende de quién pide: nunca al CDN.
+      res.set('Cache-Control', 'no-store');
+      // 401 y no la lista pública: así el panel renueva la sesión vencida.
+      if (!req.user) return res.status(401).json({ message: 'No autenticado' });
+      if (!['ADMIN', 'EDITOR'].includes(req.user.role)) {
+        return res.status(403).json({ message: 'No autorizado' });
+      }
+    }
     const posts = await prisma.publicacion.findMany({
       where: withDrafts ? { stageSlug: null } : sitePostWhere,
       include: postInclude,

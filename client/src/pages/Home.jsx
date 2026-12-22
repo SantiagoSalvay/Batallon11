@@ -7,6 +7,7 @@ import StagesGrid from '../components/StagesGrid.jsx';
 import Gallery from '../components/Gallery.jsx';
 import VisitUsSection from '../components/VisitUsSection.jsx';
 import EventsSection from '../components/EventsSection.jsx';
+import PostsList from '../components/PostsList.jsx';
 import ContactSection from '../components/ContactSection.jsx';
 import Seo from '../components/Seo.jsx';
 import { LOCAL_STAGES } from '../lib/stages.js';
@@ -15,6 +16,7 @@ import { organizationLd, websiteLd, DEFAULT_DESCRIPTION } from '../lib/seo.js';
 export default function Home() {
   const location = useLocation();
   const [events, setEvents] = useState([]);
+  const [posts, setPosts] = useState([]);
   const [stageGalleryImages, setStageGalleryImages] = useState([]);
 
   useEffect(() => {
@@ -35,13 +37,15 @@ export default function Home() {
   useEffect(() => {
     let cancelled = false;
     Promise.allSettled([
-      api.get('/events', { params: { upcoming: true } }),
+      api.get('/events'),
       api.get('/stage-gallery/mixed', { params: { limit: 8 } }),
+      api.get('/posts', { params: { limit: 7 } }),
     ]).then((results) => {
       if (cancelled) return;
-      const [e, g] = results;
+      const [e, g, p] = results;
       if (e.status === 'fulfilled' && Array.isArray(e.value.data)) setEvents(e.value.data);
       if (g.status === 'fulfilled' && Array.isArray(g.value.data)) setStageGalleryImages(g.value.data);
+      if (p.status === 'fulfilled' && Array.isArray(p.value.data)) setPosts(p.value.data);
     });
     return () => {
       cancelled = true;
@@ -59,6 +63,16 @@ export default function Home() {
       <Hero />
       <AboutSection />
       <StagesGrid stages={LOCAL_STAGES} />
+      {posts.length > 0 && (
+        <PostsList
+          posts={posts}
+          showStage
+          compact
+          maxItems={6}
+          viewAllLink="/publicaciones"
+          viewAllThreshold={6}
+        />
+      )}
       <EventsSection events={events} />
       {stageGalleryImages.length > 0 && (
         <Gallery

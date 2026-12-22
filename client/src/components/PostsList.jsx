@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { asset } from '../services/api.js';
 import { safeText } from '../lib/safeText.js';
+import { localStageBySlug } from '../lib/stages.js';
 import { useEscape } from '../lib/useEscape.js';
 import EmptyState from './EmptyState.jsx';
 import SectionHeader from './SectionHeader.jsx';
@@ -40,13 +41,22 @@ function postImages(post) {
   return post.imageUrl ? [{ id: `${post.id}-cover`, imageUrl: post.imageUrl }] : [];
 }
 
+/** De qué etapa es, para las listas que mezclan todo el batallón. */
+function StageName({ post }) {
+  const stage = localStageBySlug(post.stageSlug);
+  return stage ? <span className="block text-petrol-600">{stage.name}</span> : null;
+}
+
 /** Texto completo de la publicación abierta, debajo de la foto si la tiene. */
-function PostText({ post, onClose }) {
+function PostText({ post, showStage, onClose }) {
   useEscape(onClose);
 
   return (
     <article className="mx-auto mt-4 max-w-2xl rounded-md bg-white p-6 text-petrol-950 sm:p-10">
-      <p className="text-sm font-semibold text-petrol-600">{formatDate(post.createdAt)}</p>
+      <p className="text-sm font-semibold text-petrol-600">
+        {formatDate(post.createdAt)}
+        {showStage && <StageName post={post} />}
+      </p>
       <h3 className="mt-2 font-serif text-2xl font-bold leading-tight">{safeText(post.title)}</h3>
       <p className="mt-4 whitespace-pre-line leading-7">{safeText(post.content)}</p>
       <button type="button" autoFocus onClick={onClose} className="public-button-primary mt-8">
@@ -67,6 +77,7 @@ export default function PostsList({
   viewAllLabel = 'Ver más publicaciones',
   viewAllThreshold = 4,
   animate = true,
+  showStage = false,
 }) {
   const [activePost, setActivePost] = useState(null);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
@@ -215,9 +226,11 @@ export default function PostsList({
                         <>
                           <div className="text-xs font-semibold text-petrol-900 lg:hidden">
                             {formatDateShort(p.createdAt)}
+                            {showStage && <StageName post={p} />}
                           </div>
                           <div className="hidden text-sm font-semibold text-petrol-900 lg:block">
                             {formatDate(p.createdAt)}
+                            {showStage && <StageName post={p} />}
                           </div>
                           <h3 className="mt-1 line-clamp-2 font-serif text-sm font-bold leading-snug text-petrol-950 lg:mt-2 lg:line-clamp-none lg:text-xl lg:leading-tight">
                             {safeText(p.title)}
@@ -230,6 +243,7 @@ export default function PostsList({
                         <>
                           <div className="text-sm font-semibold text-petrol-900">
                             {formatDate(p.createdAt)}
+                            {showStage && <StageName post={p} />}
                           </div>
                           <h3 className="mt-2 font-serif text-xl font-bold leading-tight text-petrol-950">
                             {safeText(p.title)}
@@ -320,7 +334,7 @@ export default function PostsList({
                     </Suspense>
                   </div>
                 )}
-                <PostText post={activePost} onClose={closePost} />
+                <PostText post={activePost} showStage={showStage} onClose={closePost} />
               </motion.div>
             </div>
           </motion.div>

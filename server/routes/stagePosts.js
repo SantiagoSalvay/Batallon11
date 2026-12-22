@@ -6,7 +6,6 @@ const {
   deleteStagePost,
 } = require('../controllers/stagePostController');
 const { authRequired, requireRole, requireStageScope } = require('../middleware/auth');
-const { attachUserOptional } = require('../middleware/attachUserOptional');
 const { upload } = require('../middleware/upload');
 const { processUploadedImages, tagUploadKind } = require('../middleware/processImage');
 const { uploadLimiter } = require('../middleware/uploadLimiter');
@@ -17,7 +16,8 @@ const {
 } = require('../schemas/contentSchemas');
 const { MAX_POST_IMAGES } = require('../utils/publicacionApi');
 
-router.get('/', attachUserOptional, listStagePostsByStageSlug);
+// Sólo la usa el panel; el sitio lee /api/stages/:slug/posts.
+router.get('/', authRequired, listStagePostsByStageSlug);
 router.post(
   '/',
   authRequired,

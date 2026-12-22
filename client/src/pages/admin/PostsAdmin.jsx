@@ -7,7 +7,7 @@ export default function PostsAdmin() {
       // Sin `drafts` el servidor sólo devuelve las publicadas.
       params={{ limit: 100, drafts: 1 }}
       title="Publicaciones"
-      description="Novedades de todo el batallón. Se ven en la sección Publicaciones."
+      description="Novedades de todo el batallón. Se ven en la portada y en la página Publicaciones."
     />
   );
 }

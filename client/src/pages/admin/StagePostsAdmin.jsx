@@ -12,7 +12,7 @@ export default function StagePostsAdmin() {
       params={{ stageSlug: stage.slug }}
       stageSlug={stage.slug}
       title={isCoordinator ? 'Publicaciones' : `Publicaciones de ${stage.name}`}
-      description={`Se ven en la página de ${stage.name}.`}
+      description={`Se ven en la portada y en la página de ${stage.name}.`}
     >
       {!isCoordinator && <StagePicker stage={stage} />}
     </PostsManager>

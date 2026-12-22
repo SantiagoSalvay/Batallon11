@@ -50,7 +50,7 @@ Pushing `main` deploys the `production` environment; every other branch deploys 
 - **Migrations**: production only reads `migrations/<YYYYMMDDHHMMSS>_<name>.sql` at the repo root, applied once each before the build. A schema change needs `schema.prisma` plus a new file there; never edit an applied one. `server/prisma/migrations/` is local history and has drifted from the schema.
 - **Users**: there is no user screen. `server/lib/syncUsers.js` creates and updates the admin and coordinators at boot from `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `COORD_*_PASSWORD`, ignoring weak passwords. To rotate one, change the secret and redeploy; that user's sessions are closed.
 - **Limits**: all environment variables together must stay under 4 KB, requests under 6 MB (`client/src/lib/shrinkImage.js` shrinks photos before upload), and only `/tmp` is writable.
-- **CDN cache**: public lists are cached for 60 s (`PUBLIC_LISTS` in `server.js`). `services/api.js` adds `?t=` under `/admin` so the panel skips that cache.
+- **CDN cache**: public lists are cached for 10 s (`PUBLIC_LISTS` in `server.js`). `services/api.js` adds `?t=` under `/admin` so the panel skips that cache.
 - **Domain**: `client/vite.config.js` resolves the site URL (`VITE_SITE_URL`, else `AMPLIFY_APP_URL`) and generates `sitemap.xml` and `robots.txt` from it.
 
 ## Architecture
