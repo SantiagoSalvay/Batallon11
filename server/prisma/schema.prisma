@@ -27,6 +27,11 @@ model Usuario {
   codigosTotpUsados CodigoTotpUsado[]
   sesionesRefresco  SesionRefresco[]
   datosRegistrado   DatosRegistrado?
+  /// Identificador fijo de la cuenta de Google. Solo cuentas MEMBER.
+  googleSub         String?              @unique
+  integrantes       Integrante[]
+  listasGuardadas   ListaAsistencia[]
+  asistencias       Asistencia[]
 
   @@index([stageSlug])
   @@map("usuarios")
@@ -54,6 +59,86 @@ model DatosRegistrado {
   usuario               Usuario   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("datos_registrados")
+}
+
+/// Cada persona que va al batallón: un hijo o hija, o el propio titular de la cuenta.
+model Integrante {
+  id                    Int          @id @default(autoincrement())
+  userId                Int
+  /// Igual a userId si es el propio titular; null si es un hijo. Único: uno solo por cuenta.
+  titularId             Int?         @unique
+  /// Vínculo del adulto: MADRE, PADRE, TUTOR u OTRO; null si es el titular.
+  relationship          String?      @map("vinculo")
+  firstName             String       @map("nombre")
+  lastName              String       @map("apellido")
+  dniEncrypted          String       @map("dniCifrado")
+  /// HMAC del DNI: sirve para encontrar repetidos sin descifrar.
+  dniHash               String       @map("dniHuella")
+  birthDate             DateTime     @map("fechaNacimiento") @db.Date
+  /// null = "Sin etapa".
+  stageSlug             String?      @map("etapaSlug")
+  emergencyName         String?      @map("emergenciaNombre")
+  emergencyRelationship String?      @map("emergenciaVinculo")
+  emergencyPhone        String?      @map("emergenciaCelular")
+  photoConsentAt        DateTime?    @map("fotosAutorizadasEn")
+  photoConsentRevokedAt DateTime?    @map("fotosRetiradasEn")
+  photoTextsVersion     String?      @map("fotosVersionTextos")
+  deactivatedAt         DateTime?    @map("bajaEn")
+  createdAt             DateTime     @default(now()) @map("creadoEn")
+  updatedAt             DateTime     @updatedAt @map("actualizadoEn")
+  usuario               Usuario      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fichaSalud            FichaSalud?
+  asistencias           Asistencia[]
+
+  @@unique([userId, dniHash])
+  @@index([stageSlug])
+  @@index([dniHash])
+  @@map("integrantes")
+}
+
+/// Todas las respuestas van juntas en un JSON cifrado; sin TOTP_ENCRYPTION_KEY no se recuperan.
+model FichaSalud {
+  integranteId  Int        @id
+  dataEncrypted String     @map("datosCifrados")
+  consentAt     DateTime   @map("consentimientoEn")
+  textsVersion  String     @map("versionTextos")
+  /// TITULAR o ADULTO.
+  consentBy     String     @map("consintio")
+  updatedAt     DateTime   @map("actualizadoEn")
+  integrante    Integrante @relation(fields: [integranteId], references: [id], onDelete: Cascade)
+
+  @@map("fichas_salud")
+}
+
+/// Existe solo si ese sábado se tomó lista en esa etapa.
+model ListaAsistencia {
+  id          Int          @id @default(autoincrement())
+  stageSlug   String       @map("etapaSlug")
+  date        DateTime     @map("fecha") @db.Date
+  /// Sube en cada guardado: así quien guarda sobre una versión vieja se entera.
+  version     Int          @default(1)
+  savedById   Int?         @map("guardadaPorId")
+  savedAt     DateTime     @map("guardadaEn")
+  guardadaPor Usuario?     @relation(fields: [savedById], references: [id], onDelete: SetNull)
+  asistencias Asistencia[]
+
+  @@unique([stageSlug, date])
+  @@map("listas_asistencia")
+}
+
+model Asistencia {
+  integranteId Int
+  date         DateTime        @map("fecha") @db.Date
+  listaId      Int
+  present      Boolean         @map("presente")
+  savedById    Int?            @map("cargadaPorId")
+  integrante   Integrante      @relation(fields: [integranteId], references: [id], onDelete: Cascade)
+  lista        ListaAsistencia @relation(fields: [listaId], references: [id], onDelete: Cascade)
+  cargadaPor   Usuario?        @relation(fields: [savedById], references: [id], onDelete: SetNull)
+
+  @@id([integranteId, date])
+  @@index([listaId])
+  @@map("asistencias")
 }
 
 model SesionRefresco {

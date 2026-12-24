@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import {
   CalendarDays,
+  ClipboardCheck,
   ExternalLink,
   FileText,
   Images,
@@ -12,6 +13,7 @@ import {
   Moon,
   Sun,
   Users,
+  UsersRound,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usePageBackground } from '../context/PageBackgroundContext.jsx';
@@ -43,10 +45,14 @@ const EDITOR_GROUPS = [
 ];
 
 const MEMBERS = { to: '/admin/registrados', label: 'Registrados', Icon: Users };
-const ADMIN_GROUPS = [...EDITOR_GROUPS, { title: 'Personas', items: [MEMBERS] }];
+const ATTENDANCE = { to: '/admin/asistencia', label: 'Asistencia', Icon: ClipboardCheck };
+const ADMIN_GROUPS = [
+  ...EDITOR_GROUPS,
+  { title: 'Personas', items: [MEMBERS, { to: '/admin/chicos', label: 'Chicos', Icon: UsersRound }, ATTENDANCE] },
+];
 
 const COORDINATOR_GROUPS = [
-  { items: [HOME] },
+  { items: [HOME, { to: '/admin/chicos', label: 'Mis chicos', Icon: UsersRound }, ATTENDANCE] },
   {
     title: 'Mi etapa',
     items: [
@@ -56,17 +62,19 @@ const COORDINATOR_GROUPS = [
   },
 ];
 
-// En el celular las dos pantallas de etapa comparten botón: adentro hay pestañas.
+// En el celular algunas pantallas comparten botón: adentro hay pestañas.
 const EDITOR_TABS = [
   HOME,
   ...EDITOR_GROUPS[1].items,
-  { to: '/admin/publicaciones-etapa', also: '/admin/galeria-etapa', label: 'Etapas', Icon: Layers },
+  { to: '/admin/publicaciones-etapa', also: ['/admin/galeria-etapa'], label: 'Etapas', Icon: Layers },
 ];
 
+const PEOPLE_TAB = { ...MEMBERS, label: 'Personas', also: ['/admin/chicos', '/admin/asistencia'] };
+
 const MENUS = {
-  ADMIN: { groups: ADMIN_GROUPS, tabs: [...EDITOR_TABS, MEMBERS] },
+  ADMIN: { groups: ADMIN_GROUPS, tabs: [...EDITOR_TABS, PEOPLE_TAB] },
   EDITOR: { groups: EDITOR_GROUPS, tabs: EDITOR_TABS },
-  COORDINATOR: { groups: COORDINATOR_GROUPS, tabs: [HOME, ...COORDINATOR_GROUPS[1].items] },
+  COORDINATOR: { groups: COORDINATOR_GROUPS, tabs: COORDINATOR_GROUPS.flatMap((g) => g.items) },
 };
 
 export default function AdminLayout() {
@@ -212,9 +220,9 @@ export default function AdminLayout() {
             key={to}
             to={to}
             end={end}
-            aria-current={also === pathname ? 'page' : undefined}
+            aria-current={also?.includes(pathname) ? 'page' : undefined}
             className={({ isActive }) =>
-              `panel-tab ${isActive || also === pathname ? 'panel-tab-activa' : ''}`
+              `panel-tab ${isActive || also?.includes(pathname) ? 'panel-tab-activa' : ''}`
             }
           >
             <Icon className="h-6 w-6" aria-hidden="true" />

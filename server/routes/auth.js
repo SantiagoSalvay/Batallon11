@@ -6,7 +6,7 @@ const { authRequired } = require('../middleware/auth');
 const { attachUserOptional } = require('../middleware/attachUserOptional');
 const { validateBody } = require('../middleware/validateRequest');
 const { loginSchema, registerSchema } = require('../schemas/authSchemas');
-const legal = require('../../shared/legal.json');
+const { isRegistrationOpen } = require('../utils/registration');
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -36,7 +36,7 @@ const registerLimiter = rateLimit({
 });
 
 function registrationOpen(_req, res, next) {
-  if (legal.registroAbierto === true) return next();
+  if (isRegistrationOpen()) return next();
   return res.status(403).json({ message: 'El registro todavía no está abierto.' });
 }
 

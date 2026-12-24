@@ -31,6 +31,9 @@ const galleryRoutes = require('./routes/gallery');
 const stageGalleryRoutes = require('./routes/stageGallery');
 const eventRoutes = require('./routes/events');
 const memberRoutes = require('./routes/members');
+const familyRoutes = require('./routes/family');
+const childrenRoutes = require('./routes/children');
+const attendanceRoutes = require('./routes/attendance');
 
 const app = express();
 app.disable('x-powered-by');
@@ -199,6 +202,9 @@ app.use('/api/gallery', galleryRoutes);
 app.use('/api/stage-gallery', stageGalleryRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/members', memberRoutes);
+app.use('/api/family', familyRoutes);
+app.use('/api/children', childrenRoutes);
+app.use('/api/attendance', attendanceRoutes);
 
 app.use((req, res, _next) => {
   res.status(404).json({

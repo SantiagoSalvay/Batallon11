@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const { isStrongPassword } = require('../lib/syncUsers');
-const { today, ageOf } = require('../utils/age');
+const { ageOf } = require('../utils/age');
+const { text, personName, phone, dni, birthDate } = require('./fields');
 
 const loginSchema = z.object({
   // El teclado del celular suele poner mayúscula inicial.
@@ -10,36 +11,18 @@ const loginSchema = z.object({
   turnstileToken: z.string().max(4000).optional(),
 });
 
-// Sin caracteres de control: Postgres rechaza el nulo con un 500.
-const text = (min, max, error) =>
-  z.string(error).trim().min(min, error).max(max, error).regex(/^\P{Cc}*$/u, error);
-
-const digits = (allowed, length, error) =>
-  z
-    .string(error)
-    .regex(allowed, error)
-    .transform((value) => value.replace(/\D/g, ''))
-    .pipe(z.string().regex(length, error));
-
-const personName = (error) => text(1, 80, error);
-const phone = (error) => digits(/^[\d\s()+-]+$/, /^\d{10,15}$/, error);
-
 const guardianFields = {
   guardianName: personName('Ingresá el nombre del adulto responsable (hasta 80 caracteres).'),
   guardianPhone: phone('Ingresá el celular del adulto responsable con código de área (10 a 15 números).'),
 };
 
 const PASSWORD_ERROR = 'Usá una contraseña de 12 a 256 caracteres que no sea fácil de adivinar.';
-const BIRTH_DATE_ERROR = 'Ingresá una fecha de nacimiento válida.';
-
 const registerSchema = z
   .object({
     firstName: personName('Ingresá tu nombre (hasta 80 caracteres).'),
     lastName: personName('Ingresá tu apellido (hasta 80 caracteres).'),
-    dni: digits(/^[\d.\s]+$/, /^\d{7,8}$/, 'Ingresá un DNI de 7 u 8 números.'),
-    birthDate: z.iso
-      .date({ error: BIRTH_DATE_ERROR, abort: true })
-      .refine((date) => date >= '1900-01-01' && date <= today(), BIRTH_DATE_ERROR),
+    dni,
+    birthDate,
     address: text(5, 200, 'Ingresá tu dirección (entre 5 y 200 caracteres).'),
     phone: phone('Ingresá tu celular con código de área (10 a 15 números).'),
     email: z

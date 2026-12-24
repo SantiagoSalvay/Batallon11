@@ -17,9 +17,15 @@ function isValidStageSlug(slug) {
   return STAGES.some((s) => s.slug === slug);
 }
 
+/** Etapa que corresponde por edad, o null. Soles no tiene edades: ahí solo se entra a mano. */
+function stageForAge(age) {
+  return STAGES.find((s) => age >= s.minAge && (s.maxAge === null || age <= s.maxAge)) ?? null;
+}
+
 module.exports = {
   STAGES,
   listStages,
   getStageBySlug,
   isValidStageSlug,
+  stageForAge,
 };

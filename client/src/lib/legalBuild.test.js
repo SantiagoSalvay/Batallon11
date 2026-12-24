@@ -48,6 +48,7 @@ describe('build con datos legales', () => {
     write('shared/legal.json', { registroAbierto: false, cuit: '[COMPLETAR: CUIT]' });
     write('src/legal/x.json', { title: 'Hola' });
     await expect(run()).resolves.toContain('Hola');
+    expect(await run(true)).toMatch(/registroAbierto"?:\s*(true|!0)/);
     write('shared/legal.json', { registroAbierto: true, cuit: '[COMPLETAR: CUIT]' });
     await expect(run()).rejects.toThrow(/cuit/);
     write('shared/legal.json', { cuit: 'no tiene' });

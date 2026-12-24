@@ -11,6 +11,8 @@ export function AuthProvider({ children }) {
     try {
       await api.get('/auth/prepare').catch(() => {});
       const { data } = await api.get('/auth/me');
+      // Al volver de Google la sesión ya existe, pero la marca todavía no.
+      markSession(true);
       setUser(data.user);
     } catch {
       setUser(null);

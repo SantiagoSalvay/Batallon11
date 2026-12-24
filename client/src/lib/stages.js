@@ -9,3 +9,8 @@ export const LOCAL_STAGES = [...STAGES].sort((a, b) => a.order - b.order);
 export function localStageBySlug(slug) {
   return LOCAL_STAGES.find((s) => s.slug === slug) ?? null;
 }
+
+/** Misma cuenta que shared/stages.js: null si no hay etapa para esa edad. Soles nunca sale por edad. */
+export function stageForAge(age) {
+  return LOCAL_STAGES.find((s) => age >= s.minAge && (s.maxAge === null || age <= s.maxAge)) ?? null;
+}
