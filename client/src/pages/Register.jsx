@@ -105,7 +105,38 @@ function Consent({ id, label, error, children, ...props }) {
   );
 }
 
+function ComingSoon() {
+  return (
+    <div className="w-full max-w-md">
+      <Seo title="Registrarse" noindex />
+      <h1 tabIndex={-1} className="font-serif text-3xl font-bold text-petrol-900 !outline-none">
+        Registrarse
+      </h1>
+      <p className="mt-6 border-t-4 border-sol pt-6 font-serif text-2xl font-bold text-petrol-900">Próximamente</p>
+      <p className="mt-2 leading-7 text-slate-700">
+        Estamos preparando el registro. Cuando esté listo, vas a poder crear tu cuenta desde esta página.
+      </p>
+      <p className="mt-8 text-slate-700">
+        ¿Ya tenés cuenta?{' '}
+        <Link
+          to="/iniciar-sesion"
+          className="font-bold text-petrol-600 underline underline-offset-4 hover:text-petrol-900"
+        >
+          Iniciá sesión
+        </Link>
+      </p>
+      <div className="mt-6">
+        <BackLink to="/">Volver al sitio</BackLink>
+      </div>
+    </div>
+  );
+}
+
 export default function Register() {
+  return LEGAL.registroAbierto ? <RegisterForm /> : <ComingSoon />;
+}
+
+function RegisterForm() {
   const navigate = useNavigate();
   const [data, setData] = useState(EMPTY);
   const [errors, setErrors] = useState({});

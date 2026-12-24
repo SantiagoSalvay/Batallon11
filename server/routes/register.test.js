@@ -26,7 +26,11 @@ const { requireCsrf } = require('../middleware/csrf');
 const errorHandler = require('../middleware/errorHandler');
 const { decrypt } = require('../utils/cryptoAtRest');
 const { registerSchema } = require('../schemas/authSchemas');
-const { version } = require('../../shared/legal.json');
+const legal = require('../../shared/legal.json');
+
+const { version } = legal;
+// Se prueba abierto aunque el sitio lo tenga cerrado.
+legal.registroAbierto = true;
 
 const CSRF = 'c'.repeat(64);
 const PASSWORD = 'zorro-lunes-canoa-41';
@@ -85,6 +89,16 @@ beforeEach(() => {
   create.mockClear();
 });
 afterEach(() => vi.useRealTimers());
+
+test('con el registro cerrado, el servidor rechaza el alta y no guarda nada', async () => {
+  legal.registroAbierto = false;
+  try {
+    expect((await post('register', adult)).status).toBe(403);
+    expect(create).not.toHaveBeenCalled();
+  } finally {
+    legal.registroAbierto = true;
+  }
+});
 
 test('nadie se adelanta a una cuenta del equipo: primero se sincronizan', async () => {
   const res = await post('register', { ...adult, email: 'jefa@example.com' });

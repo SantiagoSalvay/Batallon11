@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { BRAND_LOGO, EMBLEMA } from '../lib/stageAssets.js';
+import { PAGES } from '../lib/seoPages.js';
 import { SOCIAL_LINKS } from '../lib/social.js';
 import { useCookieConsent } from '../context/CookieConsentContext.jsx';
 
@@ -125,7 +126,7 @@ export default function Footer() {
         <nav aria-label="Legal" className="col-span-2 md:col-span-1">
           <h2 className="font-serif font-bold">Legal</h2>
           <ul className="mt-2 text-sm">
-            {LEGAL_LINKS.map((l) => (
+            {LEGAL_LINKS.filter((l) => PAGES.some((p) => p.path === l.to)).map((l) => (
               <li key={l.to}>
                 <Link to={l.to} className={linkClass}>
                   {l.label}

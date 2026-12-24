@@ -1,6 +1,7 @@
 // Fuente única del SEO de las páginas públicas. La usan los componentes en el navegador,
 // vite.config.js (un HTML por página y sitemap.xml) y scripts/amplify-manifest.mjs (rutas).
 // Tiene que poder correr en Node: nada de window ni import.meta.env.
+import LEGAL from '../../../shared/legal.json' with { type: 'json' };
 import STAGES from '../../../shared/stagesData.json' with { type: 'json' };
 import { SOCIAL_LINKS } from './social.js';
 
@@ -73,7 +74,10 @@ export const PAGES = [
       description:
         'Cómo elige el Batallón 11 las fotos que publica, en especial las de menores, y cómo pedir que se quite una.',
     },
-  ].map((page) => ({ ...page, crumbs: [HOME, { name: page.title, path: page.path }], sitemap: true })),
+  ]
+    // Las otras tres necesitan los datos del dueño: salen cuando se abre el registro.
+    .filter(({ path }) => LEGAL.registroAbierto || path === '/cookies')
+    .map((page) => ({ ...page, crumbs: [HOME, { name: page.title, path: page.path }], sitemap: true })),
   ...stages.flatMap(({ slug, name, motto, description, emblemExplanation }) => {
     const path = `/etapas/${slug}`;
     const crumbs = [HOME, { name, path }];

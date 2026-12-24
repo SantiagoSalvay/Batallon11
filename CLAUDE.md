@@ -70,7 +70,7 @@ CSRF: all mutating `/api` routes require a CSRF token (`server/middleware/csrf.j
 
 ### Legal pages, cookies and consent
 
-- `shared/legal.json` is the only source for the owner's legal data and the texts' `version`. Every client build (preview too) fails while a `[COMPLETAR` marker remains; `LEGAL_DATOS_DE_PRUEBA=1` fills them with visible test text. Set it only for local tests and the audit workflow, never in Amplify.
+- `shared/legal.json` is the only source for the owner's legal data and the texts' `version`. `registroAbierto: false` keeps registration closed: `/registro` says "Próximamente", the API answers 403, and `/privacidad`, `/terminos` and `/imagenes` are not published. Set it to `true` only once the owner's data is complete. When it is `true`, every client build (preview too) fails while a `[COMPLETAR` marker remains; `LEGAL_DATOS_DE_PRUEBA=1` fills them with visible test text. Set it only for local tests and the audit workflow, never in Amplify.
 - The four texts live in `client/src/legal/*.json` and `LegalPage.jsx` renders them. They describe what the code really does: if you change what is collected, stored, logged or loaded from third parties, update the texts, `client/src/lib/cookies.js` and `docs/legal/inventario.md`, and bump `version`. Never write that the site complies with the law; `docs/legal/pendientes.md` lists what a lawyer must review.
 - Nothing may contact Google before the visitor accepts "Contenido externo" (`CookieConsentContext`). Fonts are self-hosted. Bump `CHOICE_VERSION` in `lib/cookieChoice.js` to ask everyone again.
 - The server sets the consent version, date and who consented, and ignores what the client sends. Photo consent is optional; an ADMIN records its withdrawal from the member's card.

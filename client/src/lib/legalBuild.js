@@ -10,7 +10,10 @@ export function legalData(testData) {
     transform(code, id) {
       if (!LEGAL_FILE.test(id) || !code.includes('[COMPLETAR')) return null;
       if (testData) return { code: code.replace(MARKER, 'DATO DE PRUEBA'), map: null };
-      const keys = Object.entries(JSON.parse(code))
+      const data = JSON.parse(code);
+      // Con el registro cerrado no se publica ninguna página que use estos datos.
+      if (data.registroAbierto === false) return null;
+      const keys = Object.entries(data)
         .filter(([, value]) => JSON.stringify(value).includes('[COMPLETAR'))
         .map(([key]) => key);
       return this.error(`Faltan datos legales en ${id}: ${keys.join(', ')}. Completá los "[COMPLETAR: …]".`);

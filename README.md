@@ -187,7 +187,7 @@ El sitio corre en **AWS Amplify** (Gen3). Subir cambios a `main` publica producc
 | 🗄️ Base de datos | PostgreSQL de Amplify |
 | 🖼️ Imágenes | Bucket privado de Amazon S3, conectado desde **Integrations** |
 
-- **Datos legales:** completá `shared/legal.json`. Mientras quede un `[COMPLETAR: …]`, el build falla y el sitio publicado no cambia. Para probar en tu computadora, usá `LEGAL_DATOS_DE_PRUEBA=1 pnpm build`.
+- **Datos legales:** completá `shared/legal.json` y poné `registroAbierto` en `true`. Hasta entonces el registro y tres páginas legales quedan cerrados. Con el registro abierto, mientras quede un `[COMPLETAR: …]`, el build falla y el sitio publicado no cambia. Para probar en tu computadora, usá `LEGAL_DATOS_DE_PRUEBA=1 pnpm build`.
 - **Cambios en la base:** agregá un archivo `migrations/<AAAAMMDDHHMMSS>_<descripcion>.sql`. Se aplica una sola vez en el siguiente despliegue; no edites uno ya aplicado.
 - **Contraseñas y claves:** cargalas como *secretos* del entorno `production`. Para cambiar la clave de un usuario, cambiá el secreto y volvé a desplegar.
 - **No cargues** `DATABASE_URL`, `CLIENT_URL`, `VITE_API_URL`, `NODE_ENV` ni `PORT`: Amplify ya resuelve la conexión y el dominio. Todas las variables juntas no pueden superar 4 KB.

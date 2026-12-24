@@ -4,7 +4,7 @@ Los textos son borradores: los tiene que revisar un abogado antes de publicarlos
 
 ## 1. Lo que tiene que hacer el dueño
 
-**Completar `shared/legal.json`.** El build de producción falla mientras falte algo. Cada dato se muestra después de dos puntos, así que conviene una frase corta que se entienda sola.
+**Completar `shared/legal.json`.** Después, poner `registroAbierto` en `true`: hasta entonces no se publican el registro, `/privacidad`, `/terminos` ni `/imagenes`. Con el registro abierto, el build falla mientras falte algo. Cada dato se muestra después de dos puntos, así que conviene una frase corta que se entienda sola.
 
 | Clave | Qué poner |
 | --- | --- |

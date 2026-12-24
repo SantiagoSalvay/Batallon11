@@ -44,6 +44,15 @@ describe('build con datos legales', () => {
     await expect(run()).rejects.toThrow(/sections/);
   });
 
+  it('con el registro cerrado, los datos pueden faltar', async () => {
+    write('shared/legal.json', { registroAbierto: false, cuit: '[COMPLETAR: CUIT]' });
+    write('src/legal/x.json', { title: 'Hola' });
+    await expect(run()).resolves.toContain('Hola');
+    write('shared/legal.json', { registroAbierto: true, cuit: '[COMPLETAR: CUIT]' });
+    await expect(run()).rejects.toThrow(/cuit/);
+    write('shared/legal.json', { cuit: 'no tiene' });
+  });
+
   it('pasa con todo completo', async () => {
     write('src/legal/x.json', { title: 'Hola' });
     expect(await run()).toContain('no tiene');

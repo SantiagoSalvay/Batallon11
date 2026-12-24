@@ -6,6 +6,7 @@ const { authRequired } = require('../middleware/auth');
 const { attachUserOptional } = require('../middleware/attachUserOptional');
 const { validateBody } = require('../middleware/validateRequest');
 const { loginSchema, registerSchema } = require('../schemas/authSchemas');
+const legal = require('../../shared/legal.json');
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -34,6 +35,11 @@ const registerLimiter = rateLimit({
   message: { message: 'Demasiados registros desde esta conexión. Intentá más tarde.' },
 });
 
+function registrationOpen(_req, res, next) {
+  if (legal.registroAbierto === true) return next();
+  return res.status(403).json({ message: 'El registro todavía no está abierto.' });
+}
+
 const refreshLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: Number(process.env.REFRESH_RATE_LIMIT_MAX || 30),
@@ -49,7 +55,7 @@ const refreshLimiter = rateLimit({
 router.get('/prepare', prepare);
 
 router.post('/login', loginSlow, loginLimiter, validateBody(loginSchema), login);
-router.post('/register', registerLimiter, validateBody(registerSchema), register);
+router.post('/register', registrationOpen, registerLimiter, validateBody(registerSchema), register);
 router.post('/refresh', refreshLimiter, refresh);
 // Sin authRequired: con el access token vencido igual hay que borrar el refresh.
 router.post('/logout', attachUserOptional, logout);

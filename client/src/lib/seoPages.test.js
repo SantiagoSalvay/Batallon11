@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import LEGAL from '../../../shared/legal.json';
 import { PAGES, buildTitle, eventsLd, renderBody, renderHead } from './seoPages.js';
 
 const SITE = 'https://ejemplo.test';
@@ -14,9 +15,10 @@ describe('seoPages', () => {
     }
   });
 
-  it('las páginas legales están en el sitemap', () => {
-    const inSitemap = PAGES.filter((p) => p.sitemap).map((p) => p.path);
-    expect(inSitemap).toEqual(expect.arrayContaining(['/privacidad', '/cookies', '/terminos', '/imagenes']));
+  it('las páginas legales están en el sitemap, y sin el registro abierto solo /cookies', () => {
+    const legal = ['/privacidad', '/cookies', '/terminos', '/imagenes'];
+    const listed = PAGES.filter((p) => p.sitemap && legal.includes(p.path)).map((p) => p.path);
+    expect(listed).toEqual(LEGAL.registroAbierto ? legal : ['/cookies']);
   });
 
   it('escribe JSON-LD válido', () => {

@@ -6,6 +6,7 @@ import PublicLayout from './layouts/PublicLayout.jsx';
 import Home from './pages/Home.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import RoleRoute from './components/RoleRoute.jsx';
+import LEGAL from '../../shared/legal.json';
 
 // Solo la portada viaja en el paquete inicial; el resto se baja al entrar.
 const PublicationsPage = lazy(() => import('./pages/PublicationsPage.jsx'));
@@ -38,10 +39,14 @@ export default function App() {
               <Route path="/etapas/:slug/publicaciones" element={<StagePublicationsPage />} />
               <Route path="/etapas/:slug/galeria" element={<StageGalleryPage />} />
               <Route path="/etapas/:slug" element={<StagePage />} />
-              <Route path="/privacidad" element={<LegalPage doc="privacidad" />} />
               <Route path="/cookies" element={<LegalPage doc="cookies" />} />
-              <Route path="/terminos" element={<LegalPage doc="terminos" />} />
-              <Route path="/imagenes" element={<LegalPage doc="imagenes" />} />
+              {LEGAL.registroAbierto && (
+                <>
+                  <Route path="/privacidad" element={<LegalPage doc="privacidad" />} />
+                  <Route path="/terminos" element={<LegalPage doc="terminos" />} />
+                  <Route path="/imagenes" element={<LegalPage doc="imagenes" />} />
+                </>
+              )}
               <Route path="*" element={<NotFound />} />
             </Route>
 
