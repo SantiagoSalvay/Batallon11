@@ -1,0 +1,152 @@
+{
+  "title": "Política de privacidad",
+  "summary": [
+    "Acá te contamos qué datos pedimos cuando te registrás, para qué, dónde se guardan y cómo pedir que los corrijamos o los borremos.",
+    "Podés recorrer el sitio sin registrarte. El sitio no usa publicidad ni herramientas para analizar tus visitas."
+  ],
+  "sections": [
+    {
+      "id": "responsable",
+      "title": "Quién es responsable de tus datos",
+      "blocks": [
+        {
+          "list": [
+            "Responsable: {{responsable}}",
+            "CUIT: {{cuit}}",
+            "Domicilio: {{domicilio}}",
+            "Email para pedidos sobre datos personales: [{{emailDatos}}](mailto:{{emailDatos}})"
+          ]
+        },
+        "Los datos del registro forman una base de datos del batallón, a cargo de ese responsable."
+      ]
+    },
+    {
+      "id": "datos",
+      "title": "Qué datos pedimos",
+      "blocks": [
+        "Para crear una cuenta pedimos:",
+        {
+          "list": [
+            "Nombre, apellido, DNI y fecha de nacimiento.",
+            "Dirección, celular y email.",
+            "Una contraseña.",
+            "Si la persona tiene menos de 18 años, el nombre y el celular de un adulto responsable."
+          ]
+        },
+        "Todos son obligatorios: si falta alguno, no se puede crear la cuenta, pero podés seguir usando el sitio público. Si un dato está mal, puede que no podamos identificarte o comunicarnos con vos.",
+        "La autorización para publicar fotos es aparte y opcional. Podés registrarte sin darla.",
+        "También guardamos qué aceptaste, la versión de los textos, la fecha y si consintió la persona registrada o un adulto responsable."
+      ]
+    },
+    {
+      "id": "para-que",
+      "title": "Para qué los usamos",
+      "blocks": [
+        "Finalidad de los datos del registro: {{finalidad}}",
+        "Además, usamos el email y la contraseña para que puedas iniciar sesión."
+      ]
+    },
+    {
+      "id": "menores",
+      "title": "Chicas, chicos y adolescentes",
+      "blocks": [
+        "Si la persona que se registra tiene menos de 18 años, el formulario pide los datos de un adulto responsable, y es ese adulto quien acepta el uso de los datos.",
+        "El sitio no puede comprobar por sí solo quién completa el formulario. Si creés que alguien registró a una chica o un chico sin permiso, escribinos y lo revisamos.",
+        "Las fotos de actividades tienen su propia página: [Uso de imágenes](/imagenes)."
+      ]
+    },
+    {
+      "id": "quien-los-ve",
+      "title": "Quién los ve y con quién se comparten",
+      "blocks": [
+        "Quiénes ven los datos del registro: {{quienesVen}}",
+        "Dentro del sitio, esos datos se consultan solo con una cuenta de administración. Las cuentas de quienes coordinan cada etapa no los muestran.",
+        "El sitio no publica los datos del registro ni los envía a servicios de publicidad o de análisis de visitas.",
+        "Para funcionar, el sitio usa los servidores de Amazon Web Services (AWS), donde se guardan la base de datos y las fotos.",
+        "Si aceptás ver el mapa, tu navegador se conecta con Google. Lo explicamos en la [Política de cookies](/cookies)."
+      ]
+    },
+    {
+      "id": "donde",
+      "title": "Dónde se guardan",
+      "blocks": [
+        "La base de datos y las fotos están en servidores de AWS en Estados Unidos.",
+        "Estados Unidos no está en la lista de países que la Argentina considera con un nivel adecuado de protección de datos personales. Tenelo en cuenta antes de registrarte."
+      ]
+    },
+    {
+      "id": "cuanto-tiempo",
+      "title": "Cuánto tiempo los guardamos",
+      "blocks": [
+        "Datos de quien deja el batallón: {{conservacion}}",
+        "Si pedís que eliminemos tu cuenta, se borran de la base de datos del sitio tu email, tu contraseña, los datos del registro y tus sesiones.",
+        "Ese borrado no incluye los registros técnicos de seguridad ni las fotos ya publicadas. Para las fotos hay que hacer un [pedido aparte](/imagenes#quitar-una-foto)."
+      ]
+    },
+    {
+      "id": "registros-tecnicos",
+      "title": "Registros técnicos de seguridad",
+      "blocks": [
+        "Cuando alguien se registra, inicia o cierra sesión, o cuando el equipo hace ciertos cambios en el panel, el servidor anota la fecha, la acción, la dirección IP, el navegador y, si corresponde, el número interno de la cuenta. Si falla un inicio de sesión, puede anotar también el email con una parte oculta. Sirve para detectar accesos indebidos.",
+        "Mientras tenés una sesión abierta, también guardamos la dirección IP y el navegador que la usan. Se borran con una limpieza automática después de que la sesión vence."
+      ]
+    },
+    {
+      "id": "seguridad",
+      "title": "Cómo los cuidamos",
+      "blocks": [
+        {
+          "list": [
+            "El DNI se guarda cifrado.",
+            "La contraseña no se guarda tal como la escribís, y nadie del equipo puede verla.",
+            "Hay un límite de intentos para iniciar sesión.",
+            "Cuando alguien de la administración abre la ficha de una persona, queda registrado."
+          ]
+        },
+        "Ningún sistema es infalible. Si notás algo raro en tu cuenta, escribinos."
+      ]
+    },
+    {
+      "id": "tus-derechos",
+      "title": "Tus derechos y cómo ejercerlos",
+      "blocks": [
+        "Podés pedir:",
+        {
+          "list": [
+            "Acceso: saber qué datos tuyos tenemos. Es gratis cada seis meses, o antes si tenés un interés legítimo. El plazo para responder es de 10 días corridos.",
+            "Corrección o actualización: que arreglemos un dato equivocado o viejo. El plazo es de 5 días hábiles.",
+            "Eliminación: que borremos tus datos cuando corresponda. El plazo es de 5 días hábiles. La ley prevé excepciones, por ejemplo si hay una obligación legal de conservarlos.",
+            "Retirar tu consentimiento en cualquier momento. No cambia lo que se hizo antes. Como la cuenta no funciona sin esos datos, retirarlo implica eliminarla."
+          ]
+        },
+        "El sitio todavía no permite que veas o cambies estos datos por tu cuenta: hay que pedirlo por email a [{{emailDatos}}](mailto:{{emailDatos}}). Contanos:",
+        {
+          "list": [
+            "Tu nombre y apellido.",
+            "El email con el que te registraste.",
+            "Qué querés pedir y, si es una corrección, cuál es el dato correcto.",
+            "Si escribís por una persona menor de edad, su nombre y tu relación con ella."
+          ]
+        },
+        "No mandes fotos del DNI por email. Si hace falta confirmar que el pedido es tuyo, te vamos a contactar por los datos que ya tenemos registrados."
+      ]
+    },
+    {
+      "id": "reclamos",
+      "title": "Si no estás conforme con la respuesta",
+      "blocks": [
+        {
+          "quote": "LA AGENCIA DE ACCESO A LA INFORMACIÓN PÚBLICA, en su carácter de Órgano de Control de la Ley N° 25.326, tiene la atribución de atender las denuncias y reclamos que interpongan quienes resulten afectados en sus derechos por incumplimiento de las normas vigentes en materia de protección de datos personales"
+        },
+        "En su sitio podés leer [cuáles son tus derechos y cómo hacer una denuncia](https://www.argentina.gob.ar/aaip/datospersonales/derechos). También podés recurrir a la justicia con una acción de hábeas data."
+      ]
+    },
+    {
+      "id": "cambios",
+      "title": "Cambios en esta política",
+      "blocks": [
+        "Si cambiamos esta política, actualizamos la fecha que figura en esta página. Con cada registro guardamos la versión que estaba vigente en ese momento."
+      ]
+    }
+  ]
+}

@@ -68,6 +68,13 @@ CSRF: all mutating `/api` routes require a CSRF token (`server/middleware/csrf.j
 
 `/api/members` (search, detail, delete) and `/admin/registrados` are ADMIN only. Search is a POST so names and emails stay out of URLs, the list never includes the DNI, and delete only touches `MEMBER` accounts.
 
+### Legal pages, cookies and consent
+
+- `shared/legal.json` is the only source for the owner's legal data and the texts' `version`. Every client build (preview too) fails while a `[COMPLETAR` marker remains; `LEGAL_DATOS_DE_PRUEBA=1` fills them with visible test text. Set it only for local tests and the audit workflow, never in Amplify.
+- The four texts live in `client/src/legal/*.json` and `LegalPage.jsx` renders them. They describe what the code really does: if you change what is collected, stored, logged or loaded from third parties, update the texts, `client/src/lib/cookies.js` and `docs/legal/inventario.md`, and bump `version`. Never write that the site complies with the law; `docs/legal/pendientes.md` lists what a lawyer must review.
+- Nothing may contact Google before the visitor accepts "Contenido externo" (`CookieConsentContext`). Fonts are self-hosted. Bump `CHOICE_VERSION` in `lib/cookieChoice.js` to ask everyone again.
+- The server sets the consent version, date and who consented, and ignores what the client sends. Photo consent is optional; an ADMIN records its withdrawal from the member's card.
+
 ### Roles and stage scoping
 
 Four roles (`ADMIN`, `EDITOR`, `COORDINATOR`, `MEMBER`) on `Usuario.role`. `MEMBER` must never reach the panel: on the server `authRequired` alone is not enough for a panel route, always add `requireRole`; on the client `isStaff` (`lib/roles.js`) decides. `COORDINATOR` accounts are pinned to one stage via `Usuario.stageSlug`; `requireStageScope` (`server/middleware/auth.js`) auto-fills or validates `stageSlug` on requests so a coordinator can only ever touch their own stage's content. On the client, `RoleRoute` gates admin pages by role and `Dashboard` shows coordinators their stage's home instead of the general one.

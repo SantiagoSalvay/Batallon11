@@ -23,6 +23,7 @@ const { encrypt, decrypt } = require('../utils/cryptoAtRest');
 const { verifyTotpAntiReplay } = require('../utils/totpSecurity');
 const { audit, maskEmail } = require('../utils/auditLog');
 const { usersReady } = require('../lib/syncUsers');
+const { version: textsVersion } = require('../../shared/legal.json');
 
 // Hash bcrypt válido y del mismo costo que los reales: con uno mal formado,
 // compare() vuelve al instante y el tiempo delata qué emails existen.
@@ -187,7 +188,8 @@ async function login(req, res, next) {
 
 async function register(req, res, next) {
   try {
-    const { email, password, dni, birthDate, ...personal } = req.body;
+    const { email, password, dni, birthDate, photoConsent, ...personal } = req.body;
+    const now = new Date();
 
     await usersReady();
     const started = Date.now();
@@ -207,6 +209,12 @@ async function register(req, res, next) {
                 ...personal,
                 dniEncrypted: encrypt(dni),
                 birthDate: new Date(birthDate),
+                textsVersion,
+                termsAt: now,
+                consentAt: now,
+                // El esquema deja al adulto responsable solo si la persona es menor.
+                consentBy: personal.guardianName ? 'ADULTO' : 'TITULAR',
+                photoConsentAt: photoConsent ? now : null,
               },
             },
           },

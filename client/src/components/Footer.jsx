@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { BRAND_LOGO, EMBLEMA } from '../lib/stageAssets.js';
 import { SOCIAL_LINKS } from '../lib/social.js';
+import { useCookieConsent } from '../context/CookieConsentContext.jsx';
 
 // Atajos al login, además del botón de la barra.
 const LOGIN_PATH = '/iniciar-sesion';
@@ -16,6 +17,13 @@ const INFO_LINKS = [
   { target: 'contacto', label: 'Contacto' },
 ];
 
+const LEGAL_LINKS = [
+  { to: '/privacidad', label: 'Privacidad' },
+  { to: '/cookies', label: 'Cookies' },
+  { to: '/terminos', label: 'Términos y condiciones' },
+  { to: '/imagenes', label: 'Uso de imágenes' },
+];
+
 function scrollToTarget(target) {
   if (target === 'top') {
     window.scrollTo({ top: 0 });
@@ -27,6 +35,7 @@ function scrollToTarget(target) {
 export default function Footer() {
   const navigate = useNavigate();
   const location = useLocation();
+  const { openPreferences } = useCookieConsent();
 
   // Ctrl+Shift+L abre el inicio de sesión desde cualquier parte del sitio.
   useEffect(() => {
@@ -59,8 +68,8 @@ export default function Footer() {
 
   return (
     <footer className="on-petrol bg-petrol-950 text-white">
-      <div className="container-app grid grid-cols-[1fr_1.4fr] gap-x-6 gap-y-10 py-12 md:grid-cols-[1.4fr_0.8fr_1fr] md:gap-10 md:py-16">
-        <div className="col-span-2 md:col-span-1">
+      <div className="container-app grid grid-cols-[1fr_1.4fr] gap-x-6 gap-y-10 py-12 md:grid-cols-3 md:gap-10 md:py-16 lg:grid-cols-[1.4fr_0.7fr_1fr_1fr]">
+        <div className="col-span-2 md:col-span-3 lg:col-span-1">
           <div className="flex items-center gap-4">
             <img src={BRAND_LOGO} alt="" width="128" height="128" loading="lazy" className="h-28 w-28 md:h-32 md:w-32" />
             <img
@@ -112,6 +121,24 @@ export default function Footer() {
             ))}
           </ul>
         </div>
+
+        <nav aria-label="Legal" className="col-span-2 md:col-span-1">
+          <h2 className="font-serif font-bold">Legal</h2>
+          <ul className="mt-2 text-sm">
+            {LEGAL_LINKS.map((l) => (
+              <li key={l.to}>
+                <Link to={l.to} className={linkClass}>
+                  {l.label}
+                </Link>
+              </li>
+            ))}
+            <li>
+              <button type="button" onClick={openPreferences} className={`${linkClass} text-left`}>
+                Cambiar preferencias de cookies
+              </button>
+            </li>
+          </ul>
+        </nav>
       </div>
 
       <div className="container-app border-t border-white/10 py-5 text-sm text-white/65">

@@ -96,7 +96,10 @@ export function ItemRow({ image, title, pill, detail, onEdit, onDelete }) {
   );
 }
 
-/** Confirmación antes de borrar. `target` es { url, title, name } o null; `text` reemplaza el texto. */
+/**
+ * Confirmación antes de borrar. `target` es { url, title, name } o null; `text` reemplaza el texto.
+ * Para otra acción: `method`, `confirmLabel`, `busyLabel` y `failText`.
+ */
 export function DeleteDialog({ target, onClose, onDeleted }) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -115,11 +118,11 @@ export function DeleteDialog({ target, onClose, onDeleted }) {
     setBusy(true);
     setError(null);
     try {
-      await api.delete(target.url);
+      await api[target.method ?? 'delete'](target.url);
       onClose();
       await onDeleted();
     } catch (err) {
-      setError(errorMessage(err, 'No se pudo eliminar.'));
+      setError(errorMessage(err, target.failText ?? 'No se pudo eliminar.'));
     } finally {
       setBusy(false);
     }
@@ -151,7 +154,7 @@ export function DeleteDialog({ target, onClose, onDeleted }) {
           No, dejarlo
         </button>
         <button type="button" onClick={confirmDelete} disabled={busy} className="panel-boton-borrar">
-          {busy ? 'Eliminando…' : 'Sí, eliminar'}
+          {busy ? (target?.busyLabel ?? 'Eliminando…') : (target?.confirmLabel ?? 'Sí, eliminar')}
         </button>
       </div>
     </dialog>

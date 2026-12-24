@@ -1,0 +1,62 @@
+{
+  "title": "Política de cookies",
+  "summary": [
+    "Usamos solo las cookies que el sitio necesita para funcionar. No hay cookies de publicidad ni de análisis de visitas.",
+    "El mapa de Google se carga únicamente si lo aceptás, y podés cambiar de idea cuando quieras."
+  ],
+  "sections": [
+    {
+      "id": "que-son",
+      "title": "Qué son las cookies",
+      "blocks": [
+        "Son datos pequeños que un sitio guarda en tu navegador, por ejemplo para mantener tu sesión abierta. Tu navegador también tiene un espacio propio, llamado almacenamiento local, donde un sitio puede recordar preferencias."
+      ]
+    },
+    {
+      "id": "cuales-usamos",
+      "title": "Cuáles usamos",
+      "blocks": [
+        { "cookieTable": true },
+        "La cookie de seguridad y la preferencia de modo claro u oscuro se guardan desde la primera visita. Las de sesión aparecen solo si iniciás sesión, y se borran cuando la cerrás."
+      ]
+    },
+    {
+      "id": "categorias",
+      "title": "Necesarias y contenido externo",
+      "blocks": [
+        {
+          "list": [
+            "Necesarias: hacen falta para iniciar sesión, proteger los formularios y recordar tus preferencias. Están siempre activas.",
+            "Contenido externo: es el mapa de Google de la portada. Está apagado hasta que lo aceptes."
+          ]
+        },
+        "Si aceptás el mapa, tu navegador se conecta con Google. Google recibe tu dirección IP y datos de tu navegador, y puede guardar sus propias cookies. Lo que hace con esa información depende de la [política de privacidad de Google](https://policies.google.com/privacy?hl=es).",
+        "Si lo rechazás, el resto del sitio funciona igual. Podés abrir la ubicación en Google Maps con un enlace aparte."
+      ]
+    },
+    {
+      "id": "preferencias",
+      "title": "Cambiar tus preferencias",
+      "blocks": [
+        { "cookiePreferences": true },
+        "Tu elección queda guardada en este navegador. Volvemos a preguntarte a los 12 meses, si cambian las opciones o si borrás los datos del navegador.",
+        "Si retirás el permiso, el mapa deja de mostrarse. Las cookies que Google haya guardado antes se borran desde la configuración de tu navegador."
+      ]
+    },
+    {
+      "id": "desde-el-navegador",
+      "title": "Borrarlas desde el navegador",
+      "blocks": [
+        "También podés borrar o bloquear cookies en la configuración de tu navegador. Si bloqueás las necesarias, no vas a poder registrarte ni iniciar sesión."
+      ]
+    },
+    {
+      "id": "enlaces",
+      "title": "Enlaces a otros sitios",
+      "blocks": [
+        "Los enlaces a WhatsApp, Instagram, Facebook, TikTok y Google Maps te llevan a otros servicios, con sus propias reglas. Este sitio no carga contenido de las redes sociales: solo se conectan si tocás el enlace.",
+        "Para saber qué hacemos con los datos personales, leé la [Política de privacidad](/privacidad)."
+      ]
+    }
+  ]
+}

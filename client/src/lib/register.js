@@ -59,6 +59,7 @@ export function validateRegister(data, today = todayInCordoba()) {
     passwordConfirm:
       (!data.passwordConfirm && 'Repetí la contraseña.') ||
       (data.passwordConfirm !== data.password && 'Las contraseñas no coinciden.'),
+    acceptTerms: data.acceptTerms !== true && 'Para registrarte hace falta aceptar los términos y condiciones.',
     consent: data.consent !== true && 'Para registrarte hace falta aceptar el uso de los datos.',
   };
   return Object.fromEntries(Object.entries(checks).filter(([, message]) => message));

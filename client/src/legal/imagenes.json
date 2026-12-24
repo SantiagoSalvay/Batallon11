@@ -1,0 +1,81 @@
+{
+  "title": "Uso de imágenes",
+  "summary": [
+    "Publicamos fotos de las actividades del batallón, y en algunas aparecen chicas, chicos y adolescentes.",
+    "Si querés que quitemos una foto tuya o de tu hija o hijo, escribinos. No hace falta que expliques por qué."
+  ],
+  "sections": [
+    {
+      "id": "que-publicamos",
+      "title": "Qué fotos publicamos",
+      "blocks": [
+        "En las publicaciones, las galerías y las páginas de cada etapa hay fotos de actividades. Las sube el equipo del batallón. Cualquier persona que entre al sitio puede verlas, sin registrarse.",
+        "Al subir una foto a las publicaciones o galerías, el sitio borra la información oculta del archivo, como el lugar donde se sacó."
+      ]
+    },
+    {
+      "id": "criterio",
+      "title": "Con qué criterio las elegimos",
+      "blocks": [
+        "En la Argentina, para sacar o publicar la imagen de una persona hace falta su consentimiento, salvo las excepciones que marca la ley. Con chicas, chicos y adolescentes también cuentan su opinión, según su edad y madurez, y su derecho a la intimidad y a la dignidad.",
+        "Nuestro criterio es:",
+        {
+          "list": [
+            "Elegir fotos de actividades, preferentemente de grupo.",
+            "No publicar fotos que puedan avergonzar, exponer o poner en riesgo a alguien.",
+            "No acompañar la foto de una persona menor de edad con su nombre completo ni con datos para ubicarla.",
+            "Respetar a quien no quiere aparecer, también si es una chica o un chico."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "autorizacion",
+      "title": "La autorización de las familias",
+      "blocks": [
+        "Sobre la autorización para publicar fotos: {{autorizacionFotos}}",
+        "En el registro hay una casilla para autorizar la publicación de fotos. Es opcional, está sin marcar y no cambia nada en tu cuenta si la dejás así. Si la persona tiene menos de 18 años, la marca el adulto responsable.",
+        "Si la marcás, guardamos la fecha y quién la dio."
+      ]
+    },
+    {
+      "id": "retirar-la-autorizacion",
+      "title": "Cómo retirar la autorización",
+      "blocks": [
+        "Podés retirarla cuando quieras. Escribí a [{{emailDatos}}](mailto:{{emailDatos}}) desde el email de tu cuenta y dejamos anotada la fecha.",
+        "Retirarla no quita sola las fotos que ya están publicadas. Si querés que también las saquemos, decínoslo en el mismo email."
+      ]
+    },
+    {
+      "id": "quitar-una-foto",
+      "title": "Cómo pedir que quitemos una foto",
+      "blocks": [
+        "Escribí a [{{emailDatos}}](mailto:{{emailDatos}}), tengas o no una cuenta, y contanos:",
+        {
+          "list": [
+            "En qué página está la foto. Si podés, pegá el enlace.",
+            "Cómo reconocer a la persona: por ejemplo, su ubicación en la foto o la ropa.",
+            "Si es una persona menor de edad, cuál es tu relación con ella."
+          ]
+        },
+        "No mandes fotos del DNI. Las chicas, los chicos y los adolescentes también pueden escribirnos.",
+        "La quitamos dentro de los 5 días hábiles de recibido el pedido. Después de eso, puede seguir viéndose alrededor de una hora más por las copias temporales de internet."
+      ]
+    },
+    {
+      "id": "copias",
+      "title": "Lo que no podemos controlar",
+      "blocks": [
+        "Cuando una foto estuvo publicada, otra persona pudo haberla guardado o compartido, y un buscador puede tardar en dejar de mostrarla. Podemos quitarla de este sitio, pero no de lugares que no administramos.",
+        "Si la foto también está en las redes del batallón, avisanos en el mismo email."
+      ]
+    },
+    {
+      "id": "mas-informacion",
+      "title": "Más información",
+      "blocks": [
+        "Una foto en la que se reconoce a alguien es un dato personal. Tus derechos y cómo reclamar están en la [Política de privacidad](/privacidad#tus-derechos)."
+      ]
+    }
+  ]
+}

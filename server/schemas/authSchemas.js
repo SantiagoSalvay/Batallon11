@@ -57,9 +57,11 @@ const registerSchema = z
     // Se validan abajo y solo si es menor: a un adulto no se le rechaza por esto.
     guardianName: z.any().optional(),
     guardianPhone: z.any().optional(),
-    consent: z.literal(true, 'Tenés que aceptar el uso de tus datos para registrarte.'),
+    acceptTerms: z.literal(true, 'Para registrarte hace falta aceptar los términos y condiciones.'),
+    consent: z.literal(true, 'Para registrarte hace falta aceptar el uso de los datos.'),
+    photoConsent: z.boolean('La autorización de fotos no es válida.').default(false),
   })
-  .transform(({ passwordConfirm, consent: _consent, ...data }, ctx) => {
+  .transform(({ passwordConfirm, acceptTerms: _terms, consent: _consent, ...data }, ctx) => {
     if (passwordConfirm !== data.password) {
       ctx.addIssue({
         code: 'custom',

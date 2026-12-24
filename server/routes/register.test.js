@@ -26,6 +26,7 @@ const { requireCsrf } = require('../middleware/csrf');
 const errorHandler = require('../middleware/errorHandler');
 const { decrypt } = require('../utils/cryptoAtRest');
 const { registerSchema } = require('../schemas/authSchemas');
+const { version } = require('../../shared/legal.json');
 
 const CSRF = 'c'.repeat(64);
 const PASSWORD = 'zorro-lunes-canoa-41';
@@ -39,6 +40,7 @@ const adult = {
   email: ' Lucia@Example.com ',
   password: PASSWORD,
   passwordConfirm: PASSWORD,
+  acceptTerms: true,
   consent: true,
 };
 const minor = { ...adult, email: 'nene@example.com', birthDate: `${new Date().getFullYear() - 10}-01-01` };
@@ -100,6 +102,13 @@ test('registro correcto: MEMBER aunque pida ADMIN, DNI cifrado, sin sesión y si
     id: 1,
     guardianName: { raro: true },
     guardianPhone: 'x',
+    textsVersion: '1999-01-01',
+    version: '1999-01-01',
+    termsAt: '1999-01-01',
+    consentAt: '1999-01-01',
+    consentBy: 'ADULTO',
+    photoConsentAt: '1999-01-01',
+    photoConsentRevokedAt: '1999-01-01',
   });
   expect(res.status).toBe(201);
   expect(await res.json()).toEqual({ ok: true });
@@ -120,7 +129,13 @@ test('registro correcto: MEMBER aunque pida ADMIN, DNI cifrado, sin sesión y si
     birthDate: new Date('1990-05-10'),
     guardianName: null,
     guardianPhone: null,
+    textsVersion: version,
+    termsAt: expect.any(Date),
+    consentAt: personal.termsAt,
+    consentBy: 'TITULAR',
+    photoConsentAt: null,
   });
+  expect(Date.now() - personal.termsAt).toBeLessThan(10_000);
 
   const entry = logs.join('\n');
   expect(entry).toContain('auth.register');
@@ -171,6 +186,29 @@ test('menor: exige el adulto responsable y lo guarda', async () => {
   expect(parsed).toMatchObject({ guardianName: 'Ana Pérez', guardianPhone: '3515550102' });
 });
 
+test('fotos: se guarda solo si se autoriza, y por un menor consiente el adulto', async () => {
+  const guardian = { guardianName: 'Ana Pérez', guardianPhone: '351 555-0102' };
+  const res = await post('register', {
+    ...minor,
+    ...guardian,
+    photoConsent: true,
+    consentBy: 'TITULAR',
+  });
+  expect(res.status).toBe(201);
+  const saved = create.mock.calls[0][0].data.datosRegistrado.create;
+  expect(saved).toMatchObject({ consentBy: 'ADULTO', textsVersion: version });
+  expect(saved.photoConsentAt).toEqual(saved.termsAt);
+});
+
+test.each(['acceptTerms', 'consent'])('sin %s no hay registro', async (field) => {
+  for (const value of [undefined, false, 'true']) {
+    const res = await post('register', { ...adult, email: 'sin@example.com', [field]: value });
+    expect(res.status).toBe(400);
+    expect((await res.json()).errors).toEqual([{ field, message: expect.any(String) }]);
+  }
+  expect(create).not.toHaveBeenCalled();
+});
+
 test.each([
   ['email del equipo', { email: 'Alguien@Batallon11.com' }, 'email'],
   ['DNI corto', { dni: '123.456' }, 'dni'],
@@ -183,7 +221,7 @@ test.each([
   ['carácter nulo', { address: 'Calle\u0000 Falsa' }, 'address'],
   ['contraseña débil', { password: 'corta', passwordConfirm: 'corta' }, 'password'],
   ['contraseñas distintas', { passwordConfirm: 'otra' }, 'passwordConfirm'],
-  ['sin consentimiento', { consent: 'true' }, 'consent'],
+  ['autorización de fotos que no es sí o no', { photoConsent: 'true' }, 'photoConsent'],
 ])('rechaza %s', (_name, change, field) => {
   expect(errorsOf({ ...adult, ...change })).toEqual([field]);
 });

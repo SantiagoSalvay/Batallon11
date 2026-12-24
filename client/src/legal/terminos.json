@@ -1,0 +1,97 @@
+{
+  "title": "Términos y condiciones",
+  "summary": [
+    "Estas son las reglas para usar el sitio y tu cuenta. Recorrer el sitio no requiere registrarse.",
+    "Nada de lo que dice esta página te quita derechos que te da la ley."
+  ],
+  "sections": [
+    {
+      "id": "quienes-somos",
+      "title": "Quién está a cargo del sitio",
+      "blocks": [
+        "Este es el sitio del Batallón 11 General José María Paz, de los Exploradores Argentinos de Don Bosco, en Córdoba, Argentina.",
+        {
+          "list": [
+            "Responsable: {{responsable}}",
+            "Domicilio: {{domicilio}}"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "uso-del-sitio",
+      "title": "Uso del sitio",
+      "blocks": [
+        "El sitio muestra información, novedades, eventos y fotos del batallón. Tratamos de que esté al día, pero una fecha o un lugar pueden cambiar. Ante la duda, consultanos antes de una actividad."
+      ]
+    },
+    {
+      "id": "tu-cuenta",
+      "title": "Tu cuenta",
+      "blocks": [
+        {
+          "list": [
+            "Completá el registro con datos verdaderos.",
+            "Si la persona tiene menos de 18 años, un adulto responsable tiene que dar sus datos y aceptar estos términos.",
+            "Usá una contraseña de 12 caracteres o más y no la compartas.",
+            "Hay una sola cuenta por email. Por seguridad, si el email ya tiene una cuenta, el sitio no crea otra ni cambia los datos guardados.",
+            "Si creés que alguien entró a tu cuenta, avisanos."
+          ]
+        },
+        "Para corregir tus datos, escribinos a [{{emailDatos}}](mailto:{{emailDatos}}). Qué hacemos con ellos está en la [Política de privacidad](/privacidad)."
+      ]
+    },
+    {
+      "id": "conducta",
+      "title": "Qué no está permitido",
+      "blocks": [
+        {
+          "list": [
+            "Registrar a otra persona sin su permiso o hacerte pasar por alguien.",
+            "Intentar entrar a cuentas o partes del sitio que no te corresponden.",
+            "Dañar el sitio o impedir que otras personas lo usen.",
+            "Usar las fotos o los datos publicados para molestar, acosar o exponer a alguien, en especial a chicas y chicos."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "contenido",
+      "title": "Textos, fotos y emblemas",
+      "blocks": [
+        "Los textos, las fotos, los logos y los emblemas del sitio pertenecen a sus titulares. Podés compartir el enlace a cualquier página. Para usar el contenido de otra manera, pedí permiso antes, salvo en los casos que la ley permite.",
+        "Las fotos de personas tienen un cuidado especial. Leé [Uso de imágenes](/imagenes)."
+      ]
+    },
+    {
+      "id": "enlaces-externos",
+      "title": "Enlaces a otros sitios",
+      "blocks": [
+        "Hay enlaces a WhatsApp, Instagram, Facebook, TikTok y Google Maps. Son servicios de otras empresas, con sus propias condiciones, y no los administramos."
+      ]
+    },
+    {
+      "id": "baja",
+      "title": "Baja de la cuenta",
+      "blocks": [
+        "Podés pedir la baja cuando quieras y sin dar motivos, escribiendo a [{{emailDatos}}](mailto:{{emailDatos}}) desde el email de tu cuenta. La hace la administración: no hay un botón para hacerlo por tu cuenta.",
+        "La baja borra tu cuenta y tus datos del registro de la base de datos del sitio. No borra las fotos publicadas: para eso, [pedí que las quitemos](/imagenes#quitar-una-foto).",
+        "Si una cuenta se usa para algo que estos términos no permiten, la administración puede eliminarla. Podés escribirnos para preguntar el motivo o pedir que lo revisemos."
+      ]
+    },
+    {
+      "id": "cambios",
+      "title": "Cambios en estos términos",
+      "blocks": [
+        "Si cambiamos estos términos, actualizamos la fecha que figura en esta página. Con cada registro guardamos la versión que se aceptó."
+      ]
+    },
+    {
+      "id": "ley",
+      "title": "Ley aplicable",
+      "blocks": [
+        "Se aplican las leyes de la República Argentina. Si tenés un problema con el sitio, escribinos para tratar de resolverlo. Hacerlo no te impide reclamar ante los organismos o la justicia que correspondan."
+      ]
+    }
+  ]
+}

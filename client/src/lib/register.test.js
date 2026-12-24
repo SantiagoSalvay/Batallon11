@@ -14,7 +14,9 @@ const adult = {
   email: 'ana@example.com',
   password: 'una clave larga',
   passwordConfirm: 'una clave larga',
+  acceptTerms: true,
   consent: true,
+  photoConsent: false,
 };
 const errorsOf = (changes) => Object.keys(validateRegister({ ...adult, ...changes }, TODAY));
 
@@ -43,6 +45,11 @@ describe('validateRegister', () => {
     expect(errorsOf({})).toEqual([]);
   });
 
+  it('la autorización de fotos no condiciona el registro', () => {
+    expect(errorsOf({ photoConsent: true })).toEqual([]);
+    expect(errorsOf({ photoConsent: undefined })).toEqual([]);
+  });
+
   it('a un menor le exige el adulto responsable', () => {
     expect(errorsOf({ birthDate: '2015-01-01' })).toEqual(['guardianName', 'guardianPhone']);
     expect(
@@ -65,6 +72,7 @@ describe('validateRegister', () => {
     ['email', 'ana@example'],
     ['email', 'Ana@Batallon11.com '],
     ['passwordConfirm', 'otra'],
+    ['acceptTerms', false],
     ['consent', false],
   ])('rechaza %s = "%s"', (field, value) => {
     expect(errorsOf({ [field]: value })).toEqual([field]);

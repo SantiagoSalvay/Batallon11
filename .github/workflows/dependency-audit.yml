@@ -230,6 +230,9 @@ jobs:
         id: build
         if: steps.escaneo.outputs.trabajo == 'true'
         continue-on-error: true
+        env:
+          # Acá se prueban las dependencias; los datos legales los controla el build de Amplify.
+          LEGAL_DATOS_DE_PRUEBA: '1'
         run: pnpm build
 
       - name: Consolidar verificación

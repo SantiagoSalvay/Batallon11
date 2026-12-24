@@ -1,0 +1,11 @@
+{
+  "version": "2026-12-24",
+  "responsable": "[COMPLETAR: responsable legal]",
+  "cuit": "[COMPLETAR: CUIT del responsable, o que no tiene]",
+  "domicilio": "[COMPLETAR: domicilio del responsable]",
+  "emailDatos": "[COMPLETAR: email para pedidos sobre datos personales]",
+  "finalidad": "[COMPLETAR: para qué se usan los datos del registro]",
+  "quienesVen": "[COMPLETAR: quiénes ven los datos del registro]",
+  "conservacion": "[COMPLETAR: cuánto se guardan los datos de quien deja el batallón]",
+  "autorizacionFotos": "[COMPLETAR: si las familias firman una autorización para publicar fotos]"
+}

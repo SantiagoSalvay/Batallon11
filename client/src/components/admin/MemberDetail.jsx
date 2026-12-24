@@ -1,10 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Trash2 } from 'lucide-react';
+import { ArrowLeft, CameraOff, Trash2 } from 'lucide-react';
 import { api } from '../../services/api.js';
-import { DeleteDialog, ListState } from './AdminUi.jsx';
+import { DeleteDialog, ListState, Notice } from './AdminUi.jsx';
 import { formatBirthDate, formatDni } from './memberFormat.js';
 
 const formatDate = (d) => new Date(d).toLocaleDateString('es-AR', { dateStyle: 'long' });
+
+const CONSENT_BY = { TITULAR: 'La propia persona', ADULTO: 'El adulto responsable' };
+const dateOrMissing = (d) => (d ? formatDate(d) : 'Sin constancia');
+
+function photoConsent({ photoConsentAt, photoConsentRevokedAt }) {
+  if (!photoConsentAt) return 'No autorizada';
+  if (!photoConsentRevokedAt) return `Autorizada el ${formatDate(photoConsentAt)}`;
+  return `Retirada el ${formatDate(photoConsentRevokedAt)} (se había dado el ${formatDate(photoConsentAt)})`;
+}
 
 export function MinorPill() {
   return <span className="panel-estado bg-amber-100 text-amber-900">Menor</span>;
@@ -31,7 +40,8 @@ export default function MemberDetail({ id, onClose, onDeleted }) {
   const url = `/members/${encodeURIComponent(id)}`;
   const [member, setMember] = useState(null);
   const [error, setError] = useState(null);
-  const [toDelete, setToDelete] = useState(null);
+  const [toConfirm, setToConfirm] = useState(null);
+  const [notice, setNotice] = useState(null);
   const heading = useRef(null);
 
   const load = useCallback(async () => {
@@ -73,6 +83,7 @@ export default function MemberDetail({ id, onClose, onDeleted }) {
         </h1>
         {member?.isMinor && <MinorPill />}
       </div>
+      {notice && <Notice>{notice}</Notice>}
       {missing ? (
         <p className="panel-vacio text-slate-700">Puede que su cuenta ya se haya eliminado.</p>
       ) : (
@@ -107,15 +118,48 @@ export default function MemberDetail({ id, onClose, onDeleted }) {
               )}
               <Group
                 title="Registro"
+                rows={[['Se registró el', formatDate(member.createdAt)]]}
+              />
+              <Group
+                title="Consentimientos"
                 rows={[
-                  ['Se registró el', formatDate(member.createdAt)],
-                  ['Aceptó el uso de sus datos el', formatDate(member.consentAt)],
+                  ['Términos y condiciones, aceptados el', dateOrMissing(member.termsAt)],
+                  ['Uso de los datos, aceptado el', dateOrMissing(member.consentAt)],
+                  ['Quién aceptó', CONSENT_BY[member.consentBy] ?? 'Sin constancia'],
+                  ['Versión de los textos', member.textsVersion ?? 'Sin constancia'],
+                  ['Publicación de fotos', photoConsent(member)],
                 ]}
               />
+              {member.photoConsentAt && !member.photoConsentRevokedAt && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setToConfirm({
+                      url: `${url}/revoke-photo-consent`,
+                      method: 'post',
+                      title: '¿Asentar que se retiró la autorización de fotos?',
+                      text: `Queda registrado, con la fecha de hoy, que no se pueden publicar fotos de ${name}. No se puede deshacer. Las fotos ya publicadas no se borran solas: hay que quitarlas aparte.`,
+                      confirmLabel: 'Sí, dejar asentado',
+                      busyLabel: 'Guardando…',
+                      failText: 'No se pudo guardar.',
+                      onDone: async () => {
+                        setNotice('Quedó asentado que se retiró la autorización de fotos.');
+                        await load();
+                        // El botón que abrió el diálogo ya no está: sin esto, el foco se pierde.
+                        heading.current?.focus({ preventScroll: true });
+                      },
+                    })
+                  }
+                  className="panel-accion w-full bg-white sm:mr-3 sm:w-auto"
+                >
+                  <CameraOff className="h-4 w-4" aria-hidden="true" />
+                  Retirar autorización de fotos
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() =>
-                  setToDelete({
+                  setToConfirm({
                     url,
                     title: `¿Eliminar a ${name}?`,
                     text: `Se eliminan la cuenta de ${name} y todos sus datos. No se puede deshacer.`,
@@ -130,7 +174,11 @@ export default function MemberDetail({ id, onClose, onDeleted }) {
           )}
         </ListState>
       )}
-      <DeleteDialog target={toDelete} onClose={() => setToDelete(null)} onDeleted={onDeleted} />
+      <DeleteDialog
+        target={toConfirm}
+        onClose={() => setToConfirm(null)}
+        onDeleted={toConfirm?.onDone ?? onDeleted}
+      />
     </>
   );
 }

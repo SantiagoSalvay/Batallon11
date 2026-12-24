@@ -107,8 +107,45 @@ async function getMember(req, res, next) {
       guardianName: d.guardianName,
       guardianPhone: d.guardianPhone,
       consentAt: d.consentAt,
+      textsVersion: d.textsVersion,
+      termsAt: d.termsAt,
+      consentBy: d.consentBy,
+      photoConsentAt: d.photoConsentAt,
+      photoConsentRevokedAt: d.photoConsentRevokedAt,
       createdAt: user.createdAt,
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+async function revokePhotoConsent(req, res, next) {
+  try {
+    const id = parseId(req.params.id);
+    if (id === null) return notFound(res);
+
+    // Las condiciones van en el UPDATE: dos pedidos a la vez no pisan la primera fecha.
+    const { count } = await prisma.datosRegistrado.updateMany({
+      where: {
+        userId: id,
+        usuario: { role: 'MEMBER' },
+        photoConsentAt: { not: null },
+        photoConsentRevokedAt: null,
+      },
+      data: { photoConsentRevokedAt: new Date() },
+    });
+    if (count > 0) audit(req, 'member.photo_consent.revoke', { memberId: id });
+
+    const user = await prisma.usuario.findFirst({
+      where: { id, ...isMember },
+      select: { datosRegistrado: { select: { photoConsentRevokedAt: true } } },
+    });
+    if (!user) return notFound(res);
+    const { photoConsentRevokedAt } = user.datosRegistrado;
+    if (!photoConsentRevokedAt) {
+      return res.status(409).json({ message: 'Esta persona no autorizó la publicación de fotos.' });
+    }
+    res.json({ photoConsentRevokedAt });
   } catch (err) {
     next(err);
   }
@@ -134,4 +171,4 @@ async function deleteMember(req, res, next) {
   }
 }
 
-module.exports = { searchMembers, getMember, deleteMember };
+module.exports = { searchMembers, getMember, revokePhotoConsent, deleteMember };

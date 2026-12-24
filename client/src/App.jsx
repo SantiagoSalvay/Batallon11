@@ -13,6 +13,7 @@ const StagePage = lazy(() => import('./pages/StagePage.jsx'));
 const StagePublicationsPage = lazy(() => import('./pages/StagePublicationsPage.jsx'));
 const StageGalleryPage = lazy(() => import('./pages/StageGalleryPage.jsx'));
 const GalleryPage = lazy(() => import('./pages/GalleryPage.jsx'));
+const LegalPage = lazy(() => import('./pages/LegalPage.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 const AccessLayout = lazy(() => import('./layouts/AccessLayout.jsx'));
 const AdminLayout = lazy(() => import('./layouts/AdminLayout.jsx'));
@@ -37,6 +38,10 @@ export default function App() {
               <Route path="/etapas/:slug/publicaciones" element={<StagePublicationsPage />} />
               <Route path="/etapas/:slug/galeria" element={<StageGalleryPage />} />
               <Route path="/etapas/:slug" element={<StagePage />} />
+              <Route path="/privacidad" element={<LegalPage doc="privacidad" />} />
+              <Route path="/cookies" element={<LegalPage doc="cookies" />} />
+              <Route path="/terminos" element={<LegalPage doc="terminos" />} />
+              <Route path="/imagenes" element={<LegalPage doc="imagenes" />} />
               <Route path="*" element={<NotFound />} />
             </Route>
 

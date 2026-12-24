@@ -32,6 +32,11 @@ const memberRow = {
     guardianName: null,
     guardianPhone: null,
     consentAt: new Date('2026-01-02T03:04:05Z'),
+    textsVersion: '2026-12-24',
+    termsAt: new Date('2026-01-02T03:04:05Z'),
+    consentBy: 'TITULAR',
+    photoConsentAt: null,
+    photoConsentRevokedAt: null,
   },
 };
 let users;
@@ -59,11 +64,21 @@ const usuario = {
     return { count };
   }),
 };
+const datosRegistrado = {
+  updateMany: vi.fn(async ({ where, data }) => {
+    const user = users.find((u) => u.id === where.userId && u.role === where.usuario.role);
+    const d = user?.datosRegistrado;
+    if (!d?.photoConsentAt || d.photoConsentRevokedAt) return { count: 0 };
+    Object.assign(d, data);
+    return { count: 1 };
+  }),
+};
 const draft = { id: 1, published: false, stageSlug: null, imagenes: [] };
 const publicacion = { findUnique: vi.fn(async () => draft), findMany: vi.fn(async () => [draft]) };
 // Los demás modelos no existen: si un rechazo llegara a un controlador, daría 500 y no 403.
 globalThis.__batallonPrisma = {
   usuario,
+  datosRegistrado,
   publicacion,
   jtiAccesoRevocado: { findUnique: async () => null },
 };
@@ -105,6 +120,7 @@ beforeAll(async () => {
 afterAll(() => server.close());
 beforeEach(() => {
   users = [...Object.entries(STAFF).map(([role, id]) => account(id, role)), memberRow];
+  Object.assign(memberRow.datosRegistrado, { photoConsentAt: null, photoConsentRevokedAt: null });
   logs = [];
   for (const m of ['log', 'error']) {
     vi.spyOn(console, m).mockImplementation((...args) => logs.push(require('util').inspect(args)));
@@ -144,6 +160,7 @@ describe('/api/members', () => {
   test.each([
     ['POST', 'members/search', {}],
     ['GET', 'members/10'],
+    ['POST', 'members/10/revoke-photo-consent'],
     ['DELETE', 'members/10'],
   ])('%s /api/%s es solo para ADMIN', async (method, path, body) => {
     expect((await call(method, path, undefined, body)).status).toBe(401);
@@ -153,6 +170,7 @@ describe('/api/members', () => {
     expect(users).toHaveLength(4);
     expect(usuario.findMany).not.toHaveBeenCalled();
     expect(usuario.findFirst).not.toHaveBeenCalled();
+    expect(datosRegistrado.updateMany).not.toHaveBeenCalled();
   });
 
   test('la lista no trae DNI ni dirección, ni se los pide a la base', async () => {
@@ -215,6 +233,11 @@ describe('/api/members', () => {
       guardianName: null,
       guardianPhone: null,
       consentAt: '2026-01-02T03:04:05.000Z',
+      textsVersion: '2026-12-24',
+      termsAt: '2026-01-02T03:04:05.000Z',
+      consentBy: 'TITULAR',
+      photoConsentAt: null,
+      photoConsentRevokedAt: null,
       createdAt: '2026-01-02T03:04:05.000Z',
     });
     const out = logs.join('\n');
@@ -225,6 +248,36 @@ describe('/api/members', () => {
 
   test.each(['1', '999', 'abc', '99999999999', '-1'])('la ficha %s da 404', async (id) => {
     expect((await call('GET', `members/${id}`, 'ADMIN')).status).toBe(404);
+  });
+
+  test('retirar el permiso de fotos: guarda la primera fecha y audita solo ids', async () => {
+    const path = 'members/10/revoke-photo-consent';
+    memberRow.datosRegistrado.photoConsentAt = new Date('2026-01-02T03:04:05Z');
+    const first = await call('POST', path, 'ADMIN');
+    expect(first.status).toBe(200);
+    const body = await first.json();
+    expect(body).toEqual({ photoConsentRevokedAt: expect.any(String) });
+    expect(Date.now() - new Date(body.photoConsentRevokedAt)).toBeLessThan(10_000);
+
+    const again = await call('POST', path, 'ADMIN');
+    expect(again.status).toBe(200);
+    expect(await again.json()).toEqual(body);
+
+    const out = logs.join('\n');
+    expect(out.match(/"action":"member.photo_consent.revoke"/g)).toHaveLength(1);
+    expect(out).toContain('"memberId":10');
+    expect(out).not.toMatch(/Lucía|Pérez|30111222|3515550101|@example/);
+  });
+
+  test('retirar un permiso que nunca se dio es 409', async () => {
+    const res = await call('POST', 'members/10/revoke-photo-consent', 'ADMIN');
+    expect(res.status).toBe(409);
+    expect((await res.json()).message).toBeTruthy();
+    expect(memberRow.datosRegistrado.photoConsentRevokedAt).toBeNull();
+  });
+
+  test.each(['1', '999', 'abc'])('retirar el permiso de %s da 404', async (id) => {
+    expect((await call('POST', `members/${id}/revoke-photo-consent`, 'ADMIN')).status).toBe(404);
   });
 
   test('elimina a un registrado y nunca a una cuenta del equipo', async () => {

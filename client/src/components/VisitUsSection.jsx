@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { m as motion } from 'framer-motion';
+import { useCookieConsent } from '../context/CookieConsentContext.jsx';
 import { fadeUp, inView } from '../lib/motion.js';
 import {
   BATTALION_MAP_EMBED_URL,
@@ -42,11 +44,50 @@ function ExternalLinkIcon({ className }) {
   );
 }
 
+/** Ocupa el lugar del mapa mientras no haya permiso: no le pide nada a Google. */
+function MapPlaceholder({ onAccept }) {
+  return (
+    <div className="public-tint flex h-full flex-col items-center justify-center gap-4 px-6 text-center lg:pl-[32rem]">
+      <p className="max-w-md text-sm leading-6 text-slate-700">
+        El mapa lo carga Google, que recibe tu dirección IP y puede guardar sus propias cookies. Al tocar “Ver el
+        mapa” aceptás el contenido externo. Podés cambiarlo cuando quieras desde el pie de la página.
+      </p>
+      <button type="button" onClick={onAccept} className="public-button-primary">
+        Ver el mapa
+      </button>
+      <a
+        href={BATTALION_MAP_OPEN_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-sm font-semibold text-petrol-900 underline underline-offset-4"
+      >
+        Abrirlo aparte en Google Maps (pestaña nueva)
+      </a>
+    </div>
+  );
+}
+
 export default function VisitUsSection() {
+  const { external, save } = useCookieConsent();
+  const mapRef = useRef(null);
+
+  // El botón desaparece al aceptar: el foco pasa al recuadro del mapa.
+  const showMap = () => {
+    save(true);
+    mapRef.current.focus({ preventScroll: true });
+  };
+
   return (
     <section id="conocenos" className="public-band relative lg:flex lg:min-h-[36rem] lg:items-center">
-      <div className="h-80 lg:absolute lg:inset-0 lg:h-full">
-        {BATTALION_MAP_EMBED_URL ? (
+      <div
+        ref={mapRef}
+        role="group"
+        aria-label="Mapa"
+        tabIndex={-1}
+        className="h-80 !outline-none lg:absolute lg:inset-0 lg:h-full"
+      >
+        {BATTALION_MAP_EMBED_URL && !external && <MapPlaceholder onAccept={showMap} />}
+        {BATTALION_MAP_EMBED_URL && external && (
           <iframe
             title="Ubicación del Batallón 11"
             src={BATTALION_MAP_EMBED_URL}
@@ -55,7 +96,8 @@ export default function VisitUsSection() {
             referrerPolicy="no-referrer-when-downgrade"
             allowFullScreen
           />
-        ) : (
+        )}
+        {!BATTALION_MAP_EMBED_URL && (
           <div className="public-tint flex h-full items-center justify-center px-6 text-center text-sm text-slate-700 lg:pl-[32rem]">
             El mapa no está disponible. Escribinos por WhatsApp y te pasamos la dirección.
           </div>

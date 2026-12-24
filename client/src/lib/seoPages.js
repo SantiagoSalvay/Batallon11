@@ -49,6 +49,31 @@ export const PAGES = [
     crumbs: [HOME, { name: 'Galería', path: '/galeria' }],
     sitemap: true,
   },
+  ...[
+    {
+      path: '/privacidad',
+      title: 'Política de privacidad',
+      description:
+        'Qué datos personales pide el sitio del Batallón 11, para qué se usan, quién los ve y cómo pedir que se corrijan o se borren.',
+    },
+    {
+      path: '/cookies',
+      title: 'Política de cookies',
+      description:
+        'Qué cookies usa el sitio del Batallón 11, para qué sirve cada una, cuánto duran y cómo cambiar tus preferencias.',
+    },
+    {
+      path: '/terminos',
+      title: 'Términos y condiciones',
+      description: 'Condiciones para usar el sitio del Batallón 11 y tu cuenta: conducta, contenido, enlaces y baja.',
+    },
+    {
+      path: '/imagenes',
+      title: 'Uso de imágenes',
+      description:
+        'Cómo elige el Batallón 11 las fotos que publica, en especial las de menores, y cómo pedir que se quite una.',
+    },
+  ].map((page) => ({ ...page, crumbs: [HOME, { name: page.title, path: page.path }], sitemap: true })),
   ...stages.flatMap(({ slug, name, motto, description, emblemExplanation }) => {
     const path = `/etapas/${slug}`;
     const crumbs = [HOME, { name, path }];

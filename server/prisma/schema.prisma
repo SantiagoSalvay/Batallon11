@@ -34,17 +34,24 @@ model Usuario {
 
 /// Datos personales de las cuentas MEMBER; el equipo no tiene fila acá.
 model DatosRegistrado {
-  userId        Int      @id
-  firstName     String   @map("nombre")
-  lastName      String   @map("apellido")
-  dniEncrypted  String   @map("dniCifrado")
-  birthDate     DateTime @map("fechaNacimiento") @db.Date
-  address       String   @map("direccion")
-  phone         String   @map("celular")
-  guardianName  String?  @map("adultoNombre")
-  guardianPhone String?  @map("adultoCelular")
-  consentAt     DateTime @default(now()) @map("consentimientoEn")
-  usuario       Usuario  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userId                Int       @id
+  firstName             String    @map("nombre")
+  lastName              String    @map("apellido")
+  dniEncrypted          String    @map("dniCifrado")
+  birthDate             DateTime  @map("fechaNacimiento") @db.Date
+  address               String    @map("direccion")
+  phone                 String    @map("celular")
+  guardianName          String?   @map("adultoNombre")
+  guardianPhone         String?   @map("adultoCelular")
+  consentAt             DateTime  @default(now()) @map("consentimientoEn")
+  /// `version` de shared/legal.json al registrarse; null en cuentas anteriores.
+  textsVersion          String?   @map("versionTextos")
+  termsAt               DateTime? @map("terminosEn")
+  /// TITULAR o ADULTO (el responsable, si era menor).
+  consentBy             String?   @map("consintio")
+  photoConsentAt        DateTime? @map("fotosAutorizadasEn")
+  photoConsentRevokedAt DateTime? @map("fotosRetiradasEn")
+  usuario               Usuario   @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("datos_registrados")
 }

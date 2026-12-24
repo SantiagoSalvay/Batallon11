@@ -3,6 +3,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
+import { legalData } from './src/lib/legalBuild.js';
 import { PAGES, pageFile, renderBody, renderHead } from './src/lib/seoPages.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -74,7 +75,7 @@ export default defineConfig(({ mode }) => {
   process.env.VITE_SITE_URL = siteUrl;
 
   return {
-    plugins: [react(), seoFiles(siteUrl)],
+    plugins: [react(), seoFiles(siteUrl), legalData(process.env.LEGAL_DATOS_DE_PRUEBA === '1')],
     resolve: {
       alias: {
         '@shared': path.resolve(__dirname, '../shared'),

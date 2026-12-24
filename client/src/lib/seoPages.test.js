@@ -14,6 +14,11 @@ describe('seoPages', () => {
     }
   });
 
+  it('las páginas legales están en el sitemap', () => {
+    const inSitemap = PAGES.filter((p) => p.sitemap).map((p) => p.path);
+    expect(inSitemap).toEqual(expect.arrayContaining(['/privacidad', '/cookies', '/terminos', '/imagenes']));
+  });
+
   it('escribe JSON-LD válido', () => {
     const blocks = [...renderHead('/', SITE).matchAll(/ld\+json"[^>]*>(.*?)<\/script>/g)];
     expect(blocks.map((b) => JSON.parse(b[1])['@type'])).toEqual(['Organization', 'WebSite']);

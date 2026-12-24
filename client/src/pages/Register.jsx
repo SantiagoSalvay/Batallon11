@@ -11,6 +11,9 @@ import {
 import { fieldClass, labelClass, PasswordInput } from '../components/AccessFields.jsx';
 import BackLink from '../components/BackLink.jsx';
 import Seo from '../components/Seo.jsx';
+import LEGAL from '../../../shared/legal.json';
+
+const NO_CONSENTS = { acceptTerms: false, consent: false, photoConsent: false };
 
 const EMPTY = {
   firstName: '',
@@ -24,7 +27,7 @@ const EMPTY = {
   email: '',
   password: '',
   passwordConfirm: '',
-  consent: false,
+  ...NO_CONSENTS,
 };
 
 const legendClass = 'mb-4 w-full border-b border-slate-200 pb-2 font-serif text-lg font-bold text-petrol-900';
@@ -65,6 +68,43 @@ function Field({ id, label, hint, error, wide = false, as: Input = 'input', ...p
   );
 }
 
+/** Pestaña nueva: salir de la página haría perder lo escrito. */
+function NewTabLink({ to, children }) {
+  return (
+    <a
+      href={to}
+      target="_blank"
+      rel="noopener"
+      className="font-semibold text-petrol-600 underline underline-offset-4 hover:text-petrol-900"
+    >
+      {children} (se abre en otra pestaña)
+    </a>
+  );
+}
+
+function Consent({ id, label, error, children, ...props }) {
+  return (
+    <div className="mt-5">
+      <label className="flex cursor-pointer gap-3 font-semibold text-petrol-950">
+        <input
+          id={id}
+          name={id}
+          type="checkbox"
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${id}-ayuda${error ? ` ${id}-error` : ''}`}
+          className="mt-0.5 h-5 w-5 shrink-0 accent-petrol-600"
+          {...props}
+        />
+        {label}
+      </label>
+      <p id={`${id}-ayuda`} className="ml-8 mt-1 text-sm leading-6 text-slate-700">
+        {children}
+      </p>
+      <FieldError id={id}>{error}</FieldError>
+    </div>
+  );
+}
+
 export default function Register() {
   const navigate = useNavigate();
   const [data, setData] = useState(EMPTY);
@@ -82,12 +122,13 @@ export default function Register() {
   const change = (e) => {
     const { name, type, checked, value } = e.target;
     setData((d) => ({ ...d, [name]: type === 'checkbox' ? checked : value }));
-    // La casilla dice otra cosa si el que acepta es el adulto: hay que volver a marcarla.
-    if (name === 'birthDate' && isMinor(value) !== minor) setData((d) => ({ ...d, consent: false }));
+    // Las casillas dicen otra cosa si el que acepta es el adulto: hay que volver a marcarlas.
+    if (name === 'birthDate' && isMinor(value) !== minor) setData((d) => ({ ...d, ...NO_CONSENTS }));
     setErrors((current) => ({ ...current, [name]: undefined }));
   };
 
   const bind = (id) => ({ id, value: data[id], onChange: change, error: errors[id] });
+  const bindCheck = (id) => ({ id, checked: data[id], onChange: change, error: errors[id] });
 
   const showErrors = (next) => {
     setErrors(next);
@@ -130,7 +171,7 @@ export default function Register() {
         <h1 tabIndex={-1} className="font-serif text-3xl font-bold text-petrol-900 !outline-none">
           Registrate
         </h1>
-        <p className="mb-7 mt-2 text-slate-700">Todos los datos son obligatorios.</p>
+        <p className="mb-7 mt-2 text-slate-700">Todos los datos son obligatorios. Solo la autorización para publicar fotos es opcional.</p>
 
         <fieldset>
           <legend className={legendClass}>Tus datos</legend>
@@ -209,29 +250,61 @@ export default function Register() {
           </div>
         </fieldset>
 
-        <div className="mt-8 rounded-md bg-papel p-4">
-          <p id="consent-ayuda" className="text-sm leading-6 text-slate-700">
-            Usamos estos datos para identificarte, contactarte a vos o a tu familia y organizar las actividades. Los ve
-            solo la administración del batallón, y podés pedir que los borremos cuando quieras.
-          </p>
-          <label className="mt-3 flex cursor-pointer gap-3 font-semibold text-petrol-950">
-            <input
-              id="consent"
-              name="consent"
-              type="checkbox"
-              required
-              checked={data.consent}
-              onChange={change}
-              aria-invalid={errors.consent ? true : undefined}
-              aria-describedby={`consent-ayuda${errors.consent ? ' consent-error' : ''}`}
-              className="mt-0.5 h-5 w-5 shrink-0 accent-petrol-600"
-            />
-            {minor
-              ? 'Soy el adulto responsable y acepto que el batallón use estos datos.'
-              : 'Acepto que el batallón use mis datos.'}
-          </label>
-          <FieldError id="consent">{errors.consent}</FieldError>
-        </div>
+        <fieldset className="mt-8">
+          <legend className={legendClass}>Permisos</legend>
+          <div className="space-y-2 rounded-md bg-papel p-4 text-sm leading-6 text-slate-700 [overflow-wrap:anywhere]">
+            <p>
+              <strong>Para qué pedimos los datos:</strong> {LEGAL.finalidad}
+            </p>
+            <p>
+              <strong>Responsable de los datos:</strong> {LEGAL.responsable}
+            </p>
+            <p>
+              <strong>Dónde se guardan:</strong> en servidores de Estados Unidos.
+            </p>
+            <p>
+              <NewTabLink to="/privacidad">Leé la política de privacidad</NewTabLink>
+            </p>
+          </div>
+          {minor && (
+            <p className="mt-5 text-sm font-semibold text-petrol-900">
+              Esta parte la tiene que completar el adulto responsable.
+            </p>
+          )}
+          <Consent
+            {...bindCheck('acceptTerms')}
+            required
+            label={
+              minor
+                ? 'Soy el adulto responsable y acepto los términos y condiciones.'
+                : 'Acepto los términos y condiciones.'
+            }
+          >
+            <NewTabLink to="/terminos">Leé los términos y condiciones</NewTabLink>
+          </Consent>
+          <Consent
+            {...bindCheck('consent')}
+            required
+            label={
+              minor
+                ? 'Soy el adulto responsable y acepto que el batallón use estos datos y los guarde en servidores de Estados Unidos.'
+                : 'Acepto que el batallón use mis datos y los guarde en servidores de Estados Unidos.'
+            }
+          >
+            Es para lo que explicamos arriba.
+          </Consent>
+          <Consent
+            {...bindCheck('photoConsent')}
+            label={
+              minor
+                ? 'Opcional: soy el adulto responsable y autorizo a publicar fotos en las que aparezca el menor.'
+                : 'Opcional: autorizo a publicar fotos en las que aparezca.'
+            }
+          >
+            Si no la marcás, el registro sigue igual. Podés retirar el permiso cuando quieras.{' '}
+            <NewTabLink to="/imagenes">Leé cómo usamos las imágenes</NewTabLink>
+          </Consent>
+        </fieldset>
 
         <div role="alert">
           {formError && (
