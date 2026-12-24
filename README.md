@@ -153,10 +153,12 @@ pnpm dev
 | Variable | Dónde | Para qué |
 | --- | --- | --- |
 | `DATABASE_URL`, `DIRECT_URL` | `server/.env` | PostgreSQL local. En Amplify no van. |
-| `JWT_SECRET`, `COOKIE_SIGNING_SECRET`, `TOTP_ENCRYPTION_KEY` | servidor | Secretos distintos entre sí, de 32 caracteres o más. Con el último se cifran los DNI: si cambia, los guardados no se pueden leer. |
+| `JWT_SECRET`, `COOKIE_SIGNING_SECRET`, `TOTP_ENCRYPTION_KEY` | servidor | Secretos distintos entre sí, de 32 caracteres o más. Con el último se cifran los DNI y las fichas de salud: si se pierde o cambia, los guardados no se recuperan. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | servidor | Crea o actualiza el administrador al arrancar. |
 | `COORD_HORNEROS_PASSWORD`, `COORD_CAMINANTES_PASSWORD`, `COORD_PIONEROS_PASSWORD`, `COORD_RASTREADORES_PASSWORD`, `COORD_BAQUEANOS_PASSWORD`, `COORD_SOLES_PASSWORD` | servidor | Lo mismo para cada coordinador. |
 | `VITE_MAPS_EMBED_URL`, `VITE_MAPS_OPEN_URL` | cliente | Mapa de la sede. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | servidor | Opcionales: sin las dos no aparece "Continuar con Google". Pasos en [docs/guia-google.md](docs/guia-google.md). |
+| `CLIENT_URL` | servidor | Solo si hay dominio propio, junto con `VITE_SITE_URL`: Google devuelve a esa dirección. |
 | `VITE_SITE_URL` | cliente | Solo si hay dominio propio. |
 
 Las contraseñas de usuarios deben tener 12 caracteres o más; las débiles o predecibles se ignoran.
@@ -190,7 +192,7 @@ El sitio corre en **AWS Amplify** (Gen3). Subir cambios a `main` publica producc
 - **Datos legales:** completá `shared/legal.json` y poné `registroAbierto` en `true`. Hasta entonces el registro y tres páginas legales quedan cerrados. Con el registro abierto, mientras quede un `[COMPLETAR: …]`, el build falla y el sitio publicado no cambia. Para probar en tu computadora, usá `LEGAL_DATOS_DE_PRUEBA=1 pnpm build`.
 - **Cambios en la base:** agregá un archivo `migrations/<AAAAMMDDHHMMSS>_<descripcion>.sql`. Se aplica una sola vez en el siguiente despliegue; no edites uno ya aplicado.
 - **Contraseñas y claves:** cargalas como *secretos* del entorno `production`. Para cambiar la clave de un usuario, cambiá el secreto y volvé a desplegar.
-- **No cargues** `DATABASE_URL`, `CLIENT_URL`, `VITE_API_URL`, `NODE_ENV` ni `PORT`: Amplify ya resuelve la conexión y el dominio. Todas las variables juntas no pueden superar 4 KB.
+- **No cargues** `DATABASE_URL`, `VITE_API_URL`, `NODE_ENV` ni `PORT`, ni `CLIENT_URL` sin dominio propio: Amplify ya resuelve la conexión y el dominio. Todas las variables juntas no pueden superar 4 KB.
 
 ---
 

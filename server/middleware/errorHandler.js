@@ -28,7 +28,8 @@ function errorHandler(err, req, res, _next) {
   if (err.code === 'P2025') {
     return res.status(404).json({ message: 'Recurso no encontrado.', requestId });
   }
-  if (err.code === 'P2024') {
+  // P2028: transacción que no consiguió conexión a tiempo; no se guardó nada.
+  if (err.code === 'P2024' || err.code === 'P2028') {
     return res.status(503).json({
       message: 'Base de datos ocupada. Reintentá en unos segundos.',
       requestId,

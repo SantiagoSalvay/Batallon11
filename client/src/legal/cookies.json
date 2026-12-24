@@ -2,7 +2,7 @@
   "title": "Política de cookies",
   "summary": [
     "Usamos solo las cookies que el sitio necesita para funcionar. No hay cookies de publicidad ni de análisis de visitas.",
-    "El mapa de Google se carga únicamente si lo aceptás, y podés cambiar de idea cuando quieras."
+    "El mapa de Google se carga únicamente si lo aceptás, y podés cambiar de idea cuando quieras. Si elegís entrar con Google, se usan además cookies temporales."
   ],
   "sections": [
     {
@@ -16,7 +16,9 @@
       "id": "cuales-usamos",
       "title": "Cuáles usamos",
       "blocks": [
-        { "cookieTable": true },
+        {
+          "cookieTable": true
+        },
         "La cookie de seguridad y la preferencia de modo claro u oscuro se guardan desde la primera visita. Las de sesión aparecen solo si iniciás sesión, y se borran cuando la cerrás."
       ]
     },
@@ -35,10 +37,21 @@
       ]
     },
     {
+      "id": "google",
+      "title": "Si entrás con Google",
+      "blocks": [
+        "El botón para entrar con Google no carga nada de Google. Recién cuando lo tocás, tu navegador va a la página de Google, que recibe tu dirección IP y datos de tu navegador, y usa sus propias cookies.",
+        "Para que esa ida y vuelta sea segura, este sitio guarda la cookie b11_google, que vence a los 10 minutos. Si es tu primera vez y hay que completar el registro, guarda también b11_google_alta, que vence a los 15. Las dos son necesarias para ese ingreso y no se crean si no tocás el botón. Por eso el aviso de cookies no pregunta por ellas.",
+        "Aceptar o rechazar el mapa no cambia nada de esto. Si preferís no usar Google, podés registrarte y entrar con tu email."
+      ]
+    },
+    {
       "id": "preferencias",
       "title": "Cambiar tus preferencias",
       "blocks": [
-        { "cookiePreferences": true },
+        {
+          "cookiePreferences": true
+        },
         "Tu elección queda guardada en este navegador. Volvemos a preguntarte a los 12 meses, si cambian las opciones o si borrás los datos del navegador.",
         "Si retirás el permiso, el mapa deja de mostrarse. Las cookies que Google haya guardado antes se borran desde la configuración de tu navegador."
       ]

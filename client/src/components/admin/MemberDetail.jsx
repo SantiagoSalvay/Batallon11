@@ -1,25 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import { ArrowLeft, CameraOff, Trash2 } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { DeleteDialog, ListState, Notice } from './AdminUi.jsx';
-import { formatBirthDate, formatDni } from './memberFormat.js';
-
-const formatDate = (d) => new Date(d).toLocaleDateString('es-AR', { dateStyle: 'long' });
+import { localStageBySlug } from '../../lib/stages.js';
+import { formatBirthDate, formatDate, formatDni, photoConsent } from './memberFormat.js';
 
 const CONSENT_BY = { TITULAR: 'La propia persona', ADULTO: 'El adulto responsable' };
 const dateOrMissing = (d) => (d ? formatDate(d) : 'Sin constancia');
-
-function photoConsent({ photoConsentAt, photoConsentRevokedAt }) {
-  if (!photoConsentAt) return 'No autorizada';
-  if (!photoConsentRevokedAt) return `Autorizada el ${formatDate(photoConsentAt)}`;
-  return `Retirada el ${formatDate(photoConsentRevokedAt)} (se había dado el ${formatDate(photoConsentAt)})`;
-}
 
 export function MinorPill() {
   return <span className="panel-estado bg-amber-100 text-amber-900">Menor</span>;
 }
 
-function Group({ title, rows }) {
+export function ReviewPill() {
+  return <span className="panel-estado bg-red-100 text-red-900">Para revisar</span>;
+}
+
+export function Group({ title, rows }) {
   return (
     <section className="public-card rounded-lg p-4 sm:p-6">
       <h2 className="font-serif text-xl font-bold text-petrol-900">{title}</h2>
@@ -31,6 +29,32 @@ function Group({ title, rows }) {
           </div>
         ))}
       </dl>
+    </section>
+  );
+}
+
+function FamilyChildren({ items }) {
+  return (
+    <section className="public-card rounded-lg p-4 sm:p-6">
+      <h2 className="font-serif text-xl font-bold text-petrol-900">Personas que anotó</h2>
+      {items.length === 0 && <p className="mt-2 text-slate-700">Todavía no anotó a nadie.</p>}
+      <ul className="mt-2 divide-y divide-slate-200">
+        {items.map((c) => (
+          <li key={c.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-slate-700">
+            <Link
+              to={`/admin/chicos?ficha=${c.id}`}
+              className="inline-flex min-h-12 items-center font-bold text-petrol-600 underline underline-offset-4 [overflow-wrap:anywhere]"
+            >
+              {c.firstName} {c.lastName}
+            </Link>
+            <span>
+              {c.age} años, {localStageBySlug(c.stageSlug)?.name ?? 'sin etapa'}
+              {c.isSelf && ' (titular de la cuenta)'}
+            </span>
+            {c.deactivatedAt && <span className="panel-estado panel-estado-no">De baja</span>}
+          </li>
+        ))}
+      </ul>
     </section>
   );
 }
@@ -82,6 +106,7 @@ export default function MemberDetail({ id, onClose, onDeleted }) {
           {title}
         </h1>
         {member?.isMinor && <MinorPill />}
+        {member?.needsReview && <ReviewPill />}
       </div>
       {notice && <Notice>{notice}</Notice>}
       {missing ? (
@@ -90,6 +115,13 @@ export default function MemberDetail({ id, onClose, onDeleted }) {
         <ListState items={member} failed={error === 'failed'} load={load}>
           {member && (
             <div className="space-y-4">
+              {member.needsReview && (
+                <p className="panel-vacio !p-4 text-slate-700">
+                  Es una cuenta de antes, a nombre de un menor de 18. Pedile a la familia que un adulto cree la suya y lo
+                  anote desde ahí.
+                </p>
+              )}
+              <FamilyChildren items={member.children ?? []} />
               <Group
                 title="Datos personales"
                 rows={[
@@ -118,7 +150,10 @@ export default function MemberDetail({ id, onClose, onDeleted }) {
               )}
               <Group
                 title="Registro"
-                rows={[['Se registró el', formatDate(member.createdAt)]]}
+                rows={[
+                  ['Se registró el', formatDate(member.createdAt)],
+                  ['Entra con Google', member.googleLinked ? 'Sí' : 'No'],
+                ]}
               />
               <Group
                 title="Consentimientos"
@@ -162,7 +197,10 @@ export default function MemberDetail({ id, onClose, onDeleted }) {
                   setToConfirm({
                     url,
                     title: `¿Eliminar a ${name}?`,
-                    text: `Se eliminan la cuenta de ${name} y todos sus datos. No se puede deshacer.`,
+                    text: `Se eliminan la cuenta de ${name} y todos sus datos${
+                      member.children?.length ? ', con las personas que anotó, sus fichas de salud y su asistencia' : ''
+                    }. No se puede deshacer.`,
+                    list: member.children?.map((c) => `${c.firstName} ${c.lastName}`),
                   })
                 }
                 className="panel-accion panel-accion-borrar w-full bg-white sm:w-auto"

@@ -2,10 +2,16 @@ const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
 const slowDown = require('express-slow-down');
 const { login, register, refresh, logout, prepare, me } = require('../controllers/authController');
+const google = require('../controllers/googleController');
 const { authRequired } = require('../middleware/auth');
 const { attachUserOptional } = require('../middleware/attachUserOptional');
 const { validateBody } = require('../middleware/validateRequest');
-const { loginSchema, registerSchema } = require('../schemas/authSchemas');
+const {
+  loginSchema,
+  registerSchema,
+  googleRegisterSchema,
+  googleStartSchema,
+} = require('../schemas/authSchemas');
 const { isRegistrationOpen } = require('../utils/registration');
 
 const loginLimiter = rateLimit({
@@ -47,6 +53,22 @@ const refreshLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Por IP, con margen: un sábado puede haber muchas familias en la misma red.
+const googleLimiter = (options) =>
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    ...options,
+  });
+const googleStartLimiter = googleLimiter({
+  message: { message: 'Demasiados intentos. Intentá más tarde.' },
+});
+const googleCallbackLimiter = googleLimiter({
+  handler: (_req, res) => res.redirect(303, '/iniciar-sesion?google=error'),
+});
+
 // Aca vivia POST /gate, que emitia un "gate token" a cualquiera que lo pidiera
 // y por lo tanto no agregaba ninguna barrera. El acceso al panel se apoya en la
 // contrasena, el TOTP opcional, los limites de abajo y el rol; el formulario
@@ -60,5 +82,24 @@ router.post('/refresh', refreshLimiter, refresh);
 // Sin authRequired: con el access token vencido igual hay que borrar el refresh.
 router.post('/logout', attachUserOptional, logout);
 router.get('/me', authRequired, me);
+
+router.get('/google/status', google.status);
+router.post(
+  '/google/start',
+  googleStartLimiter,
+  validateBody(googleStartSchema),
+  attachUserOptional,
+  google.start
+);
+// GET que cambia estado, sin CSRF: lo protege el state atado a la cookie.
+router.get('/google/callback', googleCallbackLimiter, attachUserOptional, google.callback);
+router.get('/google/pending', google.pending);
+router.post(
+  '/register/google',
+  registrationOpen,
+  registerLimiter,
+  validateBody(googleRegisterSchema),
+  google.register
+);
 
 module.exports = router;

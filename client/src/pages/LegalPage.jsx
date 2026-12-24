@@ -36,36 +36,39 @@ function Text({ children }) {
 
 function CookieTable() {
   return (
-    <div
-      role="region"
-      aria-label="Tabla de cookies"
-      tabIndex={0}
-      className="public-card overflow-x-auto rounded-md print:overflow-visible"
-    >
-      <table className="w-full min-w-[46rem] text-left text-sm leading-6 print:min-w-0">
-        <caption className="sr-only">Cookies y datos que se guardan en tu navegador</caption>
-        <thead className="text-slate-600">
-          <tr>
-            {['Nombre', 'Tipo', 'Quién la pone', 'Para qué sirve', 'Cuánto dura'].map((title) => (
-              <th key={title} scope="col" className="px-3 py-3">
-                {title}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {COOKIES.map((c) => (
-            <tr key={c.name} className="border-t border-slate-200 align-top text-slate-700">
-              <th scope="row" className="px-3 py-3 text-petrol-950">{c.name}</th>
-              <td className="px-3 py-3">{c.kind}</td>
-              <td className="px-3 py-3">{c.owner}</td>
-              <td className="px-3 py-3">{c.purpose}</td>
-              <td className="px-3 py-3">{c.duration}</td>
+    <>
+      <p className="mb-2 min-[800px]:hidden print:hidden">Deslizá la tabla hacia el costado para verla completa.</p>
+      <div
+        role="region"
+        aria-label="Tabla de cookies"
+        tabIndex={0}
+        className="public-card overflow-x-auto rounded-md print:overflow-visible"
+      >
+        <table className="w-full min-w-[46rem] break-normal text-left text-sm leading-6 print:min-w-0">
+          <caption className="sr-only">Cookies y datos que se guardan en tu navegador</caption>
+          <thead className="text-slate-600">
+            <tr>
+              {['Nombre', 'Tipo', 'Quién la pone', 'Para qué sirve', 'Cuánto dura'].map((title) => (
+                <th key={title} scope="col" className="px-3 py-3">
+                  {title}
+                </th>
+              ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+          </thead>
+          <tbody>
+            {COOKIES.map((c) => (
+              <tr key={c.name} className="border-t border-slate-200 align-top text-slate-700">
+                <th scope="row" className="px-3 py-3 text-petrol-950">{c.name}</th>
+                <td className="px-3 py-3">{c.kind}</td>
+                <td className="px-3 py-3">{c.owner}</td>
+                <td className="px-3 py-3">{c.purpose}</td>
+                <td className="px-3 py-3">{c.duration}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
   );
 }
 

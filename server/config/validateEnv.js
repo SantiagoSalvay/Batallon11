@@ -43,6 +43,10 @@ function validateEnv() {
     push('TOTP_ENCRYPTION_KEY no debe coincidir con JWT_SECRET (dominios de seguridad distintos).');
   }
 
+  if (Boolean(process.env.GOOGLE_CLIENT_ID?.trim()) !== Boolean(process.env.GOOGLE_CLIENT_SECRET?.trim())) {
+    warnings.push('Falta GOOGLE_CLIENT_ID o GOOGLE_CLIENT_SECRET: el ingreso con Google queda apagado.');
+  }
+
   if (isProd) {
     if (!cookieSecret || cookieSecret.length < 32) {
       errors.push('COOKIE_SIGNING_SECRET debe tener al menos 32 caracteres en producción.');

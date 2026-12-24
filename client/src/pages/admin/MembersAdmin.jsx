@@ -3,10 +3,13 @@ import { Link, useSearchParams } from 'react-router';
 import { api } from '../../services/api.js';
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx';
 import { ListState, Notice } from '../../components/admin/AdminUi.jsx';
-import MemberDetail, { MinorPill } from '../../components/admin/MemberDetail.jsx';
+import PeopleTabs from '../../components/admin/PeopleTabs.jsx';
+import MemberDetail, { MinorPill, ReviewPill } from '../../components/admin/MemberDetail.jsx';
 
 const formatDate = (d) => new Date(d).toLocaleDateString('es-AR');
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
+const enrolled = (m) => (m.childrenCount ? `Anotó ${plural(m.childrenCount, 'hijo o hija', 'hijos')}` : 'Sin hijos anotados');
 
 function MemberLink({ member, className = '' }) {
   return (
@@ -25,6 +28,7 @@ function Age({ member }) {
     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
       {member.age} años
       {member.isMinor && <MinorPill />}
+      {member.needsReview && <ReviewPill />}
     </span>
   );
 }
@@ -38,6 +42,7 @@ function MemberList({ items }) {
             <MemberLink member={m} className="after:absolute after:inset-0" />
             <div className="space-y-1 text-slate-700">
               <p><Age member={m} /></p>
+              <p>{enrolled(m)}</p>
               <p>{m.phone}</p>
               <p className="[overflow-wrap:anywhere]">{m.email}</p>
               <p className="text-sm text-slate-600">Se registró el {formatDate(m.createdAt)}</p>
@@ -52,7 +57,8 @@ function MemberList({ items }) {
           <thead className="text-slate-600">
             <tr>
               <th scope="col" className="w-[27%] px-3 py-3">Nombre y apellido</th>
-              <th scope="col" className="w-20 px-3 py-3">Edad</th>
+              <th scope="col" className="w-32 px-3 py-3">Edad</th>
+              <th scope="col" className="w-20 px-3 py-3">Hijos</th>
               <th scope="col" className="px-3 py-3">Email y celular</th>
               <th scope="col" className="w-28 px-3 py-3">Registro</th>
             </tr>
@@ -62,6 +68,7 @@ function MemberList({ items }) {
               <tr key={m.id} className="border-t border-slate-200 text-slate-700">
                 <th scope="row" className="px-3 py-2"><MemberLink member={m} /></th>
                 <td className="px-3 py-2"><Age member={m} /></td>
+                <td className="px-3 py-2">{m.childrenCount ?? 0}</td>
                 <td className="px-3 py-2 [overflow-wrap:anywhere]">
                   <p>{m.email}</p>
                   <p>{m.phone}</p>
@@ -171,9 +178,10 @@ export default function MembersAdmin() {
 
   return (
     <>
+      <PeopleTabs />
       <AdminPageHeader
         title="Registrados"
-        description="Personas que crearon su cuenta en el sitio. Tocá un nombre para ver su ficha."
+        description="Personas que crearon su cuenta en el sitio. Tocá un nombre para ver su ficha y a quiénes anotó."
       />
       <div className="mb-4 max-w-xl">
         <label className="panel-label" htmlFor="buscar-registrados">Buscar por nombre, apellido o email</label>

@@ -1,13 +1,14 @@
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { motion } from 'framer-motion';
 import { useAuth } from '../context/AuthContext.jsx';
 import { DURATION, EASE_OUT } from '../lib/motion.js';
-import { loginErrorMessage } from '../lib/loginError.js';
+import { GOOGLE_LOGIN_MESSAGES, loginErrorMessage } from '../lib/loginError.js';
 import { isStaff } from '../lib/roles.js';
 import { safeInternalPath } from '../lib/safeRedirect.js';
-import { fieldClass, labelClass, PasswordInput } from '../components/AccessFields.jsx';
+import { fieldClass, labelClass, linkClass, PasswordInput } from '../components/AccessFields.jsx';
 import BackLink from '../components/BackLink.jsx';
+import GoogleButton from '../components/GoogleButton.jsx';
 import Seo from '../components/Seo.jsx';
 
 export default function Login() {
@@ -16,6 +17,15 @@ export default function Login() {
   const location = useLocation();
   const from = safeInternalPath(location.state?.from?.pathname, '/admin');
   const registered = location.state?.registered;
+
+  const [params, setParams] = useSearchParams();
+  const [google, setGoogle] = useState(() => params.get('google'));
+  const hasGoogleParam = params.has('google');
+
+  // El aviso ya quedó en pantalla: al recargar o compartir la dirección no tiene que repetirse.
+  useEffect(() => {
+    if (hasGoogleParam) setParams({}, { replace: true, state: location.state });
+  }, [hasGoogleParam, setParams, location.state]);
 
   const [email, setEmail] = useState(location.state?.email ?? '');
   const [password, setPassword] = useState('');
@@ -27,12 +37,13 @@ export default function Login() {
   const submit = async (e) => {
     e.preventDefault();
     setError(null);
+    setGoogle(null);
     setLoading(true);
 
     try {
       const user = await login(email, password, needTotp ? totpCode : undefined);
       // En el panel, cada rol cae en su pantalla: lo deciden Dashboard y RoleRoute.
-      navigate(isStaff(user) ? from : '/', { replace: true });
+      navigate(isStaff(user) ? from : '/mi-familia', { replace: true });
     } catch (err) {
       if (err.response?.data?.code === 'MFA_REQUIRED') {
         setNeedTotp(true);
@@ -67,6 +78,16 @@ export default function Login() {
         )}
 
         <div role="alert">
+          {Object.hasOwn(GOOGLE_LOGIN_MESSAGES, google ?? '') && (
+            <div className="mb-5 rounded-md border-l-4 border-petrol-600 bg-papel px-4 py-3 text-sm font-semibold text-petrol-950">
+              <p>{GOOGLE_LOGIN_MESSAGES[google]}</p>
+              {google === 'cuenta-existente' && (
+                <Link to="/" state={{ scrollTo: 'contacto' }} className={`mt-2 inline-block ${linkClass}`}>
+                  Contactar al batallón
+                </Link>
+              )}
+            </div>
+          )}
           {error && (
             <motion.p
               initial={{ opacity: 0, y: -6 }}
@@ -78,6 +99,8 @@ export default function Login() {
             </motion.p>
           )}
         </div>
+
+        <GoogleButton intent="login" separator />
 
         <label htmlFor="email" className={labelClass}>Email</label>
         <input
@@ -131,7 +154,7 @@ export default function Login() {
 
         <p className="mt-6 text-center text-slate-700">
           ¿No tenés cuenta?{' '}
-          <Link to="/registro" className="font-bold text-petrol-600 underline underline-offset-4 hover:text-petrol-900">
+          <Link to="/registro" className={linkClass}>
             Registrate
           </Link>
         </p>

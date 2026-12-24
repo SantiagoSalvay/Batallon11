@@ -1,7 +1,9 @@
 {
   "title": "Política de privacidad",
   "summary": [
-    "Acá te contamos qué datos pedimos cuando te registrás, para qué, dónde se guardan y cómo pedir que los corrijamos o los borremos.",
+    "Acá te contamos qué datos pedimos cuando creás una cuenta y anotás a tus hijas o hijos, para qué, quién los ve, dónde se guardan y cómo pedir que los corrijamos o los borremos.",
+    "Quienes coordinan la etapa de cada chica o chico ven su DNI, sus contactos y su ficha de salud. No ven la dirección. La administración del sitio ve todo.",
+    "La ficha de salud y la autorización de fotos tienen su propio permiso, aparte y opcional, y los podés retirar.",
     "Podés recorrer el sitio sin registrarte. El sitio no usa publicidad ni herramientas para analizar tus visitas."
   ],
   "sections": [
@@ -17,41 +19,85 @@
             "Email para pedidos sobre datos personales: [{{emailDatos}}](mailto:{{emailDatos}})"
           ]
         },
-        "Los datos del registro forman una base de datos del batallón, a cargo de ese responsable."
+        "Los datos de las cuentas, de las personas anotadas y de la asistencia forman una base de datos del batallón, a cargo de ese responsable."
       ]
     },
     {
       "id": "datos",
       "title": "Qué datos pedimos",
       "blocks": [
-        "Para crear una cuenta pedimos:",
+        "La cuenta es siempre de una persona de 18 años o más. Para crearla pedimos:",
         {
           "list": [
             "Nombre, apellido, DNI y fecha de nacimiento.",
             "Dirección, celular y email.",
-            "Una contraseña.",
-            "Si la persona tiene menos de 18 años, el nombre y el celular de un adulto responsable."
+            "Una contraseña, salvo que te registres con Google."
           ]
         },
-        "Todos son obligatorios: si falta alguno, no se puede crear la cuenta, pero podés seguir usando el sitio público. Si un dato está mal, puede que no podamos identificarte o comunicarnos con vos.",
-        "La autorización para publicar fotos es aparte y opcional. Podés registrarte sin darla.",
-        "También guardamos qué aceptaste, la versión de los textos, la fecha y si consintió la persona registrada o un adulto responsable."
+        "Por cada hija o hijo que anotás pedimos:",
+        {
+          "list": [
+            "Nombre, apellido, DNI y fecha de nacimiento.",
+            "Tu vínculo: madre, padre, tutora o tutor, u otro.",
+            "Si querés, un contacto de emergencia: nombre, vínculo y celular de otra persona. Avisale que nos pasás sus datos."
+          ]
+        },
+        "Si te anotás a vos, usamos los datos de tu cuenta y no los volvemos a pedir.",
+        "Salvo los que decimos que son opcionales, todos son obligatorios: si falta alguno, no se puede crear la cuenta o anotar a la persona, pero podés seguir usando el sitio público. Si un dato está mal, puede que no podamos identificar a alguien o comunicarnos con vos.",
+        "Con la fecha de nacimiento el sitio calcula la edad y la etapa que corresponde. Después, la administración puede cambiar la etapa.",
+        "También guardamos qué aceptaste, la versión de los textos, la fecha y si lo aceptó la propia persona o un adulto responsable."
+      ]
+    },
+    {
+      "id": "salud",
+      "title": "La ficha de salud",
+      "blocks": [
+        "La información de salud es un dato sensible: nadie está obligado a darla. La ficha es opcional y solo se guarda si aceptás un permiso propio, separado del resto. Podés anotar a alguien sin completarla.",
+        "En la ficha preguntamos por:",
+        {
+          "list": [
+            "Alergias, enfermedades o condiciones, medicación con dosis y horario, y restricciones alimentarias. En cada una podés elegir \"Prefiero hablarlo en persona\".",
+            "Si querés, obra social y número de afiliado, qué hacer en una emergencia y otras observaciones."
+          ]
+        },
+        "La usamos para cuidar a la persona durante las actividades. La ven quienes coordinan su etapa y la administración del sitio.",
+        "Podés corregirla o retirar el permiso cuando quieras desde \"Mi familia\". Al retirarlo, la ficha se borra de la base de datos del sitio."
+      ]
+    },
+    {
+      "id": "asistencia",
+      "title": "La asistencia de los sábados",
+      "blocks": [
+        "Quienes coordinan cada etapa, o la administración, anotan quién estuvo presente y quién no en cada sábado en que se toma lista. Guardamos la fecha, la etapa, si la persona estuvo y qué cuenta del equipo cargó el dato.",
+        "La ven quienes coordinan la etapa en la que está la persona y la administración. Hoy no se muestra en \"Mi familia\": si querés conocerla, pedila por email."
+      ]
+    },
+    {
+      "id": "google",
+      "title": "Si entrás con Google",
+      "blocks": [
+        "Es opcional. El sitio se conecta con Google para esto solo si tocás el botón de Google, y Google se entera de que querés entrar acá.",
+        "Google nos manda tu nombre, tu apellido, tu email y un identificador de tu cuenta. Los usamos para completar el registro y reconocerte cuando volvés. En tu cuenta queda guardado el identificador. Google puede mandar también otros datos de tu perfil, como la foto: no los usamos ni los guardamos.",
+        "No vemos tu contraseña de Google, no le mandamos los datos de tus hijas o hijos y no guardamos las claves de acceso que Google entrega durante el ingreso.",
+        "Lo que hace Google con esa información depende de su [política de privacidad](https://policies.google.com/privacy?hl=es)."
       ]
     },
     {
       "id": "para-que",
       "title": "Para qué los usamos",
       "blocks": [
-        "Finalidad de los datos del registro: {{finalidad}}",
-        "Además, usamos el email y la contraseña para que puedas iniciar sesión."
+        "Finalidad de los datos: {{finalidad}}",
+        "Además, usamos el email y la contraseña, o tu cuenta de Google, para que puedas iniciar sesión.",
+        "Si el mismo DNI está anotado en dos cuentas, por ejemplo la de la madre y la del padre, la administración ve un aviso de posible repetido. No se lo contamos a ninguna de las dos familias."
       ]
     },
     {
       "id": "menores",
       "title": "Chicas, chicos y adolescentes",
       "blocks": [
-        "Si la persona que se registra tiene menos de 18 años, el formulario pide los datos de un adulto responsable, y es ese adulto quien acepta el uso de los datos.",
-        "El sitio no puede comprobar por sí solo quién completa el formulario. Si creés que alguien registró a una chica o un chico sin permiso, escribinos y lo revisamos.",
+        "Una persona menor de 18 años no puede crear una cuenta. La anota un adulto responsable desde la suya, y es ese adulto quien acepta el uso de los datos.",
+        "Antes, el sitio permitía cuentas a nombre de una persona menor de edad, con el nombre y el celular de un adulto responsable. Si quedó alguna, se conserva con esos datos y la administración la ve marcada para revisarla. No puede anotar a otras personas ni corregir sus datos desde el sitio: hay que pedirlo por email.",
+        "El sitio no puede comprobar por sí solo quién completa el formulario. Si creés que alguien anotó a una chica o un chico sin permiso, escribinos y lo revisamos.",
         "Las fotos de actividades tienen su propia página: [Uso de imágenes](/imagenes)."
       ]
     },
@@ -59,11 +105,20 @@
       "id": "quien-los-ve",
       "title": "Quién los ve y con quién se comparten",
       "blocks": [
-        "Quiénes ven los datos del registro: {{quienesVen}}",
-        "Dentro del sitio, esos datos se consultan solo con una cuenta de administración. Las cuentas de quienes coordinan cada etapa no los muestran.",
-        "El sitio no publica los datos del registro ni los envía a servicios de publicidad o de análisis de visitas.",
+        "Quiénes ven los datos: {{quienesVen}}",
+        "Dentro del sitio funciona así:",
+        {
+          "list": [
+            "Tu familia: con tu cuenta ves y corregís tus datos y los de las personas que anotaste. No ves los de otras familias.",
+            "Quienes coordinan una etapa: ven a las personas activas de su etapa. Ven nombre, edad, fecha de nacimiento, DNI, tu nombre, celular y email, el contacto de emergencia, la ficha de salud, la autorización de fotos y la asistencia. No ven la dirección.",
+            "La administración: ve todo, de todas las etapas, incluidas la dirección y las personas dadas de baja.",
+            "Quienes solo editan las novedades del sitio: no ven ninguno de estos datos."
+          ]
+        },
+        "Quienes coordinan y la administración pueden imprimir una lista con nombre, DNI, edad y contactos. Esa lista no lleva datos de salud.",
+        "El sitio no publica estos datos ni los envía a servicios de publicidad o de análisis de visitas.",
         "Para funcionar, el sitio usa los servidores de Amazon Web Services (AWS), donde se guardan la base de datos y las fotos.",
-        "Si aceptás ver el mapa, tu navegador se conecta con Google. Lo explicamos en la [Política de cookies](/cookies)."
+        "Si aceptás ver el mapa, o si [entrás con Google](/privacidad#google), tu navegador se conecta con Google. Lo explicamos en la [Política de cookies](/cookies)."
       ]
     },
     {
@@ -79,15 +134,23 @@
       "title": "Cuánto tiempo los guardamos",
       "blocks": [
         "Datos de quien deja el batallón: {{conservacion}}",
-        "Si pedís que eliminemos tu cuenta, se borran de la base de datos del sitio tu email, tu contraseña, los datos del registro y tus sesiones.",
-        "Ese borrado no incluye los registros técnicos de seguridad ni las fotos ya publicadas. Para las fotos hay que hacer un [pedido aparte](/imagenes#quitar-una-foto)."
+        "Hay tres cosas distintas que podés hacer:",
+        {
+          "list": [
+            "Retirar el permiso de la ficha de salud: la ficha se borra en el momento.",
+            "Dar de baja a una persona desde \"Mi familia\": deja de aparecer en las listas de su etapa, pero se conservan sus datos, su ficha de salud si la tiene y su asistencia. Si no querés que quede la ficha, podés borrarla antes o después.",
+            "Pedir el borrado definitivo, de una persona o de toda la cuenta: lo hace la administración. Se borran sus datos, su ficha de salud y su asistencia. Si se elimina la cuenta, se borran también las personas que anotaste, tu email, tu contraseña, el identificador de Google y tus sesiones."
+          ]
+        },
+        "El borrado se hace en la base de datos del sitio. No incluye los registros técnicos de seguridad, las listas que ya se imprimieron ni las fotos publicadas. Para las fotos hay que hacer un [pedido aparte](/imagenes#quitar-una-foto)."
       ]
     },
     {
       "id": "registros-tecnicos",
       "title": "Registros técnicos de seguridad",
       "blocks": [
-        "Cuando alguien se registra, inicia o cierra sesión, o cuando el equipo hace ciertos cambios en el panel, el servidor anota la fecha, la acción, la dirección IP, el navegador y, si corresponde, el número interno de la cuenta. Si falla un inicio de sesión, puede anotar también el email con una parte oculta. Sirve para detectar accesos indebidos.",
+        "Cuando alguien se registra, inicia o cierra sesión o cambia los datos de su familia, y cuando el equipo hace ciertas acciones en el panel, como abrir una ficha, imprimir una lista o guardar la asistencia, el servidor anota la fecha, la acción, la dirección IP, el navegador y, si corresponde, el número interno de la cuenta o de la persona. Si falla un inicio de sesión, puede anotar también el email con una parte oculta. No anota nombres, DNI ni datos de salud. Sirve para detectar accesos indebidos.",
+        "Esos registros quedan en el servicio donde funciona el sitio y no se borran al eliminar una cuenta. Si querés saber cuánto tiempo se conservan, escribinos.",
         "Mientras tenés una sesión abierta, también guardamos la dirección IP y el navegador que la usan. Se borran con una limpieza automática después de que la sesión vence."
       ]
     },
@@ -97,10 +160,10 @@
       "blocks": [
         {
           "list": [
-            "El DNI se guarda cifrado.",
+            "El DNI y la ficha de salud se guardan cifrados.",
             "La contraseña no se guarda tal como la escribís, y nadie del equipo puede verla.",
             "Hay un límite de intentos para iniciar sesión.",
-            "Cuando alguien de la administración abre la ficha de una persona, queda registrado."
+            "Cuando alguien del equipo abre una ficha o imprime una lista, queda registrado."
           ]
         },
         "Ningún sistema es infalible. Si notás algo raro en tu cuenta, escribinos."
@@ -116,10 +179,10 @@
             "Acceso: saber qué datos tuyos tenemos. Es gratis cada seis meses, o antes si tenés un interés legítimo. El plazo para responder es de 10 días corridos.",
             "Corrección o actualización: que arreglemos un dato equivocado o viejo. El plazo es de 5 días hábiles.",
             "Eliminación: que borremos tus datos cuando corresponda. El plazo es de 5 días hábiles. La ley prevé excepciones, por ejemplo si hay una obligación legal de conservarlos.",
-            "Retirar tu consentimiento en cualquier momento. No cambia lo que se hizo antes. Como la cuenta no funciona sin esos datos, retirarlo implica eliminarla."
+            "Retirar tu consentimiento en cualquier momento. No cambia lo que se hizo antes. Los permisos de la ficha de salud y de las fotos se retiran por separado, y la cuenta sigue. Como la cuenta no funciona sin los demás datos, retirar ese consentimiento implica eliminarla."
           ]
         },
-        "El sitio todavía no permite que veas o cambies estos datos por tu cuenta: hay que pedirlo por email a [{{emailDatos}}](mailto:{{emailDatos}}). Contanos:",
+        "Desde \"Mi familia\" podés ver y corregir vos tus datos y los de las personas que anotaste, menos el email de la cuenta y la etapa. Si la persona está dada de baja, solo podés retirar los permisos de salud y de fotos. Para lo demás, escribí a [{{emailDatos}}](mailto:{{emailDatos}}). Contanos:",
         {
           "list": [
             "Tu nombre y apellido.",
@@ -128,7 +191,7 @@
             "Si escribís por una persona menor de edad, su nombre y tu relación con ella."
           ]
         },
-        "No mandes fotos del DNI por email. Si hace falta confirmar que el pedido es tuyo, te vamos a contactar por los datos que ya tenemos registrados."
+        "No mandes fotos del DNI ni datos de salud por email. Si hace falta confirmar que el pedido es tuyo, te vamos a contactar por los datos que ya tenemos registrados."
       ]
     },
     {
@@ -145,7 +208,7 @@
       "id": "cambios",
       "title": "Cambios en esta política",
       "blocks": [
-        "Si cambiamos esta política, actualizamos la fecha que figura en esta página. Con cada registro guardamos la versión que estaba vigente en ese momento."
+        "Si cambiamos esta política, actualizamos la fecha que figura en esta página. Con cada registro, y con cada permiso de salud o de fotos, guardamos la versión que estaba vigente en ese momento."
       ]
     }
   ]

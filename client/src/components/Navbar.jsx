@@ -17,6 +17,7 @@ const links = [
 
 const LOGIN = { to: '/iniciar-sesion', label: 'Iniciar sesión' };
 const REGISTER = { to: '/registro', label: 'Registrarse' };
+const FAMILY = { to: '/mi-familia', label: 'Mi familia' };
 
 function scrollToTarget(target) {
   if (target === 'top') {
@@ -156,9 +157,9 @@ export default function Navbar() {
           <div className={`ml-2 hidden items-center gap-2 lg:flex ${accountClass}`}>
             {member ? (
               <>
-                <span className="max-w-24 truncate text-sm font-bold xl:max-w-40" title={member.name}>
-                  {member.name}
-                </span>
+                <Link to={FAMILY.to} className="public-button-sol whitespace-nowrap border border-transparent px-3.5 py-2 hover:bg-petrol-300">
+                  {FAMILY.label}
+                </Link>
                 <button type="button" onClick={logout} className={outlineClass}>
                   Cerrar sesión
                 </button>
@@ -216,7 +217,9 @@ export default function Navbar() {
             >
               {member ? (
                 <>
-                  <span className="truncate px-3 font-bold">{member.name}</span>
+                  <Link to={FAMILY.to} onClick={() => setOpen(false)} className="public-button-sol hover:bg-petrol-300">
+                    {FAMILY.label}
+                  </Link>
                   <button type="button" onClick={logout} className="public-button-outline !w-full">
                     Cerrar sesión
                   </button>

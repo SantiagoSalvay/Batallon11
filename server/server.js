@@ -61,10 +61,12 @@ const LAN_DEV_ORIGIN =
 app.use(correlationId);
 
 morgan.token('correlation-id', (req) => req.correlationId || '-');
+// Sin parámetros: la vuelta de Google trae ahí un código de un solo uso.
+morgan.token('path', (req) => (req.originalUrl || req.url).split('?')[0]);
 if (process.env.NODE_ENV !== 'test') {
   app.use(
     morgan(
-      ':correlation-id :method :url :status :res[content-length] - :response-time ms'
+      ':correlation-id :method :path :status :res[content-length] - :response-time ms'
     )
   );
 }

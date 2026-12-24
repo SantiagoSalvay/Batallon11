@@ -16,3 +16,12 @@ export function loginErrorMessage(err, withCode = false) {
   if (status === 403) return 'La página venció. Recargala y volvé a ingresar.';
   return 'El servidor tuvo un problema. Probá de nuevo en un minuto.';
 }
+
+/** Avisos de ?google= al volver de Google sin poder entrar. Un valor desconocido no muestra nada. */
+export const GOOGLE_LOGIN_MESSAGES = {
+  cerrado: 'El registro todavía no está abierto. Si ya tenés cuenta, ingresá con tu email y tu contraseña.',
+  'cuenta-existente':
+    'Ya hay una cuenta con ese email. Ingresá con tu contraseña y después vinculá Google desde “Mi familia”. Si no tenés la contraseña, comunicate con el batallón.',
+  equipo: 'Las cuentas del equipo no entran con Google. Ingresá con tu email y tu contraseña.',
+  error: 'No pudimos ingresar con Google. Probá otra vez o usá tu email y tu contraseña.',
+};

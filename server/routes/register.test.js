@@ -121,6 +121,7 @@ test('registro correcto: MEMBER aunque pida ADMIN, DNI cifrado, sin sesión y si
     termsAt: '1999-01-01',
     consentAt: '1999-01-01',
     consentBy: 'ADULTO',
+    photoConsent: true,
     photoConsentAt: '1999-01-01',
     photoConsentRevokedAt: '1999-01-01',
   });
@@ -141,13 +142,10 @@ test('registro correcto: MEMBER aunque pida ADMIN, DNI cifrado, sin sesión y si
     address: 'Calle Inventada 123',
     phone: '543515550101',
     birthDate: new Date('1990-05-10'),
-    guardianName: null,
-    guardianPhone: null,
     textsVersion: version,
     termsAt: expect.any(Date),
     consentAt: personal.termsAt,
     consentBy: 'TITULAR',
-    photoConsentAt: null,
   });
   expect(Date.now() - personal.termsAt).toBeLessThan(10_000);
 
@@ -184,34 +182,14 @@ test('dos registros a la vez con el mismo email: los dos reciben 201 y queda uno
   expect(users.filter((u) => u.email === body.email)).toHaveLength(1);
 });
 
-test('menor: exige el adulto responsable y lo guarda', async () => {
-  const res = await post('register', minor);
-  expect(res.status).toBe(400);
-  const body = await res.json();
-  expect(body.message).toBe('Datos de entrada inválidos.');
-  expect(body.errors.map((e) => e.field)).toEqual(['guardianName', 'guardianPhone']);
-  expect(create).not.toHaveBeenCalled();
-
-  const parsed = registerSchema.parse({
-    ...minor,
-    guardianName: ' Ana Pérez ',
-    guardianPhone: '351 555-0102',
-  });
-  expect(parsed).toMatchObject({ guardianName: 'Ana Pérez', guardianPhone: '3515550102' });
-});
-
-test('fotos: se guarda solo si se autoriza, y por un menor consiente el adulto', async () => {
+test('menor de 18: no crea la cuenta, aunque mande un adulto responsable', async () => {
   const guardian = { guardianName: 'Ana Pérez', guardianPhone: '351 555-0102' };
-  const res = await post('register', {
-    ...minor,
-    ...guardian,
-    photoConsent: true,
-    consentBy: 'TITULAR',
-  });
-  expect(res.status).toBe(201);
-  const saved = create.mock.calls[0][0].data.datosRegistrado.create;
-  expect(saved).toMatchObject({ consentBy: 'ADULTO', textsVersion: version });
-  expect(saved.photoConsentAt).toEqual(saved.termsAt);
+  const res = await post('register', { ...minor, ...guardian });
+  expect(res.status).toBe(400);
+  expect((await res.json()).errors).toEqual([
+    { field: 'birthDate', message: 'Para crear la cuenta tenés que tener 18 años o más.' },
+  ]);
+  expect(create).not.toHaveBeenCalled();
 });
 
 test.each(['acceptTerms', 'consent'])('sin %s no hay registro', async (field) => {
@@ -235,16 +213,15 @@ test.each([
   ['carácter nulo', { address: 'Calle\u0000 Falsa' }, 'address'],
   ['contraseña débil', { password: 'corta', passwordConfirm: 'corta' }, 'password'],
   ['contraseñas distintas', { passwordConfirm: 'otra' }, 'passwordConfirm'],
-  ['autorización de fotos que no es sí o no', { photoConsent: 'true' }, 'photoConsent'],
 ])('rechaza %s', (_name, change, field) => {
   expect(errorsOf({ ...adult, ...change })).toEqual([field]);
 });
 
-test('deja de ser menor el día que cumple 18, con la fecha de Córdoba', () => {
+test('puede registrarse desde el día que cumple 18, con la fecha de Córdoba', () => {
   const body = { ...adult, birthDate: '2008-05-10' };
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime('2026-05-10T02:59:00Z');
-  expect(errorsOf(body)).toEqual(['guardianName', 'guardianPhone']);
+  expect(errorsOf(body)).toEqual(['birthDate']);
   vi.setSystemTime('2026-05-10T03:00:00Z');
   expect(errorsOf(body)).toEqual([]);
   expect(errorsOf({ ...body, birthDate: '2026-05-11' })).toEqual(['birthDate']);

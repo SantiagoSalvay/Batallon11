@@ -13,9 +13,12 @@ const {
   COOKIE_ACCESS,
   COOKIE_REFRESH,
   COOKIE_CSRF,
+  COOKIE_GOOGLE_FLOW,
+  COOKIE_GOOGLE_PENDING,
   accessCookieOptions,
   refreshCookieOptions,
   csrfCookieOptions,
+  googleCookieOptions,
   clearCookieOptions,
 } = require('../config/cookies');
 const { ensureCsrfCookie, generateCsrfValue } = require('../middleware/csrf');
@@ -71,6 +74,13 @@ function clearAuthCookies(res) {
   res.clearCookie(COOKIE_REFRESH, { ...refreshCookieOptions(), maxAge: 0 });
 }
 
+/** En una compu compartida, un trámite de Google a medias no puede pasar a la persona siguiente. */
+function clearGoogleCookies(req, res) {
+  for (const name of [COOKIE_GOOGLE_FLOW, COOKIE_GOOGLE_PENDING]) {
+    if (req.cookies?.[name]) res.clearCookie(name, googleCookieOptions());
+  }
+}
+
 async function persistRefreshSession(userId, rawRefresh, req) {
   const tokenHash = hashRefresh(rawRefresh);
   const jti = newJti();
@@ -87,6 +97,57 @@ async function persistRefreshSession(userId, rawRefresh, req) {
     },
   });
   return jti;
+}
+
+/** Deja la sesión iniciada. La usan el ingreso con contraseña y el de Google. */
+async function startSession(req, res, user, method = 'password') {
+  const accessToken = signAccessToken(user, newJti());
+  const rawRefresh = randomRefreshRaw();
+  await persistRefreshSession(user.id, rawRefresh, req);
+
+  clearGoogleCookies(req, res);
+  ensureCsrfCookie(req, res);
+  setAccessCookie(res, accessToken);
+  setRefreshCookie(res, rawRefresh);
+
+  await prisma.jtiAccesoRevocado.deleteMany({
+    where: { expiresAt: { lt: new Date() } },
+  });
+
+  audit(req, 'auth.login.success', { userId: user.id, role: user.role, method });
+}
+
+function publicUser(user) {
+  return {
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    role: user.role,
+    stageSlug: user.stageSlug ?? null,
+  };
+}
+
+/** Datos para crear una cuenta de familia; el consentimiento ya lo exigió el esquema. */
+function newMember({ email, passwordHash, googleSub, dni, birthDate, ...personal }) {
+  const now = new Date();
+  return {
+    email,
+    password: passwordHash,
+    googleSub,
+    name: personal.firstName,
+    role: 'MEMBER',
+    datosRegistrado: {
+      create: {
+        ...personal,
+        dniEncrypted: encrypt(dni),
+        birthDate: new Date(birthDate),
+        textsVersion,
+        termsAt: now,
+        consentAt: now,
+        consentBy: 'TITULAR',
+      },
+    },
+  };
 }
 
 // El "gate token" se eliminó: se emitía por un endpoint público, así que
@@ -156,31 +217,8 @@ async function login(req, res, next) {
       }
     }
 
-    const accessJti = newJti();
-    const accessToken = signAccessToken(userFull, accessJti);
-    const rawRefresh = randomRefreshRaw();
-    await persistRefreshSession(userFull.id, rawRefresh, req);
-
-    ensureCsrfCookie(req, res);
-    setAccessCookie(res, accessToken);
-    setRefreshCookie(res, rawRefresh);
-
-    await prisma.jtiAccesoRevocado.deleteMany({
-      where: { expiresAt: { lt: new Date() } },
-    });
-
-    audit(req, 'auth.login.success', { userId: userFull.id, role: userFull.role });
-
-    res.json({
-      ok: true,
-      user: {
-        id: userFull.id,
-        email: userFull.email,
-        name: userFull.name,
-        role: userFull.role,
-        stageSlug: userFull.stageSlug ?? null,
-      },
-    });
+    await startSession(req, res, userFull);
+    res.json({ ok: true, user: publicUser(userFull) });
   } catch (err) {
     next(err);
   }
@@ -188,8 +226,7 @@ async function login(req, res, next) {
 
 async function register(req, res, next) {
   try {
-    const { email, password, dni, birthDate, photoConsent, ...personal } = req.body;
-    const now = new Date();
+    const { email, password, ...person } = req.body;
 
     await usersReady();
     const started = Date.now();
@@ -199,25 +236,7 @@ async function register(req, res, next) {
     if (!existing) {
       try {
         const user = await prisma.usuario.create({
-          data: {
-            email,
-            password: hash,
-            name: personal.firstName,
-            role: 'MEMBER',
-            datosRegistrado: {
-              create: {
-                ...personal,
-                dniEncrypted: encrypt(dni),
-                birthDate: new Date(birthDate),
-                textsVersion,
-                termsAt: now,
-                consentAt: now,
-                // El esquema deja al adulto responsable solo si la persona es menor.
-                consentBy: personal.guardianName ? 'ADULTO' : 'TITULAR',
-                photoConsentAt: photoConsent ? now : null,
-              },
-            },
-          },
+          data: newMember({ ...person, email, passwordHash: hash }),
           select: { id: true },
         });
         audit(req, 'auth.register', { newUserId: user.id });
@@ -319,13 +338,7 @@ async function refresh(req, res, next) {
 
     res.json({
       ok: true,
-      user: {
-        id: user.id,
-        email: user.email,
-        name: user.name,
-        role: user.role,
-        stageSlug: user.stageSlug ?? null,
-      },
+      user: publicUser(user),
     });
   } catch (err) {
     next(err);
@@ -362,6 +375,7 @@ async function logout(req, res, next) {
     }
 
     clearAuthCookies(res);
+    clearGoogleCookies(req, res);
     res.cookie(COOKIE_CSRF, generateCsrfValue(), csrfCookieOptions());
 
     audit(req, 'auth.logout', { userId: req.user?.id ?? null });
@@ -381,4 +395,14 @@ async function me(req, res) {
   res.json({ user: req.user });
 }
 
-module.exports = { login, register, refresh, logout, prepare, me };
+module.exports = {
+  login,
+  register,
+  refresh,
+  logout,
+  prepare,
+  me,
+  startSession,
+  publicUser,
+  newMember,
+};

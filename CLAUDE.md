@@ -64,16 +64,39 @@ CSRF: all mutating `/api` routes require a CSRF token (`server/middleware/csrf.j
 
 ### Public registration (personal data, including minors)
 
-`POST /api/auth/register` creates a `MEMBER` account plus a 1-1 `DatosRegistrado` row (cascade delete, RLS on). It answers the same 201 whether or not the email already exists; keep it that way. The DNI is encrypted with `TOTP_ENCRYPTION_KEY`, so changing that key makes stored DNIs unreadable. Personal data never goes in `/login`, `/refresh`, `/me`, audit entries or logs: `errorHandler.js` strips Prisma and JSON-parser errors, and Prisma's `error` log level stays off because it prints query arguments.
+`POST /api/auth/register` creates a `MEMBER` account plus a 1-1 `DatosRegistrado` row (cascade delete, RLS on). The account always belongs to someone aged 18 or over. It answers the same 201 whether or not the email already exists; keep it that way. Personal data never goes in `/login`, `/refresh`, `/me`, audit entries, URLs or logs: `errorHandler.js` strips Prisma and JSON-parser errors, and Prisma's `error` log level stays off because it prints query arguments.
 
-`/api/members` (search, detail, delete) and `/admin/registrados` are ADMIN only. Search is a POST so names and emails stay out of URLs, the list never includes the DNI, and delete only touches `MEMBER` accounts.
+Accounts of minors created before families existed are kept: their `guardianName`, `guardianPhone` and photo columns in `DatosRegistrado` are no longer written, they cannot add people or edit their data, and the admin sees them flagged (`needsReview`).
+
+**`TOTP_ENCRYPTION_KEY`** encrypts DNIs, health records and TOTP secrets, and keys the DNI hash (`utils/dniHash.js`). Losing or changing it makes stored DNIs and health records unrecoverable and stops duplicate detection from matching older rows.
+
+### Families, health and attendance
+
+- **Model**: an account (`Usuario` + `DatosRegistrado`) has up to 10 `Integrante` rows, its children and optionally the holder (`titularId = userId`). `FichaSalud` is 1-1 with one encrypted JSON blob and its own consent; withdrawing the consent deletes the row. Photo consent is per person.
+- **Stage**: the server assigns it from the age (`stageForAge`, ages in `shared/stagesData.json`) and only an ADMIN changes it. `null` means "Sin etapa". Nobody enters Soles by age, and being in Soles grants no access: the role is still `MEMBER`. Birthdays never move anyone; the panel only suggests it.
+- **Deactivating** (`deactivatedAt`) hides a person from lists and keeps their data, health record included; the family can still withdraw the health and photo consents. Only an ADMIN deletes for good (cascade).
+- **Attendance**: a `ListaAsistencia` row exists only if attendance was taken that Saturday, which is what separates "absent" from "not taken". `version` makes the second of two concurrent saves answer 409. Saturdays and ages use the Córdoba date (`utils/age.js`).
+
+| Routes | Who |
+| --- | --- |
+| `/api/family/*` | `MEMBER`, own family only, always from `req.user.id` |
+| `/api/children` search, detail, print | `COORDINATOR` (own stage, active people) and `ADMIN` |
+| `/api/children` stage, deactivate, delete | `ADMIN` |
+| `/api/attendance` | `COORDINATOR` (own stage) and `ADMIN` |
+| `/api/members/*` (accounts) | `ADMIN`; delete only touches `MEMBER` accounts |
+
+`EDITOR` gets none of these. Another family's or stage's person answers 404, same as a missing one. Coordinators see DNI, contacts and health but never the address. Lists carry no DNI or health detail; the DNI travels only in the detail and in the print list. Searches are POST so names stay out of URLs. Two accounts with the same DNI are flagged to the ADMIN only, never to the families. On the client: `/mi-familia` (`MemberRoute`), `/admin/registrados`, `/admin/chicos` and `/admin/asistencia`.
+
+### Google sign-in
+
+Optional, `MEMBER` only, and server-side (Authorization Code with state, nonce and PKCE): no Google script, no CSP change, no contact with Google until the button is tapped, and tokens are never stored. The button shows only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. People are matched by `Usuario.googleSub`, never by email; an existing account must link Google from `/mi-familia`. Session cookies are `SameSite=Strict`, so the round trip uses its own encrypted Lax cookies: `b11_google` (10 min) and `b11_google_alta` (15 min, a new account's data until sign-up is completed). See `server/controllers/googleController.js` and `docs/guia-google.md`.
 
 ### Legal pages, cookies and consent
 
 - `shared/legal.json` is the only source for the owner's legal data and the texts' `version`. `registroAbierto: false` keeps registration closed: `/registro` says "Próximamente", the API answers 403, and `/privacidad`, `/terminos` and `/imagenes` are not published. Set it to `true` only once the owner's data is complete. When it is `true`, every client build (preview too) fails while a `[COMPLETAR` marker remains; `LEGAL_DATOS_DE_PRUEBA=1` fills them with visible test text. Set it only for local tests and the audit workflow, never in Amplify.
-- The four texts live in `client/src/legal/*.json` and `LegalPage.jsx` renders them. They describe what the code really does: if you change what is collected, stored, logged or loaded from third parties, update the texts, `client/src/lib/cookies.js` and `docs/legal/inventario.md`, and bump `version`. Never write that the site complies with the law; `docs/legal/pendientes.md` lists what a lawyer must review.
-- Nothing may contact Google before the visitor accepts "Contenido externo" (`CookieConsentContext`). Fonts are self-hosted. Bump `CHOICE_VERSION` in `lib/cookieChoice.js` to ask everyone again.
-- The server sets the consent version, date and who consented, and ignores what the client sends. Photo consent is optional; an ADMIN records its withdrawal from the member's card.
+- The four texts live in `client/src/legal/*.json` and `LegalPage.jsx` renders them. They describe what the code really does: if you change what is collected, stored, logged or loaded from third parties, update the texts, `client/src/lib/cookies.js` and `docs/legal/inventario.md`, and bump `version`. Never write that the site complies with the law; `docs/legal/pendientes.md` lists what a lawyer must review. `docs/manual/` is the guide for the owner and coordinators: update it when a button or step changes.
+- Nothing may contact Google before the visitor accepts "Contenido externo" (`CookieConsentContext`), except the sign-in button when tapped. Fonts are self-hosted. Bump `CHOICE_VERSION` in `lib/cookieChoice.js` to ask everyone again.
+- The server sets the consent version, date and who consented, and ignores what the client sends. Health and photo consents are separate, optional and withdrawable by the family in `/mi-familia`; for older accounts an ADMIN records the photo withdrawal from the member's card.
 
 ### Roles and stage scoping
 
@@ -97,8 +120,8 @@ Uploads go through `server/middleware/upload.js` (multer) → `server/middleware
 
 ### Security posture
 
-This app is deliberately hardened (see `.github/workflows/security.yml` and the `security-review` skill) — helmet with a strict CSP, CORS allowlist (LAN IPs allowed only in dev, via `server/utils/lanUrls.js`), rate limiting + slow-down on `/api`, audit logging (`server/utils/auditLog.js`), encryption at rest for TOTP secrets (`server/utils/cryptoAtRest.js`), and a daily cleanup job for expired sessions/tokens (`server/jobs/cleanupExpiredRecords.js`). Preserve these properties when modifying auth, uploads, or CORS/CSP config — don't loosen them to "make something work" without flagging it.
+This app is deliberately hardened (see `.github/workflows/security.yml` and the `security-review` skill) — helmet with a strict CSP, CORS allowlist (LAN IPs allowed only in dev, via `server/utils/lanUrls.js`), rate limiting + slow-down on `/api`, audit logging (`server/utils/auditLog.js`), encryption at rest for TOTP secrets, DNIs and health records (`server/utils/cryptoAtRest.js`), and a daily cleanup job for expired sessions/tokens (`server/jobs/cleanupExpiredRecords.js`). Preserve these properties when modifying auth, uploads, or CORS/CSP config — don't loosen them to "make something work" without flagging it.
 
 ### Client structure
 
-React Router v6, two top-level layouts: `PublicLayout` (site) and `AdminLayout` (behind `ProtectedRoute`). `AuthContext` holds the session; `services/api.js` is the axios client (cookie-based, so no manual token attachment). `PageBackgroundContext` drives per-route background theming. Public pages fetch general content on `/`, `/publicaciones`, `/galeria`, and per-stage content on `/etapas/:slug*`.
+React Router v6, two top-level layouts: `PublicLayout` (site) and `AdminLayout` (behind `ProtectedRoute`). `AuthContext` holds the session; `services/api.js` is the axios client (cookie-based, so no manual token attachment). `PageBackgroundContext` drives per-route background theming. `/mi-familia` lives in `PublicLayout` and is noindex. Public pages fetch general content on `/`, `/publicaciones`, `/galeria`, and per-stage content on `/etapas/:slug*`.

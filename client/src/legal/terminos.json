@@ -31,14 +31,30 @@
       "blocks": [
         {
           "list": [
-            "Completá el registro con datos verdaderos.",
-            "Si la persona tiene menos de 18 años, un adulto responsable tiene que dar sus datos y aceptar estos términos.",
-            "Usá una contraseña de 12 caracteres o más y no la compartas.",
+            "La cuenta es de una persona de 18 años o más.",
+            "Completá el registro con datos verdaderos y mantenelos al día.",
+            "Usá una contraseña de 12 caracteres o más y no la compartas. También podés entrar con Google, si el botón está disponible.",
             "Hay una sola cuenta por email. Por seguridad, si el email ya tiene una cuenta, el sitio no crea otra ni cambia los datos guardados.",
             "Si creés que alguien entró a tu cuenta, avisanos."
           ]
         },
-        "Para corregir tus datos, escribinos a [{{emailDatos}}](mailto:{{emailDatos}}). Qué hacemos con ellos está en la [Política de privacidad](/privacidad)."
+        "Podés corregir tus datos desde \"Mi familia\", menos el email: para cambiarlo, escribinos a [{{emailDatos}}](mailto:{{emailDatos}}). Qué hacemos con ellos está en la [Política de privacidad](/privacidad)."
+      ]
+    },
+    {
+      "id": "tu-familia",
+      "title": "Las personas que anotás",
+      "blocks": [
+        {
+          "list": [
+            "Anotá solo a chicas y chicos de los que sos responsable. También podés anotarte a vos.",
+            "El sitio propone la etapa según la edad. La administración puede cambiarla.",
+            "La ficha de salud es opcional. Si la completás, mantenela al día: el equipo se guía por lo que dice ahí.",
+            "La ficha no reemplaza hablar con quienes coordinan. Si hay algo importante o urgente, decilo también en persona.",
+            "La autorización de fotos se da por cada persona, es opcional y se puede retirar."
+          ]
+        },
+        "Estar anotado en el sitio, en cualquier etapa, no da acceso al panel del equipo ni a datos de otras personas."
       ]
     },
     {
@@ -47,7 +63,7 @@
       "blocks": [
         {
           "list": [
-            "Registrar a otra persona sin su permiso o hacerte pasar por alguien.",
+            "Anotar a una chica o un chico sin ser su adulto responsable, o hacerte pasar por alguien.",
             "Intentar entrar a cuentas o partes del sitio que no te corresponden.",
             "Dañar el sitio o impedir que otras personas lo usen.",
             "Usar las fotos o los datos publicados para molestar, acosar o exponer a alguien, en especial a chicas y chicos."
@@ -72,10 +88,11 @@
     },
     {
       "id": "baja",
-      "title": "Baja de la cuenta",
+      "title": "Baja y borrado",
       "blocks": [
-        "Podés pedir la baja cuando quieras y sin dar motivos, escribiendo a [{{emailDatos}}](mailto:{{emailDatos}}) desde el email de tu cuenta. La hace la administración: no hay un botón para hacerlo por tu cuenta.",
-        "La baja borra tu cuenta y tus datos del registro de la base de datos del sitio. No borra las fotos publicadas: para eso, [pedí que las quitemos](/imagenes#quitar-una-foto).",
+        "Desde \"Mi familia\" podés dar de baja a una persona que anotaste. Deja de aparecer en las listas de su etapa y se conserva su historial.",
+        "Para borrar definitivamente a una persona o toda tu cuenta, escribí a [{{emailDatos}}](mailto:{{emailDatos}}) desde el email de tu cuenta. No hace falta que des motivos. Lo hace la administración: no hay un botón para hacerlo por tu cuenta.",
+        "Eliminar la cuenta borra de la base de datos del sitio tus datos, los de las personas que anotaste, sus fichas de salud y su asistencia. No borra las fotos publicadas: para eso, [pedí que las quitemos](/imagenes#quitar-una-foto).",
         "Si una cuenta se usa para algo que estos términos no permiten, la administración puede eliminarla. Podés escribirnos para preguntar el motivo o pedir que lo revisemos."
       ]
     },

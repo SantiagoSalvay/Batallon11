@@ -14,16 +14,17 @@ function isValidBirthDate(value, today) {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
-export function isMinor(birthDate, today = todayInCordoba()) {
-  if (!isValidBirthDate(birthDate, today)) return false;
+/** Años cumplidos a hoy, o null si la fecha está incompleta o no es válida. */
+export function ageAt(birthDate, today = todayInCordoba()) {
+  if (!isValidBirthDate(birthDate, today)) return null;
   const beforeBirthday = today.slice(5) < birthDate.slice(5) ? 1 : 0;
-  return today.slice(0, 4) - birthDate.slice(0, 4) - beforeBirthday < 18;
+  return today.slice(0, 4) - birthDate.slice(0, 4) - beforeBirthday;
 }
 
-const lengthBetween = (value, min, max) => value.trim().length >= min && value.trim().length <= max;
+export const lengthBetween = (value, min, max) => value.trim().length >= min && value.trim().length <= max;
 const digits = (value) => value.replace(/\D/g, '').length;
-const isPhone = (value) => /^[\d\s+()-]+$/.test(value) && digits(value) >= 10 && digits(value) <= 15;
-const PHONE_MESSAGE = 'Escribí el celular con la característica: entre 10 y 15 números.';
+export const isPhone = (value) => /^[\d\s+()-]+$/.test(value) && digits(value) >= 10 && digits(value) <= 15;
+export const PHONE_MESSAGE = 'Escribí el celular con la característica: entre 10 y 15 números.';
 
 function emailError(value) {
   const email = value.trim();
@@ -39,30 +40,47 @@ function passwordError(value) {
   return /^(admin|coord).*123!?$/i.test(value) && 'Esa contraseña es fácil de adivinar. Elegí otra.';
 }
 
-/** Mismas reglas que POST /api/auth/register. Devuelve {campo: mensaje}, vacío si está todo bien. */
-export function validateRegister(data, today = todayInCordoba()) {
-  const minor = isMinor(data.birthDate, today);
-  const checks = {
-    firstName: !lengthBetween(data.firstName, 1, 80) && 'Escribí tu nombre (hasta 80 letras).',
-    lastName: !lengthBetween(data.lastName, 1, 80) && 'Escribí tu apellido (hasta 80 letras).',
+export const onlyErrors = (checks) => Object.fromEntries(Object.entries(checks).filter(([, message]) => message));
+
+/** Nombre, apellido, DNI y fecha: iguales para el adulto y para cada chico. */
+export function personChecks(data, today) {
+  return {
+    firstName: !lengthBetween(data.firstName, 1, 80) && 'Escribí el nombre (hasta 80 letras).',
+    lastName: !lengthBetween(data.lastName, 1, 80) && 'Escribí el apellido (hasta 80 letras).',
     dni:
       !(/^[\d.\s]+$/.test(data.dni) && [7, 8].includes(digits(data.dni))) &&
       'El DNI tiene que tener 7 u 8 números.',
-    birthDate: !isValidBirthDate(data.birthDate, today) && 'Ingresá una fecha de nacimiento válida.',
+    birthDate: ageAt(data.birthDate, today) === null && 'Ingresá una fecha de nacimiento válida.',
+  };
+}
+
+/** Datos del adulto: los comparten el registro y "Mi familia". */
+export function adultChecks(data, today) {
+  const person = personChecks(data, today);
+  return {
+    ...person,
+    birthDate:
+      person.birthDate ||
+      (ageAt(data.birthDate, today) < 18 && 'Para crear la cuenta tenés que tener 18 años o más.'),
     address: !lengthBetween(data.address, 5, 200) && 'Escribí tu dirección (entre 5 y 200 letras).',
-    guardianName:
-      minor && !lengthBetween(data.guardianName, 1, 80) && 'Escribí el nombre del adulto (hasta 80 letras).',
-    guardianPhone: minor && !isPhone(data.guardianPhone) && PHONE_MESSAGE,
     phone: !isPhone(data.phone) && PHONE_MESSAGE,
-    email: emailError(data.email),
-    password: passwordError(data.password),
-    passwordConfirm:
-      (!data.passwordConfirm && 'Repetí la contraseña.') ||
-      (data.passwordConfirm !== data.password && 'Las contraseñas no coinciden.'),
+  };
+}
+
+/** Mismas reglas que el servidor. Con Google no hay email ni contraseña. Devuelve {campo: mensaje}. */
+export function validateRegister(data, { google = false, today = todayInCordoba() } = {}) {
+  return onlyErrors({
+    ...adultChecks(data, today),
+    ...(!google && {
+      email: emailError(data.email),
+      password: passwordError(data.password),
+      passwordConfirm:
+        (!data.passwordConfirm && 'Repetí la contraseña.') ||
+        (data.passwordConfirm !== data.password && 'Las contraseñas no coinciden.'),
+    }),
     acceptTerms: data.acceptTerms !== true && 'Para registrarte hace falta aceptar los términos y condiciones.',
     consent: data.consent !== true && 'Para registrarte hace falta aceptar el uso de los datos.',
-  };
-  return Object.fromEntries(Object.entries(checks).filter(([, message]) => message));
+  });
 }
 
 /** Mensaje general cuando la falla no es de un campo. Nunca pide recargar: se perdería lo escrito. */

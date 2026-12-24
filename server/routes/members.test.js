@@ -19,8 +19,22 @@ const account = (id, role) => ({
   totpSecret: 'totp-secreto',
   createdAt: new Date('2026-01-02T03:04:05Z'),
 });
+const child = {
+  id: 70,
+  titularId: null,
+  firstName: 'Bruno',
+  lastName: 'Pérez',
+  birthDate: new Date('2016-01-01'),
+  stageSlug: 'horneros-pichones',
+  deactivatedAt: null,
+  dniEncrypted: 'dni-hijo',
+  dniHash: 'huella-hijo',
+};
 const memberRow = {
   ...account(10, 'MEMBER'),
+  googleSub: 'sub-secreto',
+  integrantes: [child],
+  _count: { integrantes: 1 },
   datosRegistrado: {
     userId: 10,
     firstName: 'Lucía',
@@ -44,6 +58,7 @@ let users;
 // Como Prisma: devuelve solo lo pedido en select.
 function pick(row, select) {
   if (!row || !select) return row ?? null;
+  if (Array.isArray(row)) return row.map((r) => pick(r, select));
   return Object.fromEntries(
     Object.entries(select).map(([k, v]) => [k, v === true ? row[k] : pick(row[k], v.select)])
   );
@@ -184,9 +199,11 @@ describe('/api/members', () => {
           lastName: 'Pérez',
           age: expect.any(Number),
           isMinor: false,
+          needsReview: false,
           phone: '3515550101',
           email: 'u10@example.com',
           createdAt: '2026-01-02T03:04:05.000Z',
+          childrenCount: 1,
         },
       ],
       page: 2,
@@ -202,6 +219,7 @@ describe('/api/members', () => {
       datosRegistrado: {
         select: { firstName: true, lastName: true, birthDate: true, phone: true },
       },
+      _count: { select: { integrantes: { where: { titularId: null, deactivatedAt: null } } } },
     });
     expect(query).toMatchObject({ skip: 20, take: 20 });
     // Una condición por palabra, con los comodines de LIKE escapados.
@@ -230,6 +248,7 @@ describe('/api/members', () => {
       birthDate: '1990-05-10',
       age: expect.any(Number),
       isMinor: false,
+      needsReview: false,
       guardianName: null,
       guardianPhone: null,
       consentAt: '2026-01-02T03:04:05.000Z',
@@ -239,11 +258,33 @@ describe('/api/members', () => {
       photoConsentAt: null,
       photoConsentRevokedAt: null,
       createdAt: '2026-01-02T03:04:05.000Z',
+      googleLinked: true,
+      children: [
+        {
+          id: 70,
+          firstName: 'Bruno',
+          lastName: 'Pérez',
+          age: expect.any(Number),
+          stageSlug: 'horneros-pichones',
+          isSelf: false,
+          deactivatedAt: null,
+        },
+      ],
     });
     const out = logs.join('\n');
     expect(out).toContain('"action":"member.view"');
     expect(out).toContain('"memberId":10');
     expect(out).not.toMatch(/Lucía|Pérez|30111222|3515550101|@example/);
+  });
+
+  test('la cuenta de un menor, de antes, queda marcada para revisar', async () => {
+    const adult = memberRow.datosRegistrado.birthDate;
+    memberRow.datosRegistrado.birthDate = new Date('2014-03-02');
+    const list = await (await call('POST', 'members/search', 'ADMIN', {})).json();
+    const card = await (await call('GET', 'members/10', 'ADMIN')).json();
+    memberRow.datosRegistrado.birthDate = adult;
+    expect(list.items[0].needsReview).toBe(true);
+    expect(card.needsReview).toBe(true);
   });
 
   test.each(['1', '999', 'abc', '99999999999', '-1'])('la ficha %s da 404', async (id) => {

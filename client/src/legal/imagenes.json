@@ -9,8 +9,9 @@
       "id": "que-publicamos",
       "title": "Qué fotos publicamos",
       "blocks": [
-        "En las publicaciones, las galerías y las páginas de cada etapa hay fotos de actividades. Las sube el equipo del batallón. Cualquier persona que entre al sitio puede verlas, sin registrarse.",
-        "Al subir una foto a las publicaciones o galerías, el sitio borra la información oculta del archivo, como el lugar donde se sacó."
+        "Hay fotos de actividades en las publicaciones, los eventos, las galerías y las páginas de cada etapa. Las sube el equipo del batallón. Cualquier persona que entre al sitio puede verlas, sin registrarse.",
+        "También hay fotos fijas, que son parte del diseño: la de la portada, que se repite en las pantallas para iniciar sesión y registrarse y en la vista previa al compartir un enlace, y la de la sección de contacto.",
+        "Al subir una foto a las publicaciones, los eventos o las galerías, el sitio borra la información oculta del archivo, como el lugar donde se sacó."
       ]
     },
     {
@@ -34,16 +35,17 @@
       "title": "La autorización de las familias",
       "blocks": [
         "Sobre la autorización para publicar fotos: {{autorizacionFotos}}",
-        "En el registro hay una casilla para autorizar la publicación de fotos. Es opcional, está sin marcar y no cambia nada en tu cuenta si la dejás así. Si la persona tiene menos de 18 años, la marca el adulto responsable.",
-        "Si la marcás, guardamos la fecha y quién la dio."
+        "Al anotar a cada persona hay una casilla para autorizar la publicación de sus fotos. Es opcional, está sin marcar y no cambia nada si la dejás así. Después podés autorizar o retirar el permiso desde \"Mi familia\". Por una persona menor de 18 años, la marca el adulto que la anotó.",
+        "Si autorizás, guardamos la fecha y la versión de este texto. La ven la administración y quienes coordinan su etapa.",
+        "El sitio no reconoce quién aparece en una foto. Quien la sube tiene que comprobar antes si hay autorización."
       ]
     },
     {
       "id": "retirar-la-autorizacion",
       "title": "Cómo retirar la autorización",
       "blocks": [
-        "Podés retirarla cuando quieras. Escribí a [{{emailDatos}}](mailto:{{emailDatos}}) desde el email de tu cuenta y dejamos anotada la fecha.",
-        "Retirarla no quita sola las fotos que ya están publicadas. Si querés que también las saquemos, decínoslo en el mismo email."
+        "Podés retirarla cuando quieras desde \"Mi familia\", aunque la persona esté dada de baja, y queda anotada la fecha. Si no podés entrar, escribí a [{{emailDatos}}](mailto:{{emailDatos}}) desde el email de tu cuenta.",
+        "Retirarla no quita sola las fotos que ya están publicadas. Si querés que también las saquemos, [pedilo por email](/imagenes#quitar-una-foto)."
       ]
     },
     {

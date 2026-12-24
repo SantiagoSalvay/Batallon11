@@ -1,6 +1,6 @@
 const { z } = require('zod');
 const { isStrongPassword } = require('../lib/syncUsers');
-const { ageOf } = require('../utils/age');
+const { ageOf, today } = require('../utils/age');
 const { text, personName, phone, dni, birthDate } = require('./fields');
 
 const loginSchema = z.object({
@@ -11,20 +11,27 @@ const loginSchema = z.object({
   turnstileToken: z.string().max(4000).optional(),
 });
 
-const guardianFields = {
-  guardianName: personName('Ingresá el nombre del adulto responsable (hasta 80 caracteres).'),
-  guardianPhone: phone('Ingresá el celular del adulto responsable con código de área (10 a 15 números).'),
+const personFields = {
+  firstName: personName('Ingresá tu nombre (hasta 80 caracteres).'),
+  lastName: personName('Ingresá tu apellido (hasta 80 caracteres).'),
+  dni,
+  // Una fecha futura ya tiene su propio mensaje.
+  birthDate: birthDate.refine(
+    (date) => date > today() || ageOf(date) >= 18,
+    'Para crear la cuenta tenés que tener 18 años o más.'
+  ),
+  address: text(5, 200, 'Ingresá tu dirección (entre 5 y 200 caracteres).'),
+  phone: phone('Ingresá tu celular con código de área (10 a 15 números).'),
+};
+const consentFields = {
+  acceptTerms: z.literal(true, 'Para registrarte hace falta aceptar los términos y condiciones.'),
+  consent: z.literal(true, 'Para registrarte hace falta aceptar el uso de los datos.'),
 };
 
 const PASSWORD_ERROR = 'Usá una contraseña de 12 a 256 caracteres que no sea fácil de adivinar.';
 const registerSchema = z
   .object({
-    firstName: personName('Ingresá tu nombre (hasta 80 caracteres).'),
-    lastName: personName('Ingresá tu apellido (hasta 80 caracteres).'),
-    dni,
-    birthDate,
-    address: text(5, 200, 'Ingresá tu dirección (entre 5 y 200 caracteres).'),
-    phone: phone('Ingresá tu celular con código de área (10 a 15 números).'),
+    ...personFields,
     email: z
       .string('Ingresá un email válido.')
       .trim()
@@ -37,12 +44,7 @@ const registerSchema = z
       .max(256, { error: PASSWORD_ERROR, abort: true })
       .refine(isStrongPassword, PASSWORD_ERROR),
     passwordConfirm: z.string('Repetí la contraseña.'),
-    // Se validan abajo y solo si es menor: a un adulto no se le rechaza por esto.
-    guardianName: z.any().optional(),
-    guardianPhone: z.any().optional(),
-    acceptTerms: z.literal(true, 'Para registrarte hace falta aceptar los términos y condiciones.'),
-    consent: z.literal(true, 'Para registrarte hace falta aceptar el uso de los datos.'),
-    photoConsent: z.boolean('La autorización de fotos no es válida.').default(false),
+    ...consentFields,
   })
   .transform(({ passwordConfirm, acceptTerms: _terms, consent: _consent, ...data }, ctx) => {
     if (passwordConfirm !== data.password) {
@@ -52,13 +54,14 @@ const registerSchema = z
         message: 'Las contraseñas no coinciden.',
       });
     }
-    const isMinor = ageOf(data.birthDate) < 18;
-    for (const [field, schema] of Object.entries(guardianFields)) {
-      const parsed = isMinor ? schema.safeParse(data[field]) : { success: true, data: null };
-      if (parsed.success) data[field] = parsed.data;
-      else ctx.addIssue({ code: 'custom', path: [field], message: parsed.error.issues[0].message });
-    }
     return data;
   });
 
-module.exports = { loginSchema, registerSchema };
+/** Sin email ni contraseña: el email sale de la cookie que se creó al volver de Google. */
+const googleRegisterSchema = z
+  .object({ ...personFields, ...consentFields })
+  .transform(({ acceptTerms: _terms, consent: _consent, ...data }) => data);
+
+const googleStartSchema = z.object({ intent: z.enum(['login', 'link']) });
+
+module.exports = { loginSchema, registerSchema, googleRegisterSchema, googleStartSchema };

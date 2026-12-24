@@ -1,26 +1,19 @@
 const prisma = require('../config/prisma');
 const { decrypt } = require('../utils/cryptoAtRest');
 const { audit } = require('../utils/auditLog');
-const { ageOf } = require('../utils/age');
+const { isoDay, ageFrom, parseId } = require('../utils/memberView');
 
 const PAGE_SIZE = 20;
 const isMember = { role: 'MEMBER', datosRegistrado: { isNot: null } };
 
-// @db.Date vuelve como medianoche UTC.
-const isoDay = (date) => date.toISOString().slice(0, 10);
-
 function ageFields(birthDate) {
-  const age = ageOf(isoDay(birthDate));
-  return { age, isMinor: age < 18 };
+  const age = ageFrom(birthDate);
+  // Las cuentas de menores son de antes de que se anotaran las familias.
+  return { age, isMinor: age < 18, needsReview: age < 18 };
 }
 
 function notFound(res) {
   return res.status(404).json({ message: 'Registrado no encontrado' });
-}
-
-/** null si no puede ser un id: así un valor raro es un 404 y no un error de la base. */
-function parseId(value) {
-  return /^\d{1,9}$/.test(value) ? Number(value) : null;
 }
 
 async function searchMembers(req, res, next) {
@@ -51,6 +44,7 @@ async function searchMembers(req, res, next) {
           datosRegistrado: {
             select: { firstName: true, lastName: true, birthDate: true, phone: true },
           },
+          _count: { select: { integrantes: { where: { titularId: null, deactivatedAt: null } } } },
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
         skip: (page - 1) * PAGE_SIZE,
@@ -61,7 +55,7 @@ async function searchMembers(req, res, next) {
     ]);
 
     res.json({
-      items: users.map(({ id, email, createdAt, datosRegistrado: d }) => ({
+      items: users.map(({ id, email, createdAt, datosRegistrado: d, _count }) => ({
         id,
         firstName: d.firstName,
         lastName: d.lastName,
@@ -69,6 +63,7 @@ async function searchMembers(req, res, next) {
         phone: d.phone,
         email,
         createdAt,
+        childrenCount: _count.integrantes,
       })),
       page,
       pageSize: PAGE_SIZE,
@@ -87,7 +82,25 @@ async function getMember(req, res, next) {
 
     const user = await prisma.usuario.findFirst({
       where: { id, ...isMember },
-      select: { id: true, email: true, createdAt: true, datosRegistrado: true },
+      select: {
+        id: true,
+        email: true,
+        createdAt: true,
+        googleSub: true,
+        datosRegistrado: true,
+        integrantes: {
+          select: {
+            id: true,
+            titularId: true,
+            firstName: true,
+            lastName: true,
+            birthDate: true,
+            stageSlug: true,
+            deactivatedAt: true,
+          },
+          orderBy: { id: 'asc' },
+        },
+      },
     });
     if (!user) return notFound(res);
 
@@ -113,6 +126,16 @@ async function getMember(req, res, next) {
       photoConsentAt: d.photoConsentAt,
       photoConsentRevokedAt: d.photoConsentRevokedAt,
       createdAt: user.createdAt,
+      googleLinked: user.googleSub !== null,
+      children: user.integrantes.map((m) => ({
+        id: m.id,
+        firstName: m.firstName,
+        lastName: m.lastName,
+        age: ageFrom(m.birthDate),
+        stageSlug: m.stageSlug,
+        isSelf: m.titularId !== null,
+        deactivatedAt: m.deactivatedAt,
+      })),
     });
   } catch (err) {
     next(err);

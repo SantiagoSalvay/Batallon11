@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import { ArrowRight, CalendarDays, FileText, Images } from 'lucide-react';
+import { ArrowRight, CalendarDays, ClipboardCheck, FileText, Images, UsersRound } from 'lucide-react';
 import { asset } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { glowColorForStage, logoForStage } from '../../lib/stageAssets.js';
@@ -179,12 +179,20 @@ function CoordinatorHome({ stage }) {
           <p className="mt-1 text-lg text-slate-700">{stage.motto}</p>
         </div>
       </header>
-      <Actions
-        items={[
-          { to: '/admin/publicaciones-etapa?nuevo=1', label: 'Nueva publicación', help: 'Una novedad de tu etapa', Icon: FileText },
-          { to: '/admin/galeria-etapa?nuevo=1', label: 'Subir una foto', help: 'Para la galería de tu etapa', Icon: Images },
-        ]}
-      />
+      <div className="space-y-3 sm:space-y-4">
+        <Actions
+          items={[
+            { to: '/admin/asistencia', label: 'Asistencia', help: 'Tomar lista los sábados', Icon: ClipboardCheck },
+            { to: '/admin/chicos', label: 'Mis chicos', help: 'Contactos y salud de tu etapa', Icon: UsersRound },
+          ]}
+        />
+        <Actions
+          items={[
+            { to: '/admin/publicaciones-etapa?nuevo=1', label: 'Nueva publicación', help: 'Una novedad de tu etapa', Icon: FileText },
+            { to: '/admin/galeria-etapa?nuevo=1', label: 'Subir una foto', help: 'Para la galería de tu etapa', Icon: Images },
+          ]}
+        />
+      </div>
       <div className="grid gap-10 lg:grid-cols-2">
         <RecentPosts url="/stage-posts" params={params} to="/admin/publicaciones-etapa" />
         <RecentPhotos url="/stage-gallery" params={params} to="/admin/galeria-etapa" />

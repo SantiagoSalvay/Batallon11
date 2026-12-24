@@ -98,7 +98,8 @@ export function ItemRow({ image, title, pill, detail, onEdit, onDelete }) {
 
 /**
  * Confirmación antes de borrar. `target` es { url, title, name } o null; `text` reemplaza el texto.
- * Para otra acción: `method`, `confirmLabel`, `busyLabel` y `failText`.
+ * Para otra acción: `run` o `method`, `confirmLabel`, `cancelLabel`, `busyLabel` y `failText`; `list` son
+ * nombres para mostrar y `safe` saca el rojo del botón.
  */
 export function DeleteDialog({ target, onClose, onDeleted }) {
   const ref = useRef(null);
@@ -118,9 +119,9 @@ export function DeleteDialog({ target, onClose, onDeleted }) {
     setBusy(true);
     setError(null);
     try {
-      await api[target.method ?? 'delete'](target.url);
+      await (target.run ? target.run() : api[target.method ?? 'delete'](target.url));
       onClose();
-      await onDeleted();
+      await onDeleted?.();
     } catch (err) {
       setError(errorMessage(err, target.failText ?? 'No se pudo eliminar.'));
     } finally {
@@ -144,6 +145,13 @@ export function DeleteDialog({ target, onClose, onDeleted }) {
           </>
         )}
       </p>
+      {target?.list && (
+        <ul tabIndex={0} aria-label="Nombres" className="mt-3 max-h-56 list-disc space-y-1 overflow-y-auto pl-5 font-semibold [overflow-wrap:anywhere]">
+          {target.list.map((name, i) => (
+            <li key={i}>{name}</li>
+          ))}
+        </ul>
+      )}
       {error && (
         <div className="mt-4">
           <Notice type="error">{error}</Notice>
@@ -151,9 +159,9 @@ export function DeleteDialog({ target, onClose, onDeleted }) {
       )}
       <div className="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
         <button type="button" onClick={onClose} disabled={busy} className="public-button-outline !w-full sm:!w-fit">
-          No, dejarlo
+          {target?.cancelLabel ?? 'No, dejarlo'}
         </button>
-        <button type="button" onClick={confirmDelete} disabled={busy} className="panel-boton-borrar">
+        <button type="button" onClick={confirmDelete} disabled={busy} className={target?.safe ? 'panel-guardar' : 'panel-boton-borrar'}>
           {busy ? (target?.busyLabel ?? 'Eliminando…') : (target?.confirmLabel ?? 'Sí, eliminar')}
         </button>
       </div>

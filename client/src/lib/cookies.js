@@ -27,6 +27,21 @@ export const COOKIES = [
     duration: '24 horas',
   },
   {
+    name: 'b11_google',
+    kind: 'Cookie',
+    owner: OWN,
+    purpose: 'Que la ida y vuelta con Google sea segura. Solo aparece si tocás el botón de Google.',
+    duration: '10 minutos, o hasta que volvés de Google',
+  },
+  {
+    name: 'b11_google_alta',
+    kind: 'Cookie',
+    owner: OWN,
+    purpose:
+      'Recordar, cifrados, el nombre, el email y el identificador que mandó Google mientras terminás de registrarte.',
+    duration: '15 minutos, o hasta que te registrás o iniciás sesión',
+  },
+  {
     name: 'batallon11-dark-mode',
     kind: STORAGE,
     owner: OWN,

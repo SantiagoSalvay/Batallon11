@@ -1,3 +1,47 @@
 const router = require('express').Router();
+const {
+  loadActiveMember,
+  loadMemberForPhotos,
+  loadAnyMember,
+  getFamily,
+  requireAdultAccount,
+  updateAccount,
+  addMember,
+  updateMember,
+  setPhotoConsent,
+  saveHealth,
+  deleteHealth,
+  deactivateMember,
+} = require('../controllers/familyController');
+const { authRequired, requireRole } = require('../middleware/auth');
+const { validateBody } = require('../middleware/validateRequest');
+const {
+  accountSchema,
+  addMemberSchema,
+  updateChildSchema,
+  updateSelfSchema,
+  photoConsentSchema,
+  healthSchema,
+} = require('../schemas/familySchemas');
+
+router.use(authRequired, requireRole('MEMBER'));
+
+router.get('/', getFamily);
+// Antes de validar: a un menor se le explica por qué, sea cual sea la fecha que mande.
+router.put('/account', requireAdultAccount, validateBody(accountSchema), updateAccount);
+router.post('/members', validateBody(addMemberSchema), addMember);
+
+// La persona se busca antes de validar: lo ajeno es 404 aunque los datos estén mal.
+router.put(
+  '/members/:id',
+  loadActiveMember,
+  (req, res, next) =>
+    validateBody(req.member.titularId === null ? updateChildSchema : updateSelfSchema)(req, res, next),
+  updateMember
+);
+router.put('/members/:id/photo-consent', loadMemberForPhotos, validateBody(photoConsentSchema), setPhotoConsent);
+router.put('/members/:id/health', loadActiveMember, validateBody(healthSchema), saveHealth);
+router.delete('/members/:id/health', loadAnyMember, deleteHealth);
+router.post('/members/:id/deactivate', loadActiveMember, deactivateMember);
 
 module.exports = router;
