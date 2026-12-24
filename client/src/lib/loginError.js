@@ -1,4 +1,4 @@
-/** Mensaje para quien intenta entrar al panel, según lo que respondió la API. */
+/** Mensaje para quien intenta iniciar sesión, según lo que respondió la API. */
 export function loginErrorMessage(err, withCode = false) {
   const { status, headers } = err.response || {};
   if (!status) return 'No hay conexión con el servidor. Revisá tu internet y probá de nuevo.';

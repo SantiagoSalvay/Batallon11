@@ -62,7 +62,10 @@ function requireStageScope(req, res, next) {
   if (!req.user) {
     return res.status(401).json({ message: 'No autenticado' });
   }
-  if (req.user.role !== 'COORDINATOR') return next();
+  if (['ADMIN', 'EDITOR'].includes(req.user.role)) return next();
+  if (req.user.role !== 'COORDINATOR') {
+    return res.status(403).json({ message: 'No autorizado' });
+  }
 
   if (!req.user.stageSlug) {
     return res.status(403).json({ message: 'Coordinador sin etapa asignada' });

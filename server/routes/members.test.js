@@ -1,0 +1,245 @@
+const express = require('express');
+const cookieParser = require('cookie-parser');
+
+process.env.JWT_SECRET = 'x'.repeat(40);
+process.env.TOTP_ENCRYPTION_KEY = 'k'.repeat(40);
+
+const { encrypt } = require('../utils/cryptoAtRest');
+const { signAccessToken } = require('../utils/tokens');
+
+const STAFF = { ADMIN: 1, EDITOR: 2, COORDINATOR: 3 };
+const account = (id, role) => ({
+  id,
+  role,
+  email: `u${id}@example.com`,
+  name: 'Lucía',
+  stageSlug: role === 'COORDINATOR' ? 'soles' : null,
+  tokenVersion: 0,
+  password: 'hash-secreto',
+  totpSecret: 'totp-secreto',
+  createdAt: new Date('2026-01-02T03:04:05Z'),
+});
+const memberRow = {
+  ...account(10, 'MEMBER'),
+  datosRegistrado: {
+    userId: 10,
+    firstName: 'Lucía',
+    lastName: 'Pérez',
+    dniEncrypted: encrypt('30111222'),
+    birthDate: new Date('1990-05-10'),
+    address: 'Calle Inventada 123',
+    phone: '3515550101',
+    guardianName: null,
+    guardianPhone: null,
+    consentAt: new Date('2026-01-02T03:04:05Z'),
+  },
+};
+let users;
+
+// Como Prisma: devuelve solo lo pedido en select.
+function pick(row, select) {
+  if (!row || !select) return row ?? null;
+  return Object.fromEntries(
+    Object.entries(select).map(([k, v]) => [k, v === true ? row[k] : pick(row[k], v.select)])
+  );
+}
+const usuario = {
+  findUnique: vi.fn(async ({ where, select }) => pick(users.find((u) => u.id === where.id), select)),
+  findFirst: vi.fn(async ({ where, select }) =>
+    pick(users.find((u) => u.id === where.id && u.role === where.role), select)
+  ),
+  findMany: vi.fn(async ({ where, select }) =>
+    users.filter((u) => u.role === where.role).map((u) => pick(u, select))
+  ),
+  count: vi.fn(async ({ where }) => users.filter((u) => u.role === where.role).length),
+  deleteMany: vi.fn(async ({ where }) => {
+    const kept = users.filter((u) => u.id !== where.id || u.role !== where.role);
+    const count = users.length - kept.length;
+    users = kept;
+    return { count };
+  }),
+};
+const draft = { id: 1, published: false, stageSlug: null, imagenes: [] };
+const publicacion = { findUnique: vi.fn(async () => draft), findMany: vi.fn(async () => [draft]) };
+// Los demás modelos no existen: si un rechazo llegara a un controlador, daría 500 y no 403.
+globalThis.__batallonPrisma = {
+  usuario,
+  publicacion,
+  jtiAccesoRevocado: { findUnique: async () => null },
+};
+
+const ROUTERS = {
+  posts: require('./posts'),
+  'stage-posts': require('./stagePosts'),
+  gallery: require('./gallery'),
+  'stage-gallery': require('./stageGallery'),
+  events: require('./events'),
+  stages: require('./stages'),
+};
+
+let server;
+let base;
+let logs;
+
+function call(method, path, role, body) {
+  const id = STAFF[role] ?? 10;
+  return fetch(`${base}/api/${path}`, {
+    method,
+    headers: {
+      ...(body && { 'Content-Type': 'application/json' }),
+      ...(role && { Cookie: `b11_access=${signAccessToken({ id, tokenVersion: 0 }, `j${id}`)}` }),
+    },
+    body: body && JSON.stringify(body),
+  });
+}
+
+beforeAll(async () => {
+  const app = express();
+  app.use(cookieParser(), express.json());
+  for (const [name, router] of Object.entries(ROUTERS)) app.use(`/api/${name}`, router);
+  app.use('/api/members', require('./members'));
+  app.use(require('../middleware/errorHandler'));
+  await new Promise((r) => (server = app.listen(0, '127.0.0.1', r)));
+  base = `http://127.0.0.1:${server.address().port}`;
+});
+afterAll(() => server.close());
+beforeEach(() => {
+  users = [...Object.entries(STAFF).map(([role, id]) => account(id, role)), memberRow];
+  logs = [];
+  for (const m of ['log', 'error']) {
+    vi.spyOn(console, m).mockImplementation((...args) => logs.push(require('util').inspect(args)));
+  }
+  vi.clearAllMocks();
+});
+
+describe('un MEMBER no entra al panel', () => {
+  const { authRequired } = require('../middleware/auth');
+  // Todas las rutas que escriben o piden sesión, sacadas de los propios routers.
+  const guarded = Object.entries(ROUTERS).flatMap(([name, router]) =>
+    router.stack.flatMap(({ route }) =>
+      Object.keys(route.methods)
+        .filter((m) => m !== 'get' || route.stack.some((l) => l.handle === authRequired))
+        .map((m) => [m.toUpperCase(), `${name}${route.path.replace(':id', '1')}`])
+    )
+  );
+
+  test('se recorren todas', () => expect(guarded).toHaveLength(16));
+
+  test.each(guarded)('%s /api/%s', async (method, path) => {
+    const query = method === 'GET' ? '?stageSlug=soles' : '';
+    expect((await call(method, path + query, 'MEMBER')).status).toBe(403);
+    expect((await call(method, path + query)).status).toBe(401);
+    expect(publicacion.findMany).not.toHaveBeenCalled();
+  });
+
+  test('no ve borradores, y el equipo sí', async () => {
+    expect((await call('GET', 'posts?drafts=1', 'MEMBER')).status).toBe(403);
+    expect((await call('GET', 'posts/1', 'MEMBER')).status).toBe(404);
+    expect((await call('GET', 'posts/1', 'EDITOR')).status).toBe(200);
+    expect((await call('GET', 'stage-posts?stageSlug=soles', 'COORDINATOR')).status).toBe(200);
+  });
+});
+
+describe('/api/members', () => {
+  test.each([
+    ['POST', 'members/search', {}],
+    ['GET', 'members/10'],
+    ['DELETE', 'members/10'],
+  ])('%s /api/%s es solo para ADMIN', async (method, path, body) => {
+    expect((await call(method, path, undefined, body)).status).toBe(401);
+    for (const role of ['EDITOR', 'COORDINATOR', 'MEMBER']) {
+      expect((await call(method, path, role, body)).status).toBe(403);
+    }
+    expect(users).toHaveLength(4);
+    expect(usuario.findMany).not.toHaveBeenCalled();
+    expect(usuario.findFirst).not.toHaveBeenCalled();
+  });
+
+  test('la lista no trae DNI ni dirección, ni se los pide a la base', async () => {
+    const res = await call('POST', 'members/search', 'ADMIN', { q: ' lu_c  PÉREZ ', page: 2 });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      items: [
+        {
+          id: 10,
+          firstName: 'Lucía',
+          lastName: 'Pérez',
+          age: expect.any(Number),
+          isMinor: false,
+          phone: '3515550101',
+          email: 'u10@example.com',
+          createdAt: '2026-01-02T03:04:05.000Z',
+        },
+      ],
+      page: 2,
+      pageSize: 20,
+      total: 1,
+      totalMembers: 1,
+    });
+    const query = usuario.findMany.mock.calls[0][0];
+    expect(query.select).toEqual({
+      id: true,
+      email: true,
+      createdAt: true,
+      datosRegistrado: {
+        select: { firstName: true, lastName: true, birthDate: true, phone: true },
+      },
+    });
+    expect(query).toMatchObject({ skip: 20, take: 20 });
+    // Una condición por palabra, con los comodines de LIKE escapados.
+    expect(query.where.role).toBe('MEMBER');
+    expect(query.where.AND.map((w) => w.OR[1].email.contains)).toEqual(['lu\\_c', 'PÉREZ']);
+  });
+
+  test.each([{ q: 'a'.repeat(101) }, { page: 0 }, { page: 1.5 }, { q: 'a\u0000' }])(
+    'búsqueda inválida %#',
+    async (body) => {
+      expect((await call('POST', 'members/search', 'ADMIN', body)).status).toBe(400);
+    }
+  );
+
+  test('la ficha descifra el DNI, no trae secretos y audita solo ids', async () => {
+    const res = await call('GET', 'members/10', 'ADMIN');
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({
+      id: 10,
+      firstName: 'Lucía',
+      lastName: 'Pérez',
+      email: 'u10@example.com',
+      phone: '3515550101',
+      address: 'Calle Inventada 123',
+      dni: '30111222',
+      birthDate: '1990-05-10',
+      age: expect.any(Number),
+      isMinor: false,
+      guardianName: null,
+      guardianPhone: null,
+      consentAt: '2026-01-02T03:04:05.000Z',
+      createdAt: '2026-01-02T03:04:05.000Z',
+    });
+    const out = logs.join('\n');
+    expect(out).toContain('"action":"member.view"');
+    expect(out).toContain('"memberId":10');
+    expect(out).not.toMatch(/Lucía|Pérez|30111222|3515550101|@example/);
+  });
+
+  test.each(['1', '999', 'abc', '99999999999', '-1'])('la ficha %s da 404', async (id) => {
+    expect((await call('GET', `members/${id}`, 'ADMIN')).status).toBe(404);
+  });
+
+  test('elimina a un registrado y nunca a una cuenta del equipo', async () => {
+    for (const id of Object.values(STAFF)) {
+      expect((await call('DELETE', `members/${id}`, 'ADMIN')).status).toBe(403);
+    }
+    expect(users).toHaveLength(4);
+
+    const res = await call('DELETE', 'members/10', 'ADMIN');
+    expect(await res.json()).toEqual({ ok: true });
+    expect(users.map((u) => u.id)).toEqual([1, 2, 3]);
+    expect(usuario.deleteMany).toHaveBeenLastCalledWith({ where: { id: 10, role: 'MEMBER' } });
+    expect(logs.join('\n')).toContain('"action":"member.delete"');
+
+    expect((await call('DELETE', 'members/10', 'ADMIN')).status).toBe(404);
+    expect((await call('DELETE', 'members/abc', 'ADMIN')).status).toBe(404);
+  });
+});

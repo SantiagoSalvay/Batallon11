@@ -30,6 +30,7 @@ const stagePostRoutes = require('./routes/stagePosts');
 const galleryRoutes = require('./routes/gallery');
 const stageGalleryRoutes = require('./routes/stageGallery');
 const eventRoutes = require('./routes/events');
+const memberRoutes = require('./routes/members');
 
 const app = express();
 app.disable('x-powered-by');
@@ -197,6 +198,7 @@ app.use('/api/stage-posts', stagePostRoutes);
 app.use('/api/gallery', galleryRoutes);
 app.use('/api/stage-gallery', stageGalleryRoutes);
 app.use('/api/events', eventRoutes);
+app.use('/api/members', memberRoutes);
 
 app.use((req, res, _next) => {
   res.status(404).json({
@@ -229,7 +231,11 @@ const server = app.listen(PORT, HOST, () => {
   usersReady();
   if (process.env.NODE_ENV !== 'test') {
     setInterval(
-      () => cleanupExpiredRecords().catch(() => {}),
+      () =>
+        cleanupExpiredRecords().catch((err) => {
+          // eslint-disable-next-line no-console
+          console.error('[cleanup] error:', err.message);
+        }),
       24 * 60 * 60 * 1000
     );
   }

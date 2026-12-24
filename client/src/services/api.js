@@ -46,12 +46,42 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+// Marca sin datos: en el sitio público evita pedir una renovación por cada visita anónima.
+const SESSION_MARK = 'batallon11-sesion';
+
+export function mayHaveSession() {
+  try {
+    return localStorage.getItem(SESSION_MARK) === '1';
+  } catch {
+    return false;
+  }
+}
+
+export function markSession(active) {
+  try {
+    if (active) localStorage.setItem(SESSION_MARK, '1');
+    else localStorage.removeItem(SESSION_MARK);
+  } catch {
+    // ignorar
+  }
+}
+
 // El refresh token rota en cada uso: los 401 simultáneos esperan la misma renovación.
 let refreshing = null;
 const refreshSession = () => {
-  refreshing ??= api.post('/auth/refresh').finally(() => {
-    refreshing = null;
-  });
+  refreshing ??= api
+    .post('/auth/refresh')
+    .then(
+      () => markSession(true),
+      (err) => {
+        // Sin conexión o con el servidor caído la sesión puede seguir viva.
+        if (err.response?.status === 401) markSession(false);
+        throw err;
+      }
+    )
+    .finally(() => {
+      refreshing = null;
+    });
   return refreshing;
 };
 
@@ -78,9 +108,9 @@ api.interceptors.response.use(
       if (
         url.includes('/auth/login') ||
         url.includes('/auth/refresh') ||
-        // En el sitio público un 401 es lo normal; en el panel, al recargar con el
-        // access token vencido hay que renovar y no cerrar la sesión.
-        (url.includes('/auth/me') && !inPanel())
+        // Para un visitante anónimo un 401 es lo normal; en el panel, o si hubo sesión,
+        // el access token puede estar vencido y hay que renovar.
+        (url.includes('/auth/me') && !inPanel() && !mayHaveSession())
       ) {
         return Promise.reject(error);
       }

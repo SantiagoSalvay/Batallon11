@@ -195,7 +195,8 @@ function CoordinatorHome({ stage }) {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  if (user?.role !== 'COORDINATOR') return <AdminHome />;
+  if (['ADMIN', 'EDITOR'].includes(user?.role)) return <AdminHome />;
+  if (user?.role !== 'COORDINATOR') return null;
   const stage = localStageBySlug(user.stageSlug);
   return stage ? <CoordinatorHome stage={stage} /> : <NoStage />;
 }

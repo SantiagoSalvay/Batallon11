@@ -17,7 +17,12 @@ const {
 const { MAX_POST_IMAGES } = require('../utils/publicacionApi');
 
 // Sólo la usa el panel; el sitio lee /api/stages/:slug/posts.
-router.get('/', authRequired, listStagePostsByStageSlug);
+router.get(
+  '/',
+  authRequired,
+  requireRole('ADMIN', 'EDITOR', 'COORDINATOR'),
+  listStagePostsByStageSlug
+);
 router.post(
   '/',
   authRequired,

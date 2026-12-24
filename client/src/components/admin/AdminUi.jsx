@@ -96,7 +96,7 @@ export function ItemRow({ image, title, pill, detail, onEdit, onDelete }) {
   );
 }
 
-/** Confirmación antes de borrar. `target` es { url, title, name } o null. */
+/** Confirmación antes de borrar. `target` es { url, title, name } o null; `text` reemplaza el texto. */
 export function DeleteDialog({ target, onClose, onDeleted }) {
   const ref = useRef(null);
   const [busy, setBusy] = useState(false);
@@ -134,8 +134,12 @@ export function DeleteDialog({ target, onClose, onDeleted }) {
         <img src={asset(target.image)} alt="" className="mt-4 h-32 rounded object-cover" />
       )}
       <p className="mt-2 break-words text-slate-700">
-        {target?.name ? `“${target.name}” se borra del sitio.` : 'Se borra del sitio.'} {target?.note} No se puede
-        deshacer.
+        {target?.text ?? (
+          <>
+            {target?.name ? `“${target.name}” se borra del sitio.` : 'Se borra del sitio.'} {target?.note} No se puede
+            deshacer.
+          </>
+        )}
       </p>
       {error && (
         <div className="mt-4">

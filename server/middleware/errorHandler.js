@@ -1,10 +1,21 @@
 const isProd = process.env.NODE_ENV === 'production';
 
+/**
+ * El mensaje de Prisma y el del parser JSON (y su `body`) pueden traer lo que mandó
+ * la persona. De esos errores se registra solo el tipo, el código y dónde pasó.
+ */
+function loggable(err) {
+  const isParserError = err.body !== undefined;
+  if (!isParserError && !/^PrismaClient(Known|Unknown|Validation)/.test(err.name)) return err;
+  const frames = (err.stack || '').split('\n').filter((l) => /^\s+at .*:\d+:\d+\)?$/.test(l));
+  return [`${err.name} ${err.code || err.type || ''}`, ...frames].join('\n');
+}
+
 function errorHandler(err, req, res, _next) {
   const requestId = req.correlationId;
 
   // eslint-disable-next-line no-console
-  console.error('[error]', requestId || '-', err);
+  console.error('[error]', requestId || '-', loggable(err));
 
   res.set('Cache-Control', 'no-store');
 
@@ -25,6 +36,10 @@ function errorHandler(err, req, res, _next) {
   }
   if (err.code?.startsWith?.('P2')) {
     return res.status(400).json({ message: 'Error en los datos enviados.', requestId });
+  }
+
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ message: 'El cuerpo no es JSON válido.', requestId });
   }
 
   if (err.name === 'MulterError') {

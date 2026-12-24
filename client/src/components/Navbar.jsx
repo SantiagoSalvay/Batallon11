@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { EMBLEMA } from '../lib/stageAssets.js';
 import { useEscape } from '../lib/useEscape.js';
+import { useAuth } from '../context/AuthContext.jsx';
 import { usePageBackground } from '../context/PageBackgroundContext.jsx';
+import { mayHaveSession } from '../services/api.js';
 
 const links = [
   { target: 'top', label: 'Inicio' },
@@ -13,7 +15,7 @@ const links = [
   { target: 'contacto', label: 'Contacto' },
 ];
 
-const LOGIN = { to: '/p', label: 'Iniciar sesión' };
+const LOGIN = { to: '/iniciar-sesion', label: 'Iniciar sesión' };
 const REGISTER = { to: '/registro', label: 'Registrarse' };
 
 function scrollToTarget(target) {
@@ -59,6 +61,10 @@ export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const { darkMode } = usePageBackground();
+  const { user, loading, logout } = useAuth();
+  const member = user?.role === 'MEMBER' ? user : null;
+  // Con una sesión por confirmar, los botones guardan el lugar pero no se muestran.
+  const accountClass = loading && mayHaveSession() ? 'invisible' : '';
   // Solo la portada tiene un fondo oscuro detrás de la barra.
   const scrolled = pastTop || location.pathname !== '/';
 
@@ -107,6 +113,12 @@ export default function Navbar() {
     ? 'text-white/90 hover:bg-white/10 hover:text-white'
     : 'text-slate-700 hover:bg-petrol-900/10 hover:text-petrol-950';
 
+  const outlineClass = `whitespace-nowrap rounded-md border px-3.5 py-2 text-sm font-bold transition-colors ${
+    solid && !darkMode
+      ? 'border-petrol-900 text-petrol-900 hover:bg-petrol-900 hover:text-white'
+      : 'border-white/60 text-white hover:bg-white hover:text-petrol-950'
+  }`;
+
   return (
     <header
       className={`fixed inset-x-0 top-0 z-40 border-b transition-colors duration-300 ${
@@ -141,23 +153,29 @@ export default function Navbar() {
 
           <DarkModeToggle scrolled={solid} darkMode={darkMode} />
 
-          <div className="ml-2 hidden items-center gap-2 lg:flex">
-            <Link
-              to={LOGIN.to}
-              className={`whitespace-nowrap rounded-md border px-3.5 py-2 text-sm font-bold transition-colors ${
-                solid && !darkMode
-                  ? 'border-petrol-900 text-petrol-900 hover:bg-petrol-900 hover:text-white'
-                  : 'border-white/60 text-white hover:bg-white hover:text-petrol-950'
-              }`}
-            >
-              {LOGIN.label}
-            </Link>
-            <Link
-              to={REGISTER.to}
-              className="public-button-sol whitespace-nowrap border border-transparent px-3.5 py-2 hover:bg-petrol-300"
-            >
-              {REGISTER.label}
-            </Link>
+          <div className={`ml-2 hidden items-center gap-2 lg:flex ${accountClass}`}>
+            {member ? (
+              <>
+                <span className="max-w-24 truncate text-sm font-bold xl:max-w-40" title={member.name}>
+                  {member.name}
+                </span>
+                <button type="button" onClick={logout} className={outlineClass}>
+                  Cerrar sesión
+                </button>
+              </>
+            ) : (
+              <>
+                <Link to={LOGIN.to} className={outlineClass}>
+                  {LOGIN.label}
+                </Link>
+                <Link
+                  to={REGISTER.to}
+                  className="public-button-sol whitespace-nowrap border border-transparent px-3.5 py-2 hover:bg-petrol-300"
+                >
+                  {REGISTER.label}
+                </Link>
+              </>
+            )}
           </div>
 
           <button
@@ -194,14 +212,25 @@ export default function Navbar() {
               </a>
             ))}
             <div
-              className={`mt-3 grid grid-cols-2 gap-3 border-t pt-5 ${darkMode ? 'border-noche-700' : 'border-slate-200'}`}
+              className={`mt-3 grid grid-cols-2 items-center gap-3 border-t pt-5 ${darkMode ? 'border-noche-700' : 'border-slate-200'} ${accountClass}`}
             >
-              <Link to={LOGIN.to} className="public-button-outline !w-full">
-                {LOGIN.label}
-              </Link>
-              <Link to={REGISTER.to} className="public-button-sol hover:bg-petrol-300">
-                {REGISTER.label}
-              </Link>
+              {member ? (
+                <>
+                  <span className="truncate px-3 font-bold">{member.name}</span>
+                  <button type="button" onClick={logout} className="public-button-outline !w-full">
+                    Cerrar sesión
+                  </button>
+                </>
+              ) : (
+                <>
+                  <Link to={LOGIN.to} className="public-button-outline !w-full">
+                    {LOGIN.label}
+                  </Link>
+                  <Link to={REGISTER.to} className="public-button-sol hover:bg-petrol-300">
+                    {REGISTER.label}
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </nav>

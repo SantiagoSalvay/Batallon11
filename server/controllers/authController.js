@@ -19,7 +19,7 @@ const {
   clearCookieOptions,
 } = require('../config/cookies');
 const { ensureCsrfCookie, generateCsrfValue } = require('../middleware/csrf');
-const { decrypt } = require('../utils/cryptoAtRest');
+const { encrypt, decrypt } = require('../utils/cryptoAtRest');
 const { verifyTotpAntiReplay } = require('../utils/totpSecurity');
 const { audit, maskEmail } = require('../utils/auditLog');
 const { usersReady } = require('../lib/syncUsers');
@@ -30,6 +30,9 @@ const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString('hex'), 10);
 
 // Dos pestañas pueden renovar a la vez con el mismo token; eso no es un robo.
 const REFRESH_RACE_MS = 30_000;
+
+// Piso de duración del registro: tapa lo que tarda el alta, que un email repetido no hace.
+const REGISTER_MIN_MS = 600;
 
 async function verifyTurnstileIfConfigured(token, remoteip) {
   const secret = process.env.TURNSTILE_SECRET_KEY?.trim();
@@ -182,6 +185,47 @@ async function login(req, res, next) {
   }
 }
 
+async function register(req, res, next) {
+  try {
+    const { email, password, dni, birthDate, ...personal } = req.body;
+
+    await usersReady();
+    const started = Date.now();
+    const existing = await prisma.usuario.findUnique({ where: { email }, select: { id: true } });
+    const hash = await bcrypt.hash(password, 10);
+
+    if (!existing) {
+      try {
+        const user = await prisma.usuario.create({
+          data: {
+            email,
+            password: hash,
+            name: personal.firstName,
+            role: 'MEMBER',
+            datosRegistrado: {
+              create: {
+                ...personal,
+                dniEncrypted: encrypt(dni),
+                birthDate: new Date(birthDate),
+              },
+            },
+          },
+          select: { id: true },
+        });
+        audit(req, 'auth.register', { newUserId: user.id });
+      } catch (err) {
+        // Otro registro ganó la carrera por el mismo email: es un email repetido más.
+        if (err.code !== 'P2002') throw err;
+      }
+    }
+
+    await new Promise((r) => setTimeout(r, started + REGISTER_MIN_MS - Date.now()));
+    res.status(201).json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+}
+
 async function refresh(req, res, next) {
   try {
     const raw = req.cookies?.[COOKIE_REFRESH];
@@ -329,4 +373,4 @@ async function me(req, res) {
   res.json({ user: req.user });
 }
 
-module.exports = { login, refresh, logout, prepare, me };
+module.exports = { login, register, refresh, logout, prepare, me };

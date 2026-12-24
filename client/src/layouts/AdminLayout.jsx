@@ -11,6 +11,7 @@ import {
   LogOut,
   Moon,
   Sun,
+  Users,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { usePageBackground } from '../context/PageBackgroundContext.jsx';
@@ -22,7 +23,7 @@ import Seo from '../components/Seo.jsx';
 
 const HOME = { to: '/admin', label: 'Inicio', end: true, Icon: LayoutDashboard };
 
-const ADMIN_GROUPS = [
+const EDITOR_GROUPS = [
   { items: [HOME] },
   {
     title: 'Todo el batallón',
@@ -41,6 +42,9 @@ const ADMIN_GROUPS = [
   },
 ];
 
+const MEMBERS = { to: '/admin/registrados', label: 'Registrados', Icon: Users };
+const ADMIN_GROUPS = [...EDITOR_GROUPS, { title: 'Personas', items: [MEMBERS] }];
+
 const COORDINATOR_GROUPS = [
   { items: [HOME] },
   {
@@ -53,12 +57,17 @@ const COORDINATOR_GROUPS = [
 ];
 
 // En el celular las dos pantallas de etapa comparten botón: adentro hay pestañas.
-const ADMIN_TABS = [
+const EDITOR_TABS = [
   HOME,
-  ...ADMIN_GROUPS[1].items,
+  ...EDITOR_GROUPS[1].items,
   { to: '/admin/publicaciones-etapa', also: '/admin/galeria-etapa', label: 'Etapas', Icon: Layers },
 ];
-const COORDINATOR_TABS = [HOME, ...COORDINATOR_GROUPS[1].items];
+
+const MENUS = {
+  ADMIN: { groups: ADMIN_GROUPS, tabs: [...EDITOR_TABS, MEMBERS] },
+  EDITOR: { groups: EDITOR_GROUPS, tabs: EDITOR_TABS },
+  COORDINATOR: { groups: COORDINATOR_GROUPS, tabs: [HOME, ...COORDINATOR_GROUPS[1].items] },
+};
 
 export default function AdminLayout() {
   const { user, logout } = useAuth();
@@ -68,8 +77,7 @@ export default function AdminLayout() {
 
   const isCoordinator = user?.role === 'COORDINATOR';
   const stage = isCoordinator ? localStageBySlug(user?.stageSlug) : null;
-  const groups = isCoordinator ? COORDINATOR_GROUPS : ADMIN_GROUPS;
-  const tabs = isCoordinator ? COORDINATOR_TABS : ADMIN_TABS;
+  const { groups, tabs } = MENUS[user?.role] ?? { groups: [], tabs: [] };
   const role = roleInfo(user?.role).label;
   const emblem = logoForStage(stage) || BRAND_LOGO;
   const ThemeIcon = darkMode ? Sun : Moon;

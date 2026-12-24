@@ -41,7 +41,7 @@ function seoFiles(siteUrl) {
       this.emitFile({
         type: 'asset',
         fileName: 'robots.txt',
-        source: `${AI_DECOY}\nUser-agent: *\nAllow: /\nDisallow: /admin\nDisallow: /p/\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
+        source: `${AI_DECOY}\nUser-agent: *\nAllow: /\nDisallow: /admin\n\nSitemap: ${siteUrl}/sitemap.xml\n`,
       });
     },
     writeBundle({ dir }) {

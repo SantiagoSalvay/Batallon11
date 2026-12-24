@@ -64,6 +64,7 @@ flowchart TB
 | 📰 **Publicaciones** | Novedades generales: actividades, avisos y momentos compartidos. |
 | 📅 **Eventos** | Próximas actividades con fecha y lugar. |
 | 📍 **Ubicación y contacto** | Cómo llegar y cómo comunicarse con el grupo. |
+| 📝 **Registro** | Crear una cuenta con tus datos. Si sos menor, con los de un adulto responsable. |
 
 ### 🔐 Panel de administración (solo usuarios autorizados)
 
@@ -71,8 +72,9 @@ flowchart TB
 - 🖼️ Subir y ordenar **fotos** en las galerías.
 - 📆 Gestionar **eventos** del calendario.
 - 🔑 Acceso con usuario y contraseña; algunos roles solo editan su propia etapa.
-- 🚪 No hay ningún enlace al panel en el sitio: el acceso se abre con **Ctrl+Shift+L** desde
-  cualquier pantalla, o tocando el emblema del pie de página en el celular.
+- 👥 Ver, buscar y eliminar a las **personas registradas** (solo la administración).
+- 🚪 Se entra desde **Iniciar sesión**, en el menú. También con **Ctrl+Shift+L** o tocando el
+  emblema del pie de página en el celular. Quien se registra desde el sitio no entra al panel.
 
 ☁️ En producción las imágenes se guardan en **Amazon S3**; en desarrollo, en `server/uploads/`.
 
@@ -151,7 +153,7 @@ pnpm dev
 | Variable | Dónde | Para qué |
 | --- | --- | --- |
 | `DATABASE_URL`, `DIRECT_URL` | `server/.env` | PostgreSQL local. En Amplify no van. |
-| `JWT_SECRET`, `COOKIE_SIGNING_SECRET`, `TOTP_ENCRYPTION_KEY` | servidor | Secretos distintos entre sí, de 32 caracteres o más. |
+| `JWT_SECRET`, `COOKIE_SIGNING_SECRET`, `TOTP_ENCRYPTION_KEY` | servidor | Secretos distintos entre sí, de 32 caracteres o más. Con el último se cifran los DNI: si cambia, los guardados no se pueden leer. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | servidor | Crea o actualiza el administrador al arrancar. |
 | `COORD_HORNEROS_PASSWORD`, `COORD_CAMINANTES_PASSWORD`, `COORD_PIONEROS_PASSWORD`, `COORD_RASTREADORES_PASSWORD`, `COORD_BAQUEANOS_PASSWORD`, `COORD_SOLES_PASSWORD` | servidor | Lo mismo para cada coordinador. |
 | `VITE_MAPS_EMBED_URL`, `VITE_MAPS_OPEN_URL` | cliente | Mapa de la sede. |

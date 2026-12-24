@@ -1,6 +1,6 @@
 import { AxiosError } from 'axios';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { api } from './api.js';
+import { api, markSession, mayHaveSession } from './api.js';
 
 let requests;
 let refreshStatus;
@@ -10,6 +10,7 @@ beforeEach(() => {
   requests = [];
   refreshStatus = 200;
   session = false;
+  localStorage.clear();
   window.history.pushState({}, '', '/');
   api.defaults.adapter = async (config) => {
     requests.push(config);
@@ -64,6 +65,29 @@ describe('renovación de sesión', () => {
     window.history.pushState({}, '', '/admin');
     await expect(api.get('/auth/me')).resolves.toMatchObject({ status: 200 });
     expect(count('/auth/refresh')).toBe(1);
+  });
+
+  it('en el sitio público, /auth/me renueva si hubo una sesión', async () => {
+    markSession(true);
+    await expect(api.get('/auth/me')).resolves.toMatchObject({ status: 200 });
+    expect(count('/auth/refresh')).toBe(1);
+    expect(mayHaveSession()).toBe(true);
+  });
+
+  it('si la renovación da 401 olvida la sesión y no vuelve a intentar', async () => {
+    markSession(true);
+    refreshStatus = 401;
+    await expect(api.get('/auth/me')).rejects.toMatchObject({ response: { status: 401 } });
+    await expect(api.get('/auth/me')).rejects.toMatchObject({ response: { status: 401 } });
+    expect(count('/auth/refresh')).toBe(1);
+    expect(mayHaveSession()).toBe(false);
+  });
+
+  it('una falla del servidor al renovar no borra la marca', async () => {
+    markSession(true);
+    refreshStatus = 503;
+    await expect(api.get('/auth/me')).rejects.toMatchObject({ response: { status: 401 } });
+    expect(mayHaveSession()).toBe(true);
   });
 
   it('devuelve el error del reintento, no el 401 original', async () => {

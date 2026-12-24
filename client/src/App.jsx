@@ -14,8 +14,7 @@ const StagePublicationsPage = lazy(() => import('./pages/StagePublicationsPage.j
 const StageGalleryPage = lazy(() => import('./pages/StageGalleryPage.jsx'));
 const GalleryPage = lazy(() => import('./pages/GalleryPage.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
-const Login = lazy(() => import('./pages/Login.jsx'));
-const Register = lazy(() => import('./pages/Register.jsx'));
+const AccessLayout = lazy(() => import('./layouts/AccessLayout.jsx'));
 const AdminLayout = lazy(() => import('./layouts/AdminLayout.jsx'));
 const Dashboard = lazy(() => import('./pages/admin/Dashboard.jsx'));
 const PostsAdmin = lazy(() => import('./pages/admin/PostsAdmin.jsx'));
@@ -23,6 +22,7 @@ const StagePostsAdmin = lazy(() => import('./pages/admin/StagePostsAdmin.jsx'));
 const GalleryAdmin = lazy(() => import('./pages/admin/GalleryAdmin.jsx'));
 const StageGalleryAdmin = lazy(() => import('./pages/admin/StageGalleryAdmin.jsx'));
 const EventsAdmin = lazy(() => import('./pages/admin/EventsAdmin.jsx'));
+const MembersAdmin = lazy(() => import('./pages/admin/MembersAdmin.jsx'));
 
 export default function App() {
   return (
@@ -40,8 +40,12 @@ export default function App() {
               <Route path="*" element={<NotFound />} />
             </Route>
 
-            <Route path="/p" element={<Login />} />
-            <Route path="/registro" element={<Register />} />
+            {/* AccessLayout elige el formulario: el que sale sigue a la vista durante el cruce. */}
+            <Route element={<AccessLayout />}>
+              <Route path="/iniciar-sesion" element={null} />
+              <Route path="/registro" element={null} />
+            </Route>
+            <Route path="/p" element={<Navigate to="/iniciar-sesion" replace />} />
 
             <Route
               path="/admin"
@@ -57,6 +61,7 @@ export default function App() {
               <Route path="galeria" element={<RoleRoute allow={['ADMIN', 'EDITOR']}><GalleryAdmin /></RoleRoute>} />
               <Route path="galeria-etapa" element={<StageGalleryAdmin />} />
               <Route path="eventos" element={<RoleRoute allow={['ADMIN', 'EDITOR']}><EventsAdmin /></RoleRoute>} />
+              <Route path="registrados" element={<RoleRoute allow={['ADMIN']}><MembersAdmin /></RoleRoute>} />
             </Route>
 
             <Route path="/admin/*" element={<Navigate to="/admin" replace />} />

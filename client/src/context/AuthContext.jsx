@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import { api } from '../services/api.js';
+import { api, markSession } from '../services/api.js';
 
 const AuthContext = createContext(null);
 
@@ -32,6 +32,7 @@ export function AuthProvider({ children }) {
       totpCode,
       turnstileToken,
     });
+    markSession(true);
     setUser(data.user);
     return data.user;
   };
@@ -42,6 +43,7 @@ export function AuthProvider({ children }) {
     } catch {
       /* ignorar */
     }
+    markSession(false);
     setUser(null);
   };
 

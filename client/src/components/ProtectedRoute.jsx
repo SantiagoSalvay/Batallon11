@@ -1,5 +1,6 @@
 import { Navigate } from 'react-router';
 import { useAuth } from '../context/AuthContext.jsx';
+import { isStaff } from '../lib/roles.js';
 
 export default function ProtectedRoute({ children }) {
   const { user, loading } = useAuth();
@@ -11,7 +12,7 @@ export default function ProtectedRoute({ children }) {
       </div>
     );
   }
-  if (!user) {
+  if (!isStaff(user)) {
     return <Navigate to="/" replace />;
   }
   return children;

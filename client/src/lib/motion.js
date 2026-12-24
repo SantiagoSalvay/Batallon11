@@ -11,9 +11,13 @@
 // Salida suave, sin rebote: apropiada para un tono institucional.
 export const EASE_OUT = [0.16, 1, 0.3, 1];
 
+// Para lo que cruza la pantalla: arranca y frena parejo.
+export const EASE_IN_OUT = [0.65, 0, 0.35, 1];
+
 export const DURATION = {
   fast: 0.28,
   base: 0.55,
+  cross: 0.75,
   slow: 0.9,
 };
 

@@ -1,11 +1,11 @@
 const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
 const slowDown = require('express-slow-down');
-const { login, refresh, logout, prepare, me } = require('../controllers/authController');
+const { login, register, refresh, logout, prepare, me } = require('../controllers/authController');
 const { authRequired } = require('../middleware/auth');
 const { attachUserOptional } = require('../middleware/attachUserOptional');
 const { validateBody } = require('../middleware/validateRequest');
-const { loginSchema } = require('../schemas/authSchemas');
+const { loginSchema, registerSchema } = require('../schemas/authSchemas');
 
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -26,6 +26,14 @@ const loginSlow = slowDown({
   maxDelayMs: 2500,
 });
 
+const registerLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Demasiados registros desde esta conexión. Intentá más tarde.' },
+});
+
 const refreshLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: Number(process.env.REFRESH_RATE_LIMIT_MAX || 30),
@@ -35,12 +43,13 @@ const refreshLimiter = rateLimit({
 
 // Aca vivia POST /gate, que emitia un "gate token" a cualquiera que lo pidiera
 // y por lo tanto no agregaba ninguna barrera. El acceso al panel se apoya en la
-// contrasena, el TOTP opcional y los limites de abajo; la ruta /p del cliente
-// solo mantiene el formulario fuera de la navegacion visible.
+// contrasena, el TOTP opcional, los limites de abajo y el rol; el formulario
+// (/iniciar-sesion) es publico y tambien lo usan las cuentas MEMBER.
 
 router.get('/prepare', prepare);
 
 router.post('/login', loginSlow, loginLimiter, validateBody(loginSchema), login);
+router.post('/register', registerLimiter, validateBody(registerSchema), register);
 router.post('/refresh', refreshLimiter, refresh);
 // Sin authRequired: con el access token vencido igual hay que borrar el refresh.
 router.post('/logout', attachUserOptional, logout);

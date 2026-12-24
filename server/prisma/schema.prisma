@@ -26,9 +26,27 @@ model Usuario {
   codigosRespaldo   CodigoRespaldoTotp[]
   codigosTotpUsados CodigoTotpUsado[]
   sesionesRefresco  SesionRefresco[]
+  datosRegistrado   DatosRegistrado?
 
   @@index([stageSlug])
   @@map("usuarios")
+}
+
+/// Datos personales de las cuentas MEMBER; el equipo no tiene fila acá.
+model DatosRegistrado {
+  userId        Int      @id
+  firstName     String   @map("nombre")
+  lastName      String   @map("apellido")
+  dniEncrypted  String   @map("dniCifrado")
+  birthDate     DateTime @map("fechaNacimiento") @db.Date
+  address       String   @map("direccion")
+  phone         String   @map("celular")
+  guardianName  String?  @map("adultoNombre")
+  guardianPhone String?  @map("adultoCelular")
+  consentAt     DateTime @default(now()) @map("consentimientoEn")
+  usuario       Usuario  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("datos_registrados")
 }
 
 model SesionRefresco {
@@ -167,4 +185,5 @@ enum Rol {
   ADMIN
   EDITOR
   COORDINATOR
+  MEMBER
 }

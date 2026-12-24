@@ -49,7 +49,9 @@ function amplifyAdapter() {
 
 function createPrisma() {
   const options = {
-    log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
+    // Sin 'error': imprime los argumentos de la consulta, que pueden ser datos personales.
+    // El error igual se lanza y lo registra errorHandler.
+    log: process.env.NODE_ENV === 'development' ? ['warn'] : [],
   };
   if (process.env.AMPLIFY_DATABASE_HOST) {
     options.adapter = amplifyAdapter();

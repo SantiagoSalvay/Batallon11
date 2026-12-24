@@ -1,29 +1,24 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
-import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
-import { DURATION, EASE_OUT, fadeUp } from '../lib/motion.js';
+import { DURATION, EASE_OUT } from '../lib/motion.js';
 import { loginErrorMessage } from '../lib/loginError.js';
+import { isStaff } from '../lib/roles.js';
 import { safeInternalPath } from '../lib/safeRedirect.js';
+import { fieldClass, labelClass, PasswordInput } from '../components/AccessFields.jsx';
 import BackLink from '../components/BackLink.jsx';
 import Seo from '../components/Seo.jsx';
-import AccessLayout from '../layouts/AccessLayout.jsx';
-
-// text-base: con menos de 16px, el iPhone hace zoom al tocar el campo.
-const field =
-  'min-h-12 w-full rounded-md border border-slate-400 bg-white px-4 py-3 text-base text-petrol-950 placeholder-slate-500';
-const label = 'mb-1.5 block text-sm font-semibold text-petrol-950';
 
 export default function Login() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const from = safeInternalPath(location.state?.from?.pathname, '/admin');
+  const registered = location.state?.registered;
 
-  const [email, setEmail] = useState('');
+  const [email, setEmail] = useState(location.state?.email ?? '');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [totpCode, setTotpCode] = useState('');
   const [needTotp, setNeedTotp] = useState(false);
   const [error, setError] = useState(null);
@@ -35,9 +30,9 @@ export default function Login() {
     setLoading(true);
 
     try {
-      await login(email, password, needTotp ? totpCode : undefined);
-      // Cada rol cae en su pantalla: lo deciden Dashboard y RoleRoute.
-      navigate(from, { replace: true });
+      const user = await login(email, password, needTotp ? totpCode : undefined);
+      // En el panel, cada rol cae en su pantalla: lo deciden Dashboard y RoleRoute.
+      navigate(isStaff(user) ? from : '/', { replace: true });
     } catch (err) {
       if (err.response?.data?.code === 'MFA_REQUIRED') {
         setNeedTotp(true);
@@ -49,17 +44,27 @@ export default function Login() {
   };
 
   return (
-    <AccessLayout>
+    <>
       <Seo title="Iniciar sesión" noindex />
-      <motion.form
-        onSubmit={submit}
-        initial="hidden"
-        animate="visible"
-        variants={fadeUp}
-        className="w-full max-w-md"
-      >
-        <h1 className="font-serif text-3xl font-bold text-petrol-900">Iniciar sesión</h1>
-        <p className="mb-7 mt-1 text-slate-600">Administración y coordinadores</p>
+      <form onSubmit={submit} className="w-full max-w-md">
+        <h1
+          tabIndex={-1}
+          aria-describedby={registered ? 'aviso-registro' : undefined}
+          className="mb-7 font-serif text-3xl font-bold text-petrol-900 !outline-none"
+        >
+          Iniciá sesión en tu cuenta
+        </h1>
+
+        {registered && (
+          <p
+            id="aviso-registro"
+            role="status"
+            className="mb-5 rounded-md border-l-4 border-petrol-600 bg-papel px-4 py-3 text-sm font-semibold text-petrol-950"
+          >
+            Recibimos tu registro. Ingresá con tu email y tu contraseña. Si ya tenías una cuenta con ese email, usá la
+            contraseña de siempre.
+          </p>
+        )}
 
         <div role="alert">
           {error && (
@@ -74,7 +79,7 @@ export default function Login() {
           )}
         </div>
 
-        <label htmlFor="email" className={label}>Email</label>
+        <label htmlFor="email" className={labelClass}>Email</label>
         <input
           id="email"
           name="email"
@@ -84,41 +89,21 @@ export default function Login() {
           required
           value={email}
           onChange={(e) => setEmail(e.target.value)}
-          className={field}
+          className={fieldClass}
         />
 
-        <label htmlFor="password" className={`${label} mt-5`}>Contraseña</label>
-        <div className="relative">
-          <input
-            id="password"
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="current-password"
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck="false"
-            required
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className={`${field} pr-14`}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((v) => !v)}
-            aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-            className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-md text-slate-600 hover:text-petrol-900"
-          >
-            {showPassword ? (
-              <EyeOff className="h-5 w-5" aria-hidden="true" />
-            ) : (
-              <Eye className="h-5 w-5" aria-hidden="true" />
-            )}
-          </button>
-        </div>
+        <label htmlFor="password" className={`${labelClass} mt-5`}>Contraseña</label>
+        <PasswordInput
+          id="password"
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
 
         {needTotp && (
           <>
-            <label htmlFor="totp" className={`${label} mt-5`}>Código de verificación</label>
+            <label htmlFor="totp" className={`${labelClass} mt-5`}>Código de verificación</label>
             <input
               id="totp"
               name="totp"
@@ -132,7 +117,7 @@ export default function Login() {
               aria-describedby="totp-ayuda"
               value={totpCode}
               onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, ''))}
-              className={field}
+              className={fieldClass}
             />
             <p id="totp-ayuda" className="mt-1.5 text-sm text-slate-600">
               Son los 6 números que muestra tu app de autenticación.
@@ -144,10 +129,16 @@ export default function Login() {
           {loading ? 'Ingresando…' : 'Iniciar sesión'}
         </button>
 
+        <p className="mt-6 text-center text-slate-700">
+          ¿No tenés cuenta?{' '}
+          <Link to="/registro" className="font-bold text-petrol-600 underline underline-offset-4 hover:text-petrol-900">
+            Registrate
+          </Link>
+        </p>
         <div className="mt-6 text-center">
           <BackLink to="/">Volver al sitio</BackLink>
         </div>
-      </motion.form>
-    </AccessLayout>
+      </form>
+    </>
   );
 }

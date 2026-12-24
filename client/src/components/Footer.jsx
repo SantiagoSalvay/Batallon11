@@ -4,7 +4,7 @@ import { BRAND_LOGO, EMBLEMA } from '../lib/stageAssets.js';
 import { SOCIAL_LINKS } from '../lib/social.js';
 
 // Atajos al login, además del botón de la barra.
-const ADMIN_LOGIN_PATH = '/p';
+const LOGIN_PATH = '/iniciar-sesion';
 const MOBILE_BREAKPOINT = 768;
 
 const INFO_LINKS = [
@@ -28,12 +28,12 @@ export default function Footer() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  // Ctrl+Shift+L abre el acceso al panel desde cualquier parte del sitio.
+  // Ctrl+Shift+L abre el inicio de sesión desde cualquier parte del sitio.
   useEffect(() => {
     const onKey = (e) => {
       if (e.ctrlKey && e.shiftKey && (e.key === 'L' || e.key === 'l')) {
         e.preventDefault();
-        navigate(ADMIN_LOGIN_PATH);
+        navigate(LOGIN_PATH);
       }
     };
     window.addEventListener('keydown', onKey);
@@ -43,7 +43,7 @@ export default function Footer() {
   // En celular no hay atajo de teclado: el emblema del pie hace de botón.
   const handleEmblemaClick = () => {
     if (window.innerWidth < MOBILE_BREAKPOINT) {
-      navigate(ADMIN_LOGIN_PATH);
+      navigate(LOGIN_PATH);
     }
   };
 
