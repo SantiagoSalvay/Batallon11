@@ -34,6 +34,9 @@ const memberRoutes = require('./routes/members');
 const familyRoutes = require('./routes/family');
 const childrenRoutes = require('./routes/children');
 const attendanceRoutes = require('./routes/attendance');
+const identityRoutes = require('./routes/identity');
+const verificationRoutes = require('./routes/verifications');
+const sheetRoutes = require('./routes/sheet');
 
 const app = express();
 app.disable('x-powered-by');
@@ -207,6 +210,9 @@ app.use('/api/members', memberRoutes);
 app.use('/api/family', familyRoutes);
 app.use('/api/children', childrenRoutes);
 app.use('/api/attendance', attendanceRoutes);
+app.use('/api/identity', identityRoutes);
+app.use('/api/verifications', verificationRoutes);
+app.use('/api/sheet', sheetRoutes);
 
 app.use((req, res, _next) => {
   res.status(404).json({

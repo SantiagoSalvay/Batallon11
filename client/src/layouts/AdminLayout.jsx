@@ -1,4 +1,4 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { motion } from 'framer-motion';
 import {
@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   ExternalLink,
   FileText,
+  IdCard,
   Images,
   Layers,
   LayoutDashboard,
@@ -21,6 +22,7 @@ import { BRAND_LOGO, logoForStage } from '../lib/stageAssets.js';
 import { EASE_OUT } from '../lib/motion.js';
 import { localStageBySlug } from '../lib/stages.js';
 import { roleInfo } from '../lib/roles.js';
+import { api } from '../services/api.js';
 import Seo from '../components/Seo.jsx';
 
 const HOME = { to: '/admin', label: 'Inicio', end: true, Icon: LayoutDashboard };
@@ -48,7 +50,15 @@ const MEMBERS = { to: '/admin/registrados', label: 'Registrados', Icon: Users };
 const ATTENDANCE = { to: '/admin/asistencia', label: 'Asistencia', Icon: ClipboardCheck };
 const ADMIN_GROUPS = [
   ...EDITOR_GROUPS,
-  { title: 'Personas', items: [MEMBERS, { to: '/admin/chicos', label: 'Chicos', Icon: UsersRound }, ATTENDANCE] },
+  {
+    title: 'Personas',
+    items: [
+      { to: '/admin/verificar', label: 'Por verificar', Icon: IdCard, counts: true },
+      MEMBERS,
+      { to: '/admin/chicos', label: 'Chicos', Icon: UsersRound },
+      ATTENDANCE,
+    ],
+  },
 ];
 
 const COORDINATOR_GROUPS = [
@@ -69,7 +79,12 @@ const EDITOR_TABS = [
   { to: '/admin/publicaciones-etapa', also: ['/admin/galeria-etapa'], label: 'Etapas', Icon: Layers },
 ];
 
-const PEOPLE_TAB = { ...MEMBERS, label: 'Personas', also: ['/admin/chicos', '/admin/asistencia'] };
+const PEOPLE_TAB = {
+  ...MEMBERS,
+  label: 'Personas',
+  also: ['/admin/verificar', '/admin/chicos', '/admin/asistencia'],
+  counts: true,
+};
 
 const MENUS = {
   ADMIN: { groups: ADMIN_GROUPS, tabs: [...EDITOR_TABS, PEOPLE_TAB] },
@@ -77,11 +92,34 @@ const MENUS = {
   COORDINATOR: { groups: COORDINATOR_GROUPS, tabs: COORDINATOR_GROUPS.flatMap((g) => g.items) },
 };
 
+function PendingBadge({ count, className }) {
+  if (!count) return null;
+  return (
+    <span className={`rounded-full bg-sol px-2 text-sm font-bold text-petrol-950 ${className}`}>
+      {count}
+      <span className="sr-only"> por verificar</span>
+    </span>
+  );
+}
+
 export default function AdminLayout() {
   const { user, logout } = useAuth();
   const { darkMode, toggleDarkMode } = usePageBackground();
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
+
+  const [pending, setPending] = useState(0);
+  const isAdmin = user?.role === 'ADMIN';
+
+  // Al cambiar de pantalla, y cuando "Por verificar" avisa que decidió una.
+  useEffect(() => {
+    if (!isAdmin) return undefined;
+    const load = () =>
+      api.get('/verifications/count').then(({ data }) => setPending(data.pending)).catch(() => {});
+    load();
+    window.addEventListener('b11:verificaciones', load);
+    return () => window.removeEventListener('b11:verificaciones', load);
+  }, [isAdmin, pathname]);
 
   const isCoordinator = user?.role === 'COORDINATOR';
   const stage = isCoordinator ? localStageBySlug(user?.stageSlug) : null;
@@ -135,11 +173,12 @@ export default function AdminLayout() {
                 <p className="mb-1.5 px-3 text-sm font-semibold text-petrol-300">{group.title}</p>
               )}
               <ul className="space-y-1">
-                {group.items.map(({ to, end, label, Icon }) => (
+                {group.items.map(({ to, end, label, Icon, counts }) => (
                   <li key={to}>
                     <NavLink to={to} end={end} className="panel-nav">
                       <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
                       {label}
+                      {counts && <PendingBadge count={pending} className="ml-auto" />}
                     </NavLink>
                   </li>
                 ))}
@@ -215,18 +254,19 @@ export default function AdminLayout() {
         aria-label="Panel"
         className="on-petrol fixed inset-x-0 bottom-0 z-30 flex bg-petrol-950 pb-[env(safe-area-inset-bottom)] text-white lg:hidden"
       >
-        {tabs.map(({ to, also, end, label, Icon }) => (
+        {tabs.map(({ to, also, end, label, Icon, counts }) => (
           <NavLink
             key={to}
             to={to}
             end={end}
             aria-current={also?.includes(pathname) ? 'page' : undefined}
             className={({ isActive }) =>
-              `panel-tab ${isActive || also?.includes(pathname) ? 'panel-tab-activa' : ''}`
+              `panel-tab relative ${isActive || also?.includes(pathname) ? 'panel-tab-activa' : ''}`
             }
           >
             <Icon className="h-6 w-6" aria-hidden="true" />
             {label}
+            {counts && <PendingBadge count={pending} className="absolute right-1 top-1" />}
           </NavLink>
         ))}
       </nav>

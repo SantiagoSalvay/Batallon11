@@ -28,6 +28,7 @@ const StageGalleryAdmin = lazy(() => import('./pages/admin/StageGalleryAdmin.jsx
 const EventsAdmin = lazy(() => import('./pages/admin/EventsAdmin.jsx'));
 const MembersAdmin = lazy(() => import('./pages/admin/MembersAdmin.jsx'));
 const ChildrenAdmin = lazy(() => import('./pages/admin/ChildrenAdmin.jsx'));
+const VerificationsAdmin = lazy(() => import('./pages/admin/VerificationsAdmin.jsx'));
 const AttendanceAdmin = lazy(() => import('./pages/admin/AttendanceAdmin.jsx'));
 
 export default function App() {
@@ -77,6 +78,7 @@ export default function App() {
               <Route path="galeria-etapa" element={<StageGalleryAdmin />} />
               <Route path="eventos" element={<RoleRoute allow={['ADMIN', 'EDITOR']}><EventsAdmin /></RoleRoute>} />
               <Route path="registrados" element={<RoleRoute allow={['ADMIN']}><MembersAdmin /></RoleRoute>} />
+              <Route path="verificar" element={<RoleRoute allow={['ADMIN']}><VerificationsAdmin /></RoleRoute>} />
               <Route path="chicos" element={<RoleRoute allow={['ADMIN', 'COORDINATOR']}><ChildrenAdmin /></RoleRoute>} />
               <Route path="asistencia" element={<RoleRoute allow={['ADMIN', 'COORDINATOR']}><AttendanceAdmin /></RoleRoute>} />
             </Route>

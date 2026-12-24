@@ -32,9 +32,73 @@ model Usuario {
   integrantes       Integrante[]
   listasGuardadas   ListaAsistencia[]
   asistencias       Asistencia[]
+  verificacion      VerificacionIdentidad?  @relation("titular")
+  verificaciones    VerificacionIdentidad[] @relation("decididaPor")
 
   @@index([stageSlug])
   @@map("usuarios")
+}
+
+/// Control de que la cuenta es de una persona adulta. Sin fila = le falta el DNI.
+model VerificacionIdentidad {
+  userId       Int       @id
+  /// FALTA, EN_REVISION, VERIFICADA u OTRA_FOTO.
+  status       String    @default("FALTA") @map("estado")
+  /// FOTO o EN_PERSONA.
+  method       String?   @map("metodo")
+  /// COINCIDE, NO_COINCIDE o ILEGIBLE. Ayuda al ADMIN: no decide nada.
+  autoResult   String?   @map("resultadoAutomatico")
+  /// Nombres de los datos que difieren, nunca los valores leídos.
+  autoDiffs    String[]  @default([]) @map("diferencias")
+  reason       String?   @map("motivo")
+  /// Cambió sus datos después de verificarse y todavía no volvió a hacerlo.
+  changedAt    DateTime? @map("cambioDatosEn")
+  consentAt    DateTime? @map("consentimientoEn")
+  textsVersion String?   @map("versionTextos")
+  submittedAt  DateTime? @map("enviadaEn")
+  decidedAt    DateTime? @map("decididaEn")
+  decidedById  Int?      @map("decididaPorId")
+  /// Sube con cada cambio: el ADMIN decide sobre lo que vio.
+  version      Int       @default(0)
+  usuario      Usuario   @relation("titular", fields: [userId], references: [id], onDelete: Cascade)
+  decididaPor  Usuario?  @relation("decididaPor", fields: [decidedById], references: [id], onDelete: SetNull)
+  foto         FotoDni?
+
+  @@index([status])
+  @@map("verificaciones_identidad")
+}
+
+/// Vive solo hasta que el ADMIN decide. Fuera del bucket: /media no puede llegar.
+model FotoDni {
+  userId        Int                   @id
+  dataEncrypted Bytes                 @map("datosCifrados")
+  createdAt     DateTime              @default(now()) @map("creadaEn")
+  verificacion  VerificacionIdentidad @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@map("fotos_dni")
+}
+
+/// Una hoja de la planilla de Google. Pendiente si dirtyVersion > syncedVersion.
+model HojaPlanilla {
+  key           String    @id @map("clave")
+  sheetId       Int?      @unique @map("hojaId")
+  dirtyVersion  Int       @default(1) @map("versionPendiente")
+  syncedVersion Int       @default(0) @map("versionEscrita")
+  syncedAt      DateTime? @map("escritaEn")
+
+  @@map("hojas_planilla")
+}
+
+/// Fila única (id 1): quién está escribiendo la planilla y cómo salió la última vez.
+model EstadoPlanilla {
+  id          Int       @id @default(1)
+  lockToken   String?   @map("turno")
+  lockUntil   DateTime? @map("turnoHasta")
+  lastSyncAt  DateTime? @map("ultimaEn")
+  lastErrorAt DateTime? @map("ultimoErrorEn")
+
+  @@map("estado_planilla")
 }
 
 /// Datos personales de las cuentas MEMBER; el equipo no tiene fila acá.
@@ -84,6 +148,8 @@ model Integrante {
   photoConsentRevokedAt DateTime?    @map("fotosRetiradasEn")
   photoTextsVersion     String?      @map("fotosVersionTextos")
   deactivatedAt         DateTime?    @map("bajaEn")
+  /// Cuándo se verificó la cuenta que lo anotó. null = los coordinadores no lo ven.
+  approvedAt            DateTime?    @map("aprobadoEn")
   createdAt             DateTime     @default(now()) @map("creadoEn")
   updatedAt             DateTime     @updatedAt @map("actualizadoEn")
   usuario               Usuario      @relation(fields: [userId], references: [id], onDelete: Cascade)

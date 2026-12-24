@@ -47,6 +47,12 @@ function validateEnv() {
     warnings.push('Falta GOOGLE_CLIENT_ID o GOOGLE_CLIENT_SECRET: el ingreso con Google queda apagado.');
   }
 
+  const sheetVars = ['GOOGLE_SHEET_ID', 'GOOGLE_SHEETS_EMAIL', 'GOOGLE_SHEETS_KEY'];
+  const missingSheet = sheetVars.filter((name) => !process.env[name]?.trim());
+  if (missingSheet.length > 0 && missingSheet.length < sheetVars.length) {
+    warnings.push(`Falta ${missingSheet.join(' y ')}: la planilla de Google queda sin conectar.`);
+  }
+
   if (isProd) {
     if (!cookieSecret || cookieSecret.length < 32) {
       errors.push('COOKIE_SIGNING_SECRET debe tener al menos 32 caracteres en producción.');
