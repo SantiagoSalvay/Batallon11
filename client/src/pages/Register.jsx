@@ -30,7 +30,6 @@ const EMPTY = {
   password: '',
   passwordConfirm: '',
   acceptTerms: false,
-  consent: false,
 };
 
 const GOOGLE_EXPIRED =
@@ -241,21 +240,15 @@ function RegisterForm() {
               <strong>Responsable de los datos:</strong> {LEGAL.responsable}
             </p>
             <p>
-              <strong>Dónde se guardan:</strong> en servidores de Estados Unidos.
-            </p>
-            <p>
               <NewTabLink to="/privacidad">Leé la política de privacidad</NewTabLink>
             </p>
           </div>
-          <Consent {...bindCheck('acceptTerms')} required label="Acepto los términos y condiciones.">
-            <NewTabLink to="/terminos">Leé los términos y condiciones</NewTabLink>
-          </Consent>
           <Consent
-            {...bindCheck('consent')}
+            {...bindCheck('acceptTerms')}
             required
-            label="Acepto que el batallón use mis datos y los guarde en servidores de Estados Unidos."
+            label="Acepto los términos y condiciones y la política de privacidad."
           >
-            Es para lo que explicamos arriba.
+            <NewTabLink to="/terminos">Leé los términos y condiciones</NewTabLink>
           </Consent>
         </fieldset>
 

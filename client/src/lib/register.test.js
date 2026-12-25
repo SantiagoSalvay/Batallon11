@@ -13,7 +13,6 @@ const adult = {
   password: 'una clave larga',
   passwordConfirm: 'una clave larga',
   acceptTerms: true,
-  consent: true,
 };
 const errorsOf = (changes) => Object.keys(validateRegister({ ...adult, ...changes }, { today: TODAY }));
 
@@ -48,9 +47,9 @@ describe('validateRegister', () => {
     expect(validateRegister({ ...adult, birthDate: '2008-06-16' }, { today: TODAY }).birthDate).toContain('18 años');
   });
 
-  it('con Google no pide email ni contraseña, pero sí los consentimientos', () => {
-    const data = { ...adult, email: '', password: '', passwordConfirm: '', consent: false };
-    expect(Object.keys(validateRegister(data, { google: true, today: TODAY }))).toEqual(['consent']);
+  it('con Google no pide email ni contraseña, pero sí la aceptación', () => {
+    const data = { ...adult, email: '', password: '', passwordConfirm: '', acceptTerms: false };
+    expect(Object.keys(validateRegister(data, { google: true, today: TODAY }))).toEqual(['acceptTerms']);
   });
 
   test.each([
@@ -69,7 +68,6 @@ describe('validateRegister', () => {
     ['email', 'Ana@Batallon11.com '],
     ['passwordConfirm', 'otra'],
     ['acceptTerms', false],
-    ['consent', false],
   ])('rechaza %s = "%s"', (field, value) => {
     expect(errorsOf({ [field]: value })).toEqual([field]);
   });

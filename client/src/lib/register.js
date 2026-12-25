@@ -78,8 +78,7 @@ export function validateRegister(data, { google = false, today = todayInCordoba(
         (!data.passwordConfirm && 'Repetí la contraseña.') ||
         (data.passwordConfirm !== data.password && 'Las contraseñas no coinciden.'),
     }),
-    acceptTerms: data.acceptTerms !== true && 'Para registrarte hace falta aceptar los términos y condiciones.',
-    consent: data.consent !== true && 'Para registrarte hace falta aceptar el uso de los datos.',
+    acceptTerms: data.acceptTerms !== true && 'Para registrarte hace falta aceptar los términos y la política de privacidad.',
   });
 }
 

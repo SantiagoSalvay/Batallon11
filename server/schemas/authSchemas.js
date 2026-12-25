@@ -24,8 +24,7 @@ const personFields = {
   phone: phone('Ingresá tu celular con código de área (10 a 15 números).'),
 };
 const consentFields = {
-  acceptTerms: z.literal(true, 'Para registrarte hace falta aceptar los términos y condiciones.'),
-  consent: z.literal(true, 'Para registrarte hace falta aceptar el uso de los datos.'),
+  acceptTerms: z.literal(true, 'Para registrarte hace falta aceptar los términos y la política de privacidad.'),
 };
 
 const PASSWORD_ERROR = 'Usá una contraseña de 12 a 256 caracteres que no sea fácil de adivinar.';
@@ -46,7 +45,7 @@ const registerSchema = z
     passwordConfirm: z.string('Repetí la contraseña.'),
     ...consentFields,
   })
-  .transform(({ passwordConfirm, acceptTerms: _terms, consent: _consent, ...data }, ctx) => {
+  .transform(({ passwordConfirm, acceptTerms: _terms, ...data }, ctx) => {
     if (passwordConfirm !== data.password) {
       ctx.addIssue({
         code: 'custom',
@@ -60,7 +59,7 @@ const registerSchema = z
 /** Sin email ni contraseña: el email sale de la cookie que se creó al volver de Google. */
 const googleRegisterSchema = z
   .object({ ...personFields, ...consentFields })
-  .transform(({ acceptTerms: _terms, consent: _consent, ...data }) => data);
+  .transform(({ acceptTerms: _terms, ...data }) => data);
 
 const googleStartSchema = z.object({ intent: z.enum(['login', 'link']) });
 

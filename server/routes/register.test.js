@@ -45,7 +45,6 @@ const adult = {
   password: PASSWORD,
   passwordConfirm: PASSWORD,
   acceptTerms: true,
-  consent: true,
 };
 const minor = { ...adult, email: 'nene@example.com', birthDate: `${new Date().getFullYear() - 10}-01-01` };
 
@@ -192,7 +191,8 @@ test('menor de 18: no crea la cuenta, aunque mande un adulto responsable', async
   expect(create).not.toHaveBeenCalled();
 });
 
-test.each(['acceptTerms', 'consent'])('sin %s no hay registro', async (field) => {
+test('sin acceptTerms no hay registro', async () => {
+  const field = 'acceptTerms';
   for (const value of [undefined, false, 'true']) {
     const res = await post('register', { ...adult, email: 'sin@example.com', [field]: value });
     expect(res.status).toBe(400);

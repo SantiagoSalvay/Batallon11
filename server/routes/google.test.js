@@ -59,7 +59,6 @@ const person = {
   address: 'Calle Inventada 123',
   phone: '351 555-0101',
   acceptTerms: true,
-  consent: true,
 };
 const member = { id: 1, email: 'ana@example.com', name: 'Ana', role: 'MEMBER', tokenVersion: 0, totpEnabled: false, googleSub: null };
 const other = { ...member, id: 2, email: 'otra@example.com' };
@@ -365,9 +364,7 @@ describe('cuenta nueva', () => {
     expect((await res.json()).errors).toEqual([
       { field: 'birthDate', message: 'Para crear la cuenta tenés que tener 18 años o más.' },
     ]);
-    for (const field of ['acceptTerms', 'consent']) {
-      expect((await b.send('/register/google', { body: { ...person, [field]: false } })).status).toBe(400);
-    }
+    expect((await b.send('/register/google', { body: { ...person, acceptTerms: false } })).status).toBe(400);
     expect(db.usuario.create).not.toHaveBeenCalled();
   });
 

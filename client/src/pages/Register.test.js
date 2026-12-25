@@ -37,7 +37,6 @@ async function fill() {
       byId(id).dispatchEvent(new Event('input', { bubbles: true }));
     }
     byId('acceptTerms').click();
-    byId('consent').click();
   });
 }
 const ana = async () => ({ data: { email: 'ana@ejemplo.test', firstName: 'Ana', lastName: 'Prueba' } });
@@ -61,7 +60,7 @@ it('con Google no pide email ni contraseña, y termina en "Mi familia" con la se
   const [url, body] = api.post.mock.calls[0];
   expect(url).toBe('/auth/register/google');
   expect(Object.keys(body).sort()).toEqual(
-    ['acceptTerms', 'address', 'birthDate', 'consent', 'dni', 'firstName', 'lastName', 'phone']
+    ['acceptTerms', 'address', 'birthDate', 'dni', 'firstName', 'lastName', 'phone']
   );
   expect(refresh).toHaveBeenCalled();
   expect(path).toBe('/mi-familia');
