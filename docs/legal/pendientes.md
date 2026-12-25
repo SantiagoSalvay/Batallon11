@@ -9,7 +9,7 @@ Los textos son borradores: los tiene que revisar un abogado antes de publicarlos
 | Clave | Qué poner |
 | --- | --- |
 | `responsable` | Nombre legal de la persona o entidad que responde por los datos. Si el batallón no tiene personería, puede ser la obra o parroquia: confirmarlo con ella |
-| `cuit` | El número, o "No tiene" |
+| `cuit` | **Pendiente.** Hoy dice "Todavía no informado". Poner el número, o "No tiene" |
 | `domicilio` | Calle, número, localidad y provincia |
 | `emailDatos` | Un email que alguien lea seguido: hay plazos de 5 días hábiles y 10 días corridos. Confirmar si contacto@batallon11.com recibe correo |
 | `finalidad` | Para qué se usan los datos, sin "etc.". También se muestra en el registro |
