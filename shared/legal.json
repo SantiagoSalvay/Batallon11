@@ -1,12 +1,12 @@
 {
   "registroAbierto": false,
-  "version": "2026-12-24",
-  "responsable": "[COMPLETAR: responsable legal]",
+  "version": "2026-12-25",
+  "responsable": "Batallón 11 General José María Paz",
   "cuit": "[COMPLETAR: CUIT del responsable, o que no tiene]",
-  "domicilio": "[COMPLETAR: domicilio del responsable]",
-  "emailDatos": "[COMPLETAR: email para pedidos sobre datos personales]",
-  "finalidad": "[COMPLETAR: para qué se usan los datos del registro]",
-  "quienesVen": "[COMPLETAR: quiénes ven los datos del registro]",
-  "conservacion": "[COMPLETAR: cuánto se guardan los datos de quien deja el batallón]",
-  "autorizacionFotos": "[COMPLETAR: si las familias firman una autorización para publicar fotos]"
+  "domicilio": "Av. Colón 6500, Don Bosco, X5003DFW, 5000 Córdoba",
+  "emailDatos": "consultas.bata11@gmail.com",
+  "finalidad": "inscribir a los integrantes, comprobar que el responsable es mayor de edad, organizar las actividades, cuidar su salud durante ellas y comunicarse con las familias",
+  "quienesVen": "la administración del sitio y los coordinadores de la etapa de cada chico",
+  "conservacion": "hasta un año después de dejar el batallón; la foto del DNI se borra al terminar la verificación",
+  "autorizacionFotos": "la familia marca una casilla en el sitio y además lleva al batallón la autorización en papel"
 }

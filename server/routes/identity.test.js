@@ -380,9 +380,15 @@ describe('subir la foto', () => {
     for (const res of await both(MINOR)) expect(res.status).toBe(403);
     identities.push({ userId: FAMILY, status: 'VERIFICADA', version: 3 });
     for (const res of await both(FAMILY)) expect(res.status).toBe(409);
+    const open = legal.registroAbierto;
+    legal.registroAbierto = false;
     vi.stubEnv('LEGAL_DATOS_DE_PRUEBA', '');
-    for (const res of await both(FAMILY)) {
-      expect([res.status, res.body.code]).toEqual([403, 'REGISTRATION_CLOSED']);
+    try {
+      for (const res of await both(FAMILY)) {
+        expect([res.status, res.body.code]).toEqual([403, 'REGISTRATION_CLOSED']);
+      }
+    } finally {
+      legal.registroAbierto = open;
     }
     expect(photos).toEqual([]);
   });
