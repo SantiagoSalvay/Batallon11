@@ -1,4 +1,3 @@
-import { api } from '../../services/api.js';
 import {
   emergencyFromForm,
   emergencyToForm,
@@ -13,8 +12,9 @@ import {
 import { MIN_BIRTH_DATE, todayInCordoba } from '../../lib/register.js';
 import { Consent, Field, gridClass, legendClass, NewTabLink } from '../AccessFields.jsx';
 import { EmergencyFields, FamilyForm } from './FamilyForm.jsx';
+import { UNREADABLE_DNI } from './format.js';
 import { useForm } from './useForm.js';
-import LEGAL from '../../../../shared/legal.json';
+import { useSend } from './useSend.js';
 
 /** Edad y etapa apenas se carga la fecha. Con `person`, la etapa ya está puesta y no cambia sola. */
 function StagePreview({ birthDate, person }) {
@@ -40,6 +40,7 @@ const emptyChild = { firstName: '', lastName: '', dni: '', birthDate: '', relati
 
 /** Agrega o corrige a una persona. `isSelf`: es el titular y sus datos salen de la cuenta. */
 export default function PersonForm({ person, isSelf, account, onSaved, onCancel }) {
+  const sendIt = useSend();
   const form = useForm(
     {
       ...(!isSelf &&
@@ -56,8 +57,8 @@ export default function PersonForm({ person, isSelf, account, onSaved, onCancel 
           emergency: emergencyFromForm(data),
         };
         const request = person
-          ? api.put(`/family/members/${person.id}`, body)
-          : api.post('/family/members', { ...body, ...(isSelf && { isSelf }), photoConsent });
+          ? sendIt('put', `/family/members/${person.id}`, body)
+          : sendIt('post', '/family/members', { ...body, ...(isSelf && { isSelf }), photoConsent });
         const saved = await request.catch((err) => {
           const { code, message } = err.response?.data ?? {};
           if (code === 'ALREADY_ADDED' && !isSelf) err.fields = [{ field: 'dni', message }];
@@ -96,7 +97,7 @@ export default function PersonForm({ person, isSelf, account, onSaved, onCancel 
           <div className={gridClass}>
             <Field {...bind('firstName')} label="Nombre" autoComplete="off" />
             <Field {...bind('lastName')} label="Apellido" autoComplete="off" />
-            <Field {...bind('dni')} label="DNI" inputMode="numeric" autoComplete="off" />
+            <Field {...bind('dni')} label="DNI" hint={person?.dni === null && UNREADABLE_DNI} inputMode="numeric" autoComplete="off" />
             <Field
               {...bind('birthDate')}
               label="Fecha de nacimiento"
@@ -134,7 +135,7 @@ export default function PersonForm({ person, isSelf, account, onSaved, onCancel 
             }
           >
             Si no la marcás, seguís igual. Podés retirar el permiso cuando quieras desde “Mi familia”.{' '}
-            {LEGAL.registroAbierto && <NewTabLink to="/imagenes">Leé cómo usamos las imágenes</NewTabLink>}
+            <NewTabLink to="/imagenes">Leé cómo usamos las imágenes</NewTabLink>
           </Consent>
         </fieldset>
       )}

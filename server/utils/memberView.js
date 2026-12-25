@@ -12,21 +12,22 @@ function parseId(value) {
 }
 
 /** null si no se puede descifrar: un dato roto no tira abajo la lista entera. */
-function readOrNull(id, what, read) {
+function readOrNull(row, what, read) {
   try {
     return read();
   } catch {
     // Sin el error: el de JSON.parse puede citar el contenido.
     // eslint-disable-next-line no-console
-    console.error(`[integrante ${id}] no se pudo leer: ${what}`);
+    console.error(`[${row.id ? `integrante ${row.id}` : `cuenta ${row.userId}`}] no se pudo leer: ${what}`);
     return null;
   }
 }
 
-const readDni = (m) => readOrNull(m.id, 'dni', () => decrypt(m.dniEncrypted));
+/** Sirve para un integrante o para los datos de una cuenta. */
+const readDni = (m) => readOrNull(m, 'dni', () => decrypt(m.dniEncrypted));
 
 const readHealth = (m) =>
-  m.fichaSalud && readOrNull(m.id, 'salud', () => JSON.parse(decrypt(m.fichaSalud.dataEncrypted)));
+  m.fichaSalud && readOrNull(m, 'salud', () => JSON.parse(decrypt(m.fichaSalud.dataEncrypted)));
 
 function emergencyOf(m) {
   if (!m.emergencyName) return null;

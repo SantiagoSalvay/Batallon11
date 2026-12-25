@@ -1,7 +1,7 @@
 const prisma = require('../config/prisma');
-const { decrypt } = require('../utils/cryptoAtRest');
 const { audit } = require('../utils/auditLog');
-const { isoDay, ageFrom, parseId } = require('../utils/memberView');
+const { lockAccount, changeMembers } = require('../utils/memberChanges');
+const { isoDay, ageFrom, parseId, readDni } = require('../utils/memberView');
 
 const PAGE_SIZE = 20;
 const isMember = { role: 'MEMBER', datosRegistrado: { isNot: null } };
@@ -88,6 +88,14 @@ async function getMember(req, res, next) {
         createdAt: true,
         googleSub: true,
         datosRegistrado: true,
+        verificacion: {
+          select: {
+            status: true,
+            method: true,
+            decidedAt: true,
+            decididaPor: { select: { name: true } },
+          },
+        },
         integrantes: {
           select: {
             id: true,
@@ -105,7 +113,7 @@ async function getMember(req, res, next) {
     if (!user) return notFound(res);
 
     const d = user.datosRegistrado;
-    const dni = decrypt(d.dniEncrypted);
+    const v = user.verificacion;
     audit(req, 'member.view', { memberId: id });
     res.json({
       id,
@@ -114,7 +122,7 @@ async function getMember(req, res, next) {
       email: user.email,
       phone: d.phone,
       address: d.address,
-      dni,
+      dni: readDni(d),
       birthDate: isoDay(d.birthDate),
       ...ageFields(d.birthDate),
       guardianName: d.guardianName,
@@ -127,6 +135,12 @@ async function getMember(req, res, next) {
       photoConsentRevokedAt: d.photoConsentRevokedAt,
       createdAt: user.createdAt,
       googleLinked: user.googleSub !== null,
+      identity: {
+        status: v?.status ?? 'FALTA',
+        method: v?.method ?? null,
+        decidedAt: v?.decidedAt ?? null,
+        decidedBy: v?.decididaPor?.name ?? null,
+      },
       children: user.integrantes.map((m) => ({
         id: m.id,
         firstName: m.firstName,
@@ -180,7 +194,15 @@ async function deleteMember(req, res, next) {
     if (id === null) return notFound(res);
 
     // El rol va en el mismo DELETE: entre mirar y borrar, la cuenta podría pasar al equipo.
-    const { count } = await prisma.usuario.deleteMany({ where: { id, role: 'MEMBER' } });
+    const count = await changeMembers(async (tx, mark) => {
+      await lockAccount(tx, id);
+      const members = await tx.integrante.findMany({
+        where: { userId: id, usuario: { role: 'MEMBER' } },
+      });
+      await mark(members, { attendance: true });
+      const deleted = await tx.usuario.deleteMany({ where: { id, role: 'MEMBER' } });
+      return deleted.count;
+    });
     if (count === 0) {
       const staff = await prisma.usuario.findUnique({ where: { id }, select: { id: true } });
       if (!staff) return notFound(res);

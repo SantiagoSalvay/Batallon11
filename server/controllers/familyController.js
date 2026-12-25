@@ -1,7 +1,9 @@
 const prisma = require('../config/prisma');
-const { encrypt, decrypt } = require('../utils/cryptoAtRest');
+const { encrypt } = require('../utils/cryptoAtRest');
 const { dniHash } = require('../utils/dniHash');
 const { audit } = require('../utils/auditLog');
+const { canAddMembers, identityView, isVerified, resetIdentity } = require('../utils/identity');
+const { lockAccount, changeMembers } = require('../utils/memberChanges');
 const { isoDay, ageFrom, parseId, readDni, readHealth, emergencyOf } = require('../utils/memberView');
 const { stageForAge } = require('../../shared/stages');
 const { version: textsVersion } = require('../../shared/legal.json');
@@ -26,6 +28,7 @@ function familyMember(m) {
     photoConsentAt: m.photoConsentAt,
     photoConsentRevokedAt: m.photoConsentRevokedAt,
     deactivatedAt: m.deactivatedAt,
+    approved: m.approvedAt !== null,
     health: readHealth(m),
     healthUpdatedAt: m.fichaSalud?.updatedAt ?? null,
     healthConsentAt: m.fichaSalud?.consentAt ?? null,
@@ -72,10 +75,6 @@ function ownDni(res) {
     .json({ message: 'Datos de entrada inválidos.', errors: [{ field: 'dni', message }] });
 }
 
-/** Pone en fila los cambios de una misma cuenta hasta que termina la transacción. */
-const lockAccount = (tx, userId) =>
-  tx.$queryRaw`SELECT "id" FROM "usuarios" WHERE "id" = ${userId} FOR UPDATE`;
-
 /**
  * Deja en req.member a una persona de esta cuenta; ajena o inexistente es 404. De baja
  * también, salvo que el pedido sea para retirar un permiso.
@@ -98,11 +97,15 @@ const loadMemberForPhotos = loadOwnMember((req) => req.body?.granted === false);
 const loadAnyMember = loadOwnMember(() => true);
 
 /** Repite la propiedad y la baja en el UPDATE: si cambiaron recién, Prisma da P2025 (404). */
-function updateOwn(req, data) {
-  return prisma.integrante.update({
-    where: req.memberWhere,
-    data,
-    include: withHealth,
+function updateOwn(req, data, sheetOptions) {
+  return changeMembers(async (tx, mark) => {
+    const member = await tx.integrante.update({
+      where: req.memberWhere,
+      data,
+      include: withHealth,
+    });
+    await mark([member], sheetOptions);
+    return member;
   });
 }
 
@@ -114,6 +117,7 @@ async function getFamily(req, res, next) {
         email: true,
         googleSub: true,
         datosRegistrado: true,
+        verificacion: true,
         integrantes: { include: withHealth, orderBy: { id: 'asc' } },
       },
     });
@@ -125,13 +129,15 @@ async function getFamily(req, res, next) {
         firstName: d.firstName,
         lastName: d.lastName,
         email: user.email,
-        dni: decrypt(d.dniEncrypted),
+        dni: readDni(d),
         birthDate: isoDay(d.birthDate),
         address: d.address,
         phone: d.phone,
         googleLinked: user.googleSub !== null,
         canEnroll: isAdult(d),
+        canAdd: isAdult(d) && canAddMembers(user.verificacion),
       },
+      identity: identityView(user.verificacion),
       members: user.integrantes.map(familyMember),
       maxMembers: MAX_MEMBERS,
     });
@@ -160,8 +166,17 @@ async function updateAccount(req, res, next) {
     const userId = req.user.id;
     const { address, phone } = req.body;
     const { dniHash: hash, ...person } = personData(req.body);
-    await prisma.$transaction(async (tx) => {
+    await changeMembers(async (tx, mark) => {
       await lockAccount(tx, userId);
+      const before = await tx.datosRegistrado.findUnique({ where: { userId } });
+      const renamed =
+        before.firstName !== person.firstName || before.lastName !== person.lastName;
+      // Un DNI ilegible cuenta como cambio: no se puede saber si es el que se verificó.
+      const newIdentity =
+        renamed ||
+        readDni(before) !== req.body.dni ||
+        isoDay(before.birthDate) !== req.body.birthDate;
+      if (newIdentity) await resetIdentity(tx, userId);
       await tx.datosRegistrado.update({ where: { userId }, data: { ...person, address, phone } });
       await tx.usuario.update({ where: { id: userId }, data: { name: person.firstName } });
       // También si está de baja: al reactivarse tiene que coincidir con la cuenta.
@@ -169,6 +184,13 @@ async function updateAccount(req, res, next) {
         where: { titularId: userId },
         data: { ...person, dniHash: hash },
       });
+
+      const members = await tx.integrante.findMany({ where: { userId } });
+      const self = members.filter((m) => m.titularId === userId);
+      // Nombre y celular figuran en la fila de cada persona que anotó; el resto, solo en la suya.
+      if (renamed || before.phone !== phone) {
+        await mark(members, { attendance: renamed && self.length > 0 });
+      } else if (newIdentity) await mark(self);
     });
     audit(req, 'family.account.update');
     return getFamily(req, res, next);
@@ -183,7 +205,7 @@ async function addMember(req, res, next) {
     const userId = req.user.id;
     const { isSelf = false, emergency, photoConsent, relationship = null, ...child } = req.body;
 
-    const { reject, member } = await prisma.$transaction(async (tx) => {
+    const { reject, member } = await changeMembers(async (tx, mark) => {
       await lockAccount(tx, userId);
       const account = await tx.datosRegistrado.findUnique({ where: { userId } });
       if (!account || !isAdult(account)) {
@@ -191,11 +213,19 @@ async function addMember(req, res, next) {
         return { reject: () => res.status(403).json({ message }) };
       }
 
-      const accountDni = decrypt(account.dniEncrypted);
+      const identity = await tx.verificacionIdentidad.findUnique({ where: { userId } });
+      if (!canAddMembers(identity)) {
+        const message = 'Antes de anotar personas, verificá tu identidad.';
+        return { reject: () => res.status(403).json({ code: 'IDENTITY_REQUIRED', message }) };
+      }
+
+      const accountDni = readDni(account);
+      if (isSelf && accountDni === null) {
+        const message = 'No pudimos leer tu DNI. Corregilo en tus datos, guardá y probá de nuevo.';
+        return { reject: () => res.status(409).json({ message }) };
+      }
       if (child.dni === accountDni) return { reject: () => ownDni(res) };
-      const person = personData(
-        isSelf ? { ...account, dni: accountDni } : child
-      );
+      const person = personData(isSelf ? { ...account, dni: accountDni } : child);
 
       const members = await tx.integrante.findMany({ where: { userId } });
       const existing =
@@ -209,15 +239,16 @@ async function addMember(req, res, next) {
         relationship,
         ...emergencyData(emergency),
         ...photoConsentData(photoConsent, existing),
+        approvedAt: existing?.approvedAt ?? (isVerified(identity) ? new Date() : null),
       };
       if (existing) {
-        return {
-          member: await tx.integrante.update({
-            where: { id: existing.id },
-            data: { ...data, deactivatedAt: null },
-            include: withHealth,
-          }),
-        };
+        const back = await tx.integrante.update({
+          where: { id: existing.id },
+          data: { ...data, deactivatedAt: null },
+          include: withHealth,
+        });
+        await mark([back], { attendance: true });
+        return { member: back };
       }
 
       // Cuentan también las de baja: si no, agregar y dar de baja no tendría fin.
@@ -225,12 +256,12 @@ async function addMember(req, res, next) {
         const message = `Llegaste al máximo de ${MAX_MEMBERS} personas por cuenta, contando las dadas de baja. Comunicate con el batallón.`;
         return { reject: () => res.status(409).json({ message }) };
       }
-      return {
-        member: await tx.integrante.create({
-          data: { ...data, userId, stageSlug: stageForAge(ageFrom(person.birthDate))?.slug ?? null },
-          include: withHealth,
-        }),
-      };
+      const added = await tx.integrante.create({
+        data: { ...data, userId, stageSlug: stageForAge(ageFrom(person.birthDate))?.slug ?? null },
+        include: withHealth,
+      });
+      await mark([added], { attendance: true });
+      return { member: added };
     });
     if (reject) return reject();
 
@@ -248,10 +279,14 @@ async function updateMember(req, res, next) {
     let person = {};
     if (req.member.titularId === null) {
       const account = await prisma.datosRegistrado.findUnique({ where: { userId: req.user.id } });
-      if (child.dni === decrypt(account.dniEncrypted)) return ownDni(res);
+      if (child.dni === readDni(account)) return ownDni(res);
       person = { ...personData(child), relationship };
     }
-    const member = await updateOwn(req, { ...person, ...emergencyData(emergency) });
+    const member = await updateOwn(
+      req,
+      { ...person, ...emergencyData(emergency) },
+      { attendance: req.member.titularId === null }
+    );
     audit(req, 'family.member.update', { childId: member.id });
     res.json(familyMember(member));
   } catch (err) {
@@ -295,7 +330,10 @@ async function saveHealth(req, res, next) {
 
 async function deleteHealth(req, res, next) {
   try {
-    await prisma.fichaSalud.deleteMany({ where: { integranteId: req.member.id } });
+    await changeMembers(async (tx, mark) => {
+      await tx.fichaSalud.deleteMany({ where: { integranteId: req.member.id } });
+      await mark([req.member]);
+    });
     audit(req, 'family.health.delete', { childId: req.member.id });
     res.json(familyMember({ ...req.member, fichaSalud: null }));
   } catch (err) {
@@ -305,7 +343,7 @@ async function deleteHealth(req, res, next) {
 
 async function deactivateMember(req, res, next) {
   try {
-    const member = await updateOwn(req, { deactivatedAt: new Date() });
+    const member = await updateOwn(req, { deactivatedAt: new Date() }, { attendance: true });
     audit(req, 'family.member.deactivate', { childId: member.id });
     res.json(familyMember(member));
   } catch (err) {

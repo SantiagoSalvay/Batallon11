@@ -6,6 +6,7 @@ process.env.TOTP_ENCRYPTION_KEY = 'k'.repeat(40);
 
 const { encrypt } = require('../utils/cryptoAtRest');
 const { signAccessToken } = require('../utils/tokens');
+const sheets = require('../utils/sheets');
 
 const STAFF = { ADMIN: 1, EDITOR: 2, COORDINATOR: 3 };
 const account = (id, role) => ({
@@ -34,6 +35,13 @@ const memberRow = {
   ...account(10, 'MEMBER'),
   googleSub: 'sub-secreto',
   integrantes: [child],
+  verificacion: {
+    status: 'VERIFICADA',
+    method: 'EN_PERSONA',
+    decidedAt: new Date('2026-01-03T03:04:05Z'),
+    decididaPor: { name: 'Administración' },
+    reason: 'no viaja',
+  },
   _count: { integrantes: 1 },
   datosRegistrado: {
     userId: 10,
@@ -95,6 +103,9 @@ globalThis.__batallonPrisma = {
   usuario,
   datosRegistrado,
   publicacion,
+  integrante: { findMany: async ({ where }) => (where.userId === 10 ? [{ ...child, approvedAt: new Date() }] : []) },
+  listaAsistencia: { findMany: async () => [{ stageSlug: 'soles', date: new Date('2025-05-10') }] },
+  $transaction: (fn) => fn({ ...globalThis.__batallonPrisma, $queryRaw: async () => [] }),
   jtiAccesoRevocado: { findUnique: async () => null },
 };
 
@@ -259,6 +270,12 @@ describe('/api/members', () => {
       photoConsentRevokedAt: null,
       createdAt: '2026-01-02T03:04:05.000Z',
       googleLinked: true,
+      identity: {
+        status: 'VERIFICADA',
+        method: 'EN_PERSONA',
+        decidedAt: '2026-01-03T03:04:05.000Z',
+        decidedBy: 'Administración',
+      },
       children: [
         {
           id: 70,
@@ -275,6 +292,21 @@ describe('/api/members', () => {
     expect(out).toContain('"action":"member.view"');
     expect(out).toContain('"memberId":10');
     expect(out).not.toMatch(/Lucía|Pérez|30111222|3515550101|@example/);
+  });
+
+  test('sin verificación y con el DNI ilegible, la ficha se abre igual', async () => {
+    const { verificacion, datosRegistrado: d } = memberRow;
+    const { dniEncrypted } = d;
+    memberRow.verificacion = null;
+    d.dniEncrypted = 'a.b.c';
+    const res = await call('GET', 'members/10', 'ADMIN');
+    memberRow.verificacion = verificacion;
+    d.dniEncrypted = dniEncrypted;
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({
+      dni: null,
+      identity: { status: 'FALTA', method: null, decidedAt: null, decidedBy: null },
+    });
   });
 
   test('la cuenta de un menor, de antes, queda marcada para revisar', async () => {
@@ -327,7 +359,12 @@ describe('/api/members', () => {
     }
     expect(users).toHaveLength(4);
 
+    const mark = vi.spyOn(sheets, 'markSheets').mockResolvedValue();
+    vi.spyOn(sheets, 'flushSheets').mockRejectedValue(new Error('Google caído'));
     const res = await call('DELETE', 'members/10', 'ADMIN');
+    expect(mark.mock.calls[0][1]).toEqual(
+      expect.arrayContaining(['horneros-pichones:chicos', 'resumen', 'soles:asistencia:2025'])
+    );
     expect(await res.json()).toEqual({ ok: true });
     expect(users.map((u) => u.id)).toEqual([1, 2, 3]);
     expect(usuario.deleteMany).toHaveBeenLastCalledWith({ where: { id: 10, role: 'MEMBER' } });

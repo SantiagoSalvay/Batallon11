@@ -1,6 +1,12 @@
 const prisma = require('../config/prisma');
 const { audit } = require('../utils/auditLog');
 const { today, ageOf } = require('../utils/age');
+const {
+  attendanceKeys,
+  pastAttendanceKeys,
+  markSheets,
+  flushSheets,
+} = require('../utils/sheets');
 const { MARK_ERROR } = require('../schemas/attendanceSchemas');
 
 const DAY_MS = 86_400_000;
@@ -15,11 +21,13 @@ function lastSaturday() {
   return isoDay(new Date(now - ((now.getUTCDay() + 1) % 7) * DAY_MS));
 }
 
-/** Activos que hoy están en la etapa y ya estaban anotados ese día. */
+const activeIn = (stageSlug) => ({ stageSlug, deactivatedAt: null, approvedAt: { not: null } });
+
+/** Aprobados y activos que hoy están en la etapa y ya estaban anotados ese día. */
 function rosterWhere(stageSlug, date) {
   // shortcut: Córdoba es UTC-3 fijo; revisar si Argentina vuelve al horario de verano.
   const dayEnd = new Date(Date.parse(`${date}T00:00:00-03:00`) + DAY_MS);
-  return { stageSlug, deactivatedAt: null, createdAt: { lt: dayEnd } };
+  return { ...activeIn(stageSlug), createdAt: { lt: dayEnd } };
 }
 
 async function loadList(db, stageSlug, date) {
@@ -77,7 +85,8 @@ const CONFLICT_CODES = new Set(['CONFLICT', 'P2002', 'P2003', 'P2034']);
 
 async function saveAttendance(req, res, next) {
   const { stageSlug, date, version, entries } = req.body;
-  const marked = entries.filter((e) => e.present !== null);
+  // Por id, el orden en que otros cambios bloquean a las personas.
+  const marked = entries.filter((e) => e.present !== null).sort((a, b) => a.id - b.id);
   const unmarked = entries.filter((e) => e.present === null).map((e) => e.id);
   const day = new Date(date);
   const savedById = req.user.id;
@@ -114,10 +123,11 @@ async function saveAttendance(req, res, next) {
         });
         if (erased > 0) throw Object.assign(new Error('MARK_REQUIRED'), { code: 'MARK_REQUIRED' });
 
+        const markedIds = marked.map((e) => e.id);
+        // La marca puede venir de la lista de otra etapa, que en años anteriores tiene su hoja.
+        const pastKeys = await pastAttendanceKeys(tx, markedIds);
         // Reemplaza solo a los de esta lista: quien ya no la integra conserva su marca.
-        await tx.asistencia.deleteMany({
-          where: { date: day, integranteId: { in: marked.map((e) => e.id) } },
-        });
+        await tx.asistencia.deleteMany({ where: { date: day, integranteId: { in: markedIds } } });
         await tx.asistencia.createMany({
           data: marked.map(({ id, present }) => ({
             integranteId: id,
@@ -127,12 +137,15 @@ async function saveAttendance(req, res, next) {
             savedById,
           })),
         });
+        // Al final, como en los cambios de personas: el mismo orden evita que se traben.
+        await markSheets(tx, [...attendanceKeys(stageSlug, date.slice(0, 4)), ...pastKeys]);
         return { listId: listaId, list: await loadList(tx, stageSlug, date) };
       },
       { maxWait: 10_000, timeout: 15_000 }
     );
 
     audit(req, 'attendance.save', { listId, stageSlug, date, count: marked.length });
+    await flushSheets();
     res.json(list);
   } catch (err) {
     if (err.code === 'MARK_REQUIRED') {
@@ -166,7 +179,7 @@ async function getAttendanceHistory(req, res, next) {
       saturdays.push(isoDay(day));
       day.setUTCDate(day.getUTCDate() + 7);
     }
-    const active = { stageSlug, deactivatedAt: null };
+    const active = activeIn(stageSlug);
     const inMonth = { in: saturdays.map((d) => new Date(d)) };
 
     const [lists, people, yearCounts] = await Promise.all([

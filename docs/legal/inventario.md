@@ -22,6 +22,23 @@ La cuenta es de una persona de 18 años o más. Tablas `usuarios` y `datos_regis
 
 **Cuentas viejas.** Antes se podía crear una cuenta a nombre de un menor. Esas cuentas se conservan, con el nombre y el celular del adulto responsable y la autorización de fotos en `datos_registrados`. El formulario actual ya no escribe esas columnas. El ADMIN las ve marcadas para revisar, y no pueden anotar personas ni corregir sus datos: tienen que escribir al batallón.
 
+## Verificación del adulto
+
+Tablas `verificaciones_identidad` y `fotos_dni`. Se borran en cascada con la cuenta. Es un control interno, no una comprobación oficial de identidad.
+
+| Dato | Obligatorio | Detalle |
+| --- | --- | --- |
+| Foto del DNI del adulto | No: se puede mostrar en persona | Bytes cifrados con AES-256-GCM en la base, sin metadatos. No va al bucket ni al disco, y `/media` no la puede servir. Muestra todo lo impreso de ese lado: en algunas versiones, también el domicilio o la huella. Esos datos no se extraen ni se usan |
+| Estado, método, fechas y quién decidió | Automático | Quedan después de borrar la foto |
+| Resultado automático y qué datos difieren | Automático, si hay foto | Solo los nombres de los datos ("apellido"), nunca lo que decía el código. Si se aprueba con foto, quedan guardados |
+| Motivo para pedir otra foto | Lo elige el ADMIN | De una lista fija |
+| Permiso para usar la foto | Sí, para subirla | Fecha y versión de los textos |
+
+- El código se lee en el servidor con `zxing-wasm`, sin servicios externos. No se guarda su contenido ni el número de trámite. En la tarjeta sin chip el código está en el frente (PDF417, Disp. 902/2021 y 214/2023). En el DNI con chip, desde febrero de 2026, está en el dorso (QR, Disp. 55/2026) y su contenido no está publicado: casi siempre queda "No se pudo leer". El orden de los datos tampoco es oficial en la tarjeta. Nunca aprueba ni rechaza solo.
+- **Cuándo se borra la foto:** al aprobar, al pedir otra, al verificar en persona, si la familia la reemplaza, elige mostrarla en persona o corrige su nombre, DNI o fecha de nacimiento, y al eliminar la cuenta. Si nadie decide en 30 días, deja de poder verse y la borra la limpieza que corre al arrancar el servidor y cada 24 h si sigue activo.
+- **Copias de respaldo:** si la base las tiene, pueden conservar la foto cifrada hasta que venzan. Sin comprobar.
+- **Aprobación:** quien fue aprobado (`aprobadoEn`) aparece para coordinadores, asistencia y planilla. Si después el adulto cambia sus datos, la cuenta se verifica de nuevo, pero los ya aprobados siguen.
+
 ## Personas anotadas
 
 Hijas, hijos o el propio titular. Se borran en cascada cuando el ADMIN elimina a la persona o la cuenta. No hay borrado automático por antigüedad.
@@ -47,19 +64,22 @@ El servidor lo controla en cada pedido.
 
 | Dato | Su familia | Coordinador de la etapa | Editor | ADMIN |
 | --- | --- | --- | --- | --- |
-| Nombre, edad, DNI y contactos | Sí | Solo personas activas de su etapa | No | Sí |
+| Foto del DNI del adulto | Solo antes de enviarla | No | No | Sí, mientras está en revisión |
+| Estado de la verificación | Sí, sin el resultado automático | No | No | Sí |
+| Nombre, edad, DNI y contactos | Sí | Solo personas activas de su etapa y ya aprobadas | No | Sí |
 | Ficha de salud | Sí | Solo personas activas de su etapa | No | Sí |
 | Autorización de fotos | Sí | Solo personas activas de su etapa | No | Sí |
 | Dirección | Sí | No | No | Sí |
 | Asistencia | No | Solo de su etapa | No | Sí |
 | Lista para imprimir: nombre, DNI, edad y contactos, sin salud | No | Solo de su etapa | No | Sí |
 | Posible repetido | No | No | No | Sí |
+| Planilla de Google | No | No | No | Quienes tengan acceso en Google: lo controla el dueño, no el sitio |
 
 Si una persona cambia de etapa, quien coordina la nueva ve también su asistencia anterior. Quien tenga acceso a la base ve lo que no está cifrado.
 
 ## Si se pierde `TOTP_ENCRYPTION_KEY`
 
-Con esa clave se cifran los DNI, las fichas de salud y los secretos de verificación en dos pasos, y se calcula la huella del DNI. **Si se pierde o se cambia, los DNI y las fichas guardados no se pueden recuperar.** Las huellas nuevas tampoco coinciden con las viejas: deja de funcionar el aviso de posible repetido y el control de DNI ya anotado en la misma cuenta. No hay ninguna herramienta para cambiarla. El dueño tiene que guardar una copia en un lugar seguro, fuera del repositorio.
+Con esa clave se cifran los DNI, las fotos del DNI, las fichas de salud y los secretos de verificación en dos pasos, y se calcula la huella del DNI. **Si se pierde o se cambia, los DNI y las fichas guardados no se pueden recuperar.** Las huellas nuevas tampoco coinciden con las viejas: deja de funcionar el aviso de posible repetido y el control de DNI ya anotado en la misma cuenta. No hay ninguna herramienta para cambiarla. El dueño tiene que guardar una copia en un lugar seguro, fuera del repositorio.
 
 ## Sesiones y seguridad
 
@@ -68,7 +88,7 @@ Con esa clave se cifran los DNI, las fichas de salud y los secretos de verificac
 | IP y navegador de cada sesión | Tabla `sesiones_refresco` | Quien tenga acceso a la base; el panel no los muestra | 7 días por defecto. Los vencidos los borra `cleanupExpiredRecords` al arrancar el servidor y cada 24 h si sigue activo |
 | Identificador de sesiones cerradas y de ingresos con Google ya usados | Tabla `jti_acceso_revocado` | Igual | Hasta que vence, más la limpieza |
 | Secreto y códigos de verificación en dos pasos | Tablas `usuarios`, `codigos_totp_usados` y `codigos_respaldo_totp` | Igual | Solo cuentas que la activan. Secreto cifrado, códigos con hash |
-| Auditoría: fecha, acción, IP, navegador, rol e ids; email enmascarado si falla el inicio de sesión. Incluye abrir una ficha, imprimir, cambiar de etapa, guardar asistencia y borrar | Salida del servidor (`server/utils/auditLog.js`), que recibe el hosting | Sin comprobar | Sin comprobar. Eliminar una cuenta no la borra |
+| Auditoría: fecha, acción, IP, navegador, rol e ids; email enmascarado si falla el inicio de sesión. Incluye abrir una ficha o la foto de un DNI, verificar una cuenta, actualizar la planilla a mano, imprimir, cambiar de etapa, guardar asistencia y borrar | Salida del servidor (`server/utils/auditLog.js`), que recibe el hosting | Sin comprobar | Sin comprobar. Eliminar una cuenta no la borra |
 | Pedidos: método, dirección, resultado y duración, sin IP. La dirección se anota sin parámetros: el código que manda Google no queda | Salida del servidor (morgan) | Sin comprobar | Sin comprobar |
 
 ## Fotos y contenido público
@@ -109,8 +129,26 @@ Si en producción se cambian `ACCESS_TOKEN_TTL` o `REFRESH_TOKEN_DAYS`, hay que 
 | --- | --- | --- |
 | Amazon Web Services | Base de datos, fotos, tráfico y registros del servidor | Siempre. Región us-east-2 (Estados Unidos) según el dueño: el repositorio no la fija |
 | Google (ingreso) | Al tocar el botón: IP, datos del navegador, sus cookies y el aviso de que la persona quiere entrar a este sitio. Después el servidor canjea un código con Google. **Devuelve** nombre, apellido, email e identificador. No se le mandan datos de los chicos | Solo si la persona toca el botón de Google |
+| Google (planilla) | Ver [abajo](#planilla-de-google) | Solo si están cargadas `GOOGLE_SHEET_ID`, `GOOGLE_SHEETS_EMAIL` y `GOOGLE_SHEETS_KEY`, y solo en `production` |
 | Google (mapa) | IP, datos del navegador y sus propias cookies | Solo si la persona acepta el contenido externo |
 | WhatsApp, Instagram, Facebook, TikTok y Google Maps | Lo que envíe el navegador al abrir el enlace; WhatsApp, además, un mensaje ya escrito | Solo si la persona toca el enlace |
 | Cloudflare Turnstile | Un código de verificación y la IP | Hoy no se usa: exige `TURNSTILE_ENFORCE=true` y el sitio no tiene el control. Si se activa, hay que cambiar los textos |
 
 Las tipografías se sirven desde el sitio. No hay analítica ni publicidad.
+
+## Planilla de Google
+
+Opcional. Es una copia de parte de la base en una planilla del dueño, solo para la administración. La escribe el servidor con una cuenta de servicio.
+
+| Hojas | Qué llevan |
+| --- | --- |
+| Resumen | Cantidades y porcentaje de asistencia por etapa |
+| Chicos (por etapa) y Sin etapa | Nombre, apellido, DNI, fecha de nacimiento, edad, adulto responsable, vínculo, celular, nombre y celular del contacto de emergencia, y "Ver ficha en el sitio" si hay algo en la ficha de salud. "Sin etapa" suma fecha de inscripción, autorización de fotos y otra etapa por edad |
+| Inscripciones (por etapa) | Nombre, apellido, fecha, quién lo anotó, activo o baja, autorización de fotos y si le corresponde otra etapa. Incluye a los de baja |
+| Asistencia (por etapa y año) | Nombre, apellido, presentes, porcentaje y cada sábado. Las de años anteriores incluyen a quienes estuvieron en esa etapa, aunque estén de baja |
+
+- **No lleva** dirección, email, detalle de salud, fotos, ni datos de la verificación. El aviso "Ver ficha en el sitio" no dice qué hay, pero sí que hay algo sobre la salud de esa persona.
+- El DNI va **sin el cifrado del sitio**: lo lee cualquiera que pueda abrir la planilla.
+- El sitio lee los identificadores, los nombres y las protecciones de las hojas, nunca las celdas. Solo escribe en las hojas que creó.
+- Lo eliminado en el sitio sale de la planilla. Si Google falla, queda pendiente hasta el próximo cambio o la limpieza diaria. El historial de versiones de Google y las copias que haga alguien pueden conservarlo.
+- En qué país guarda Google la planilla: sin comprobar.

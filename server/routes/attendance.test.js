@@ -24,6 +24,7 @@ const people = (where) =>
     (p) =>
       p.stageSlug === where.stageSlug &&
       p.deactivatedAt === where.deactivatedAt &&
+      (!where.approvedAt || p.approvedAt) &&
       (!where.createdAt || p.createdAt < where.createdAt.lt)
   );
 const findList = ({ stageSlug, date }) =>
@@ -121,6 +122,7 @@ const person = (id, extra) => ({
   birthDate: new Date('2011-01-10'),
   stageSlug: 'rastreadores',
   deactivatedAt: null,
+  approvedAt: new Date('2026-03-01T12:00:00Z'),
   createdAt: new Date('2026-03-01T12:00:00Z'),
   ...extra,
 });
@@ -243,6 +245,14 @@ describe('fechas en hora de Córdoba', () => {
       expect(prisma.$transaction).not.toHaveBeenCalled();
     }
   );
+
+  test('quien espera la verificación de su cuenta no figura en la lista ni en el historial', async () => {
+    db.people[1].approvedAt = null;
+    expect((await call('GET', '', 'COORDINATOR')).body.items.map((p) => p.id)).toEqual([1]);
+    expect((await save(FIRST)).status).toBe(409);
+    const history = (await call('GET', '/history?month=2026-06', 'COORDINATOR')).body;
+    expect(history.items.map((p) => p.id)).toEqual([1]);
+  });
 
   test('integra la lista quien se anotó hasta ese día', async () => {
     db.people = [

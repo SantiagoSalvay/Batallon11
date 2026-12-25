@@ -68,7 +68,7 @@ CSRF: all mutating `/api` routes require a CSRF token (`server/middleware/csrf.j
 
 Accounts of minors created before families existed are kept: their `guardianName`, `guardianPhone` and photo columns in `DatosRegistrado` are no longer written, they cannot add people or edit their data, and the admin sees them flagged (`needsReview`).
 
-**`TOTP_ENCRYPTION_KEY`** encrypts DNIs, health records and TOTP secrets, and keys the DNI hash (`utils/dniHash.js`). Losing or changing it makes stored DNIs and health records unrecoverable and stops duplicate detection from matching older rows.
+**`TOTP_ENCRYPTION_KEY`** encrypts DNIs, DNI photos, health records and TOTP secrets, and keys the DNI hash (`utils/dniHash.js`). Losing or changing it makes stored DNIs and health records unrecoverable and stops duplicate detection from matching older rows.
 
 ### Families, health and attendance
 
@@ -80,12 +80,25 @@ Accounts of minors created before families existed are kept: their `guardianName
 | Routes | Who |
 | --- | --- |
 | `/api/family/*` | `MEMBER`, own family only, always from `req.user.id` |
-| `/api/children` search, detail, print | `COORDINATOR` (own stage, active people) and `ADMIN` |
+| `/api/children` search, detail, print | `COORDINATOR` (own stage, active and approved people) and `ADMIN` |
 | `/api/children` stage, deactivate, delete | `ADMIN` |
 | `/api/attendance` | `COORDINATOR` (own stage) and `ADMIN` |
+| `/api/identity/*` | `MEMBER`, own account |
+| `/api/verifications/*`, `/api/sheet` | `ADMIN` |
 | `/api/members/*` (accounts) | `ADMIN`; delete only touches `MEMBER` accounts |
 
 `EDITOR` gets none of these. Another family's or stage's person answers 404, same as a missing one. Coordinators see DNI, contacts and health but never the address. Lists carry no DNI or health detail; the DNI travels only in the detail and in the print list. Searches are POST so names stay out of URLs. Two accounts with the same DNI are flagged to the ADMIN only, never to the families. On the client: `/mi-familia` (`MemberRoute`), `/admin/registrados`, `/admin/chicos` and `/admin/asistencia`.
+
+### Identity check (adult's DNI)
+
+- Before adding people the adult uploads a photo of their own DNI or chooses to show it in person (`VerificacionIdentidad`: `FALTA`, `EN_REVISION`, `VERIFICADA`, `OTRA_FOTO`). Never ask for a child's DNI photo.
+- `Integrante.approvedAt` is set when an ADMIN verifies the account (`/api/verifications`, `/admin/verificar`). Coordinators, attendance, the print list and the sheet only see approved people. Changing the adult's name, DNI or birth date resets the check (`resetIdentity`), but approved people stay.
+- The photo is encrypted in its own table (`FotoDni`), never in the bucket, and is deleted in the same transaction as the decision, or after 30 days by the cleanup job. Only an ADMIN can see it.
+- `utils/dniCode.js` reads the barcode in the server (`zxing-wasm`, with the local `.wasm`) and only stores the result and which fields differ. It never decides. Nothing read from the code goes to logs.
+
+### Google Sheet
+
+One-way copy of the database into the owner's sheet, off unless `GOOGLE_SHEET_ID`, `GOOGLE_SHEETS_EMAIL` and `GOOGLE_SHEETS_KEY` are set (production only; never write the ID in the repo). Changes call `markSheets` inside their transaction and `await flushSheets()` after it: it never throws, takes 4 s at most, and what fails stays pending (`HojaPlanilla`). Sheets are rewritten whole, and family text always goes as `stringValue`. No address, email, health detail, photos or verification data. A new column means updating `/privacidad` and the inventory. See `utils/sheets.js` and `docs/guia-planilla.md`.
 
 ### Google sign-in
 

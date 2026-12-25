@@ -3,11 +3,15 @@ const cookieParser = require('cookie-parser');
 
 process.env.JWT_SECRET = 'x'.repeat(40);
 process.env.TOTP_ENCRYPTION_KEY = 'k'.repeat(40);
+process.env.LEGAL_DATOS_DE_PRUEBA = '1';
 
 const { encrypt, decrypt } = require('../utils/cryptoAtRest');
 const { dniHash } = require('../utils/dniHash');
 const { signAccessToken } = require('../utils/tokens');
-const { version } = require('../../shared/legal.json');
+const legal = require('../../shared/legal.json');
+const sheets = require('../utils/sheets');
+
+const { version } = legal;
 
 // Mediodía del 10 de junio de 2026 en Córdoba.
 const NOW = new Date('2026-06-10T15:00:00Z');
@@ -24,6 +28,9 @@ let users;
 let people;
 let nextId;
 let logs;
+let identities;
+let photos;
+let lists;
 
 const account = (id, role, stageSlug = null) => ({
   id,
@@ -62,6 +69,7 @@ function matches(row, where = {}) {
 }
 const prismaError = (code) => Object.assign(new Error('datos privados'), { code, name: 'PrismaClientKnownRequestError' });
 const full = (row) => row && { ...row, usuario: users.find((u) => u.id === row.userId) };
+const identityOf = (id) => identities.find((v) => v.userId === id) ?? null;
 function checkUnique(row) {
   const clash = people.some(
     (p) =>
@@ -88,6 +96,7 @@ const integrante = {
       photoConsentAt: null,
       photoConsentRevokedAt: null,
       deactivatedAt: null,
+      approvedAt: null,
       fichaSalud: null,
       createdAt: new Date(),
       ...data,
@@ -122,15 +131,39 @@ const db = {
   integrante,
   fichaSalud,
   jtiAccesoRevocado: { findUnique: async () => null },
+  verificacionIdentidad: {
+    findUnique: vi.fn(async ({ where }) => identityOf(where.userId)),
+    update: vi.fn(async ({ where, data }) => {
+      const old = identityOf(where.userId);
+      identities = identities.map((v) =>
+        v === old ? { ...old, ...data, version: old.version + data.version.increment } : v
+      );
+    }),
+  },
+  fotoDni: {
+    deleteMany: vi.fn(async ({ where }) => {
+      photos = photos.filter((id) => id !== where.userId);
+    }),
+  },
+  listaAsistencia: {
+    findMany: vi.fn(async ({ where }) =>
+      lists.filter((l) => l.ids.some((id) => where.asistencias.some.integranteId.in.includes(id)))
+    ),
+  },
   usuario: {
     findUnique: vi.fn(async ({ where }) => {
       const user = users.find((u) => u.id === where.id);
-      return user ? { ...user, integrantes: people.filter((p) => p.userId === user.id) } : null;
+      return user
+        ? { ...user, verificacion: identityOf(user.id), integrantes: people.filter((p) => p.userId === user.id) }
+        : null;
     }),
     update: vi.fn(async ({ where, data }) => Object.assign(users.find((u) => u.id === where.id), data)),
   },
   datosRegistrado: {
-    findUnique: vi.fn(async ({ where }) => users.find((u) => u.id === where.userId)?.datosRegistrado ?? null),
+    findUnique: vi.fn(async ({ where }) => {
+      const data = users.find((u) => u.id === where.userId)?.datosRegistrado;
+      return data ? { ...data } : null;
+    }),
     update: vi.fn(async ({ where, data }) =>
       Object.assign(users.find((u) => u.id === where.userId).datosRegistrado, data)
     ),
@@ -142,17 +175,18 @@ db.$transaction = vi.fn(async (fn) => {
   let release = () => {};
   const tx = {
     ...db,
-    $queryRaw: () => {
+    $queryRaw: ([query]) => {
+      if (!query.includes('"usuarios"')) return [];
       const previous = locked;
       locked = new Promise((r) => (release = r));
       return previous;
     },
   };
-  const before = people;
+  const before = [people, identities, photos];
   try {
     return await fn(tx);
   } catch (err) {
-    people = before;
+    [people, identities, photos] = before;
     throw err;
   } finally {
     release();
@@ -225,6 +259,10 @@ beforeEach(() => {
     family(OTHER, '30333444', '1988-05-10'),
     family(MINOR, '48111222', '2014-03-02'),
   ];
+  const verified = { status: 'VERIFICADA', method: 'FOTO', submittedAt: NOW, decidedAt: NOW, version: 2 };
+  identities = [FAMILY, OTHER, MINOR].map((userId) => ({ ...verified, userId }));
+  photos = [];
+  lists = [];
   people = [];
   nextId = 100;
   logs = [];
@@ -232,6 +270,8 @@ beforeEach(() => {
     vi.spyOn(console, m).mockImplementation((...args) => logs.push(require('util').inspect(args)));
   }
   vi.clearAllMocks();
+  vi.spyOn(sheets, 'markSheets').mockImplementation(async () => {});
+  vi.spyOn(sheets, 'flushSheets').mockImplementation(async () => {});
 });
 
 describe('permisos', () => {
@@ -324,6 +364,7 @@ describe('una familia', () => {
       photoConsentAt: NOW.toISOString(),
       photoConsentRevokedAt: null,
       deactivatedAt: null,
+      approved: true,
       health: null,
       healthUpdatedAt: null,
       healthConsentAt: null,
@@ -346,6 +387,15 @@ describe('una familia', () => {
         phone: '3515550101',
         googleLinked: false,
         canEnroll: true,
+        canAdd: true,
+      },
+      identity: {
+        status: 'VERIFICADA',
+        method: 'FOTO',
+        reason: null,
+        submittedAt: NOW.toISOString(),
+        expiresAt: null,
+        decidedAt: NOW.toISOString(),
       },
       members: [res.body],
       maxMembers: 10,
@@ -830,5 +880,203 @@ describe('panel', () => {
     expect(people).toEqual([]);
     expect((await call('DELETE', `children/${id}`, ADMIN)).status).toBe(404);
     expect(logs.join('\n')).toContain('"action":"child.delete"');
+  });
+});
+
+describe('identidad verificada', () => {
+  const setIdentity = (data) =>
+    (identities = identities.map((v) => (v.userId === FAMILY ? { ...v, ...data } : v)));
+  const accountData = {
+    firstName: 'Lucía',
+    lastName: 'Pérez',
+    dni: '30111222',
+    birthDate: '1990-05-10',
+    address: 'Calle Inventada 123',
+    phone: '3515550101',
+  };
+  const saveAccount = (over) => call('PUT', 'family/account', FAMILY, { ...accountData, ...over });
+
+  test.each([[null], ['FALTA'], ['OTRA_FOTO']])('con estado %s no se puede agregar', async (status) => {
+    if (status) setIdentity({ status });
+    else identities = [];
+    const { body } = await call('GET', 'family', FAMILY);
+    expect(body.identity.status).toBe(status ?? 'FALTA');
+    expect(body.account).toMatchObject({ canEnroll: true, canAdd: false });
+    const res = await call('POST', 'family/members', FAMILY, child());
+    expect([res.status, res.body.code]).toEqual([403, 'IDENTITY_REQUIRED']);
+    expect(people).toEqual([]);
+  });
+
+  test('en revisión se anota, pero el coordinador no lo ve y no va a la planilla', async () => {
+    setIdentity({ status: 'EN_REVISION', decidedAt: null });
+    const { id, approved } = await add();
+    expect(approved).toBe(false);
+    expect((await call('POST', 'children/search', HORNEROS, {})).body).toEqual({ items: [], total: 0 });
+    expect((await call('GET', `children/${id}`, HORNEROS)).status).toBe(404);
+    for (const who of [HORNEROS, ADMIN]) {
+      expect((await call('POST', 'children/print', who, {})).body.items).toEqual([]);
+    }
+    const admin = await call('POST', 'children/search', ADMIN, {});
+    expect(admin.body.items).toMatchObject([{ id, approved: false }]);
+    expect((await call('GET', `children/${id}`, ADMIN)).body.approved).toBe(false);
+
+    await call('PUT', `family/members/${id}/health`, FAMILY, { health: health(), consent: true });
+    await call('PUT', 'children/stage', ADMIN, { ids: [id], stageSlug: 'soles' });
+    await call('DELETE', `children/${id}`, ADMIN);
+    expect(sheets.markSheets).not.toHaveBeenCalled();
+    expect(sheets.flushSheets).not.toHaveBeenCalled();
+  });
+
+  test('al reactivar conserva la aprobación; sin aprobar, la da la cuenta verificada', async () => {
+    const { id } = await add();
+    await call('POST', `family/members/${id}/deactivate`, FAMILY);
+    vi.setSystemTime(NOW.getTime() + 60_000);
+    setIdentity({ status: 'EN_REVISION' });
+    expect((await add()).approved).toBe(true);
+    expect(row(id).approvedAt).toEqual(NOW);
+
+    const other = await add({ dni: '50111223' });
+    expect(other.approved).toBe(false);
+    await call('POST', `family/members/${other.id}/deactivate`, FAMILY);
+    setIdentity({ status: 'VERIFICADA' });
+    expect((await add({ dni: '50111223' })).approved).toBe(true);
+  });
+
+  test('celular, dirección o guardar sin cambios no reinician la verificación', async () => {
+    photos = [FAMILY];
+    expect((await saveAccount()).status).toBe(200);
+    expect((await saveAccount({ phone: '3515550107', address: 'Otra Calle 456' })).status).toBe(200);
+    expect(identityOf(FAMILY)).toMatchObject({ status: 'VERIFICADA', version: 2 });
+    expect(photos).toEqual([FAMILY]);
+  });
+
+  test.each([
+    [{ firstName: 'Luz' }],
+    [{ lastName: 'Gómez' }],
+    [{ dni: '30111223' }],
+    [{ birthDate: '1990-05-11' }],
+  ])('cambiar %o la reinicia; los ya aprobados siguen', async (change) => {
+    photos = [FAMILY];
+    const { id } = await add();
+    const res = await saveAccount(change);
+    expect(res.body.identity.status).toBe('FALTA');
+    expect(res.body.account.canAdd).toBe(false);
+    expect(res.body.members[0].approved).toBe(true);
+    expect(identityOf(FAMILY)).toMatchObject({ changedAt: NOW, version: 3 });
+    expect(photos).toEqual([]);
+    expect((await call('GET', `children/${id}`, HORNEROS)).status).toBe(200);
+  });
+
+  test('si los datos nuevos chocan con otra persona, la verificación queda como estaba', async () => {
+    await add();
+    await call('POST', 'family/members', FAMILY, { isSelf: true, emergency: null, photoConsent: false });
+    expect((await saveAccount({ dni: '50111222' })).status).toBe(409);
+    expect(identityOf(FAMILY).status).toBe('VERIFICADA');
+  });
+
+  test('un DNI del adulto ilegible no rompe nada y se corrige guardando los datos', async () => {
+    users.find((u) => u.id === FAMILY).datosRegistrado.dniEncrypted = 'a.b.c';
+    const mine = await call('GET', 'family', FAMILY);
+    expect([mine.status, mine.body.account.dni]).toEqual([200, null]);
+    const { id } = await add();
+    expect((await call('PUT', `family/members/${id}`, FAMILY, child())).status).toBe(200);
+    const self = { isSelf: true, emergency: null, photoConsent: false };
+    expect((await call('POST', 'family/members', FAMILY, self)).status).toBe(409);
+    expect(logs.join('\n')).toContain(`[cuenta ${FAMILY}]`);
+
+    const fixed = await saveAccount();
+    expect(fixed.body.account.dni).toBe('30111222');
+    // No se puede saber si es el mismo que se verificó.
+    expect(fixed.body.identity.status).toBe('FALTA');
+  });
+
+  test('con el registro cerrado no se agrega ni se carga salud; lo demás sigue', async () => {
+    const { id } = await add({ photoConsent: true });
+    const open = legal.registroAbierto;
+    legal.registroAbierto = false;
+    delete process.env.LEGAL_DATOS_DE_PRUEBA;
+    try {
+      for (const res of [
+        await call('POST', 'family/members', FAMILY, child({ dni: '50111223' })),
+        await call('PUT', `family/members/${id}/health`, FAMILY, { health: health(), consent: true }),
+      ]) {
+        expect(res.status).toBe(403);
+        expect(res.body).toEqual({
+          code: 'REGISTRATION_CLOSED',
+          message: 'El registro todavía no está abierto.',
+        });
+      }
+      for (const [method, path, body] of [
+        ['GET', ''],
+        ['PUT', '/account', accountData],
+        ['PUT', `/members/${id}`, child()],
+        ['PUT', `/members/${id}/photo-consent`, { granted: false }],
+        ['DELETE', `/members/${id}/health`],
+        ['POST', `/members/${id}/deactivate`],
+      ]) {
+        expect((await call(method, `family${path}`, FAMILY, body)).status).toBe(200);
+      }
+    } finally {
+      legal.registroAbierto = open;
+      process.env.LEGAL_DATOS_DE_PRUEBA = '1';
+    }
+  });
+
+  describe('planilla', () => {
+    const HOJAS = ['horneros-pichones:chicos', 'horneros-pichones:inscripciones', 'resumen'];
+    const ATTENDANCE = 'horneros-pichones:asistencia:2026';
+    const marked = async (action) => {
+      sheets.markSheets.mockClear();
+      sheets.flushSheets.mockClear();
+      expect((await action()).status).toBeLessThan(300);
+      expect(sheets.flushSheets).toHaveBeenCalledTimes(sheets.markSheets.mock.calls.length);
+      return sheets.markSheets.mock.calls[0]?.[1] ?? null;
+    };
+
+    test('marca las hojas que toca cada cambio', async () => {
+      const all = [ATTENDANCE, ...HOJAS];
+      expect(await marked(() => call('POST', 'family/members', FAMILY, child()))).toEqual(all);
+      const url = 'family/members/100';
+      lists = [{ ids: [100], stageSlug: 'rastreadores', date: new Date('2025-05-10') }];
+      const past = 'rastreadores:asistencia:2025';
+      expect(await marked(() => call('PUT', url, FAMILY, child()))).toEqual([...all, past].sort());
+      const saved = { health: health(), consent: true };
+      expect(await marked(() => call('PUT', `${url}/health`, FAMILY, saved))).toEqual(HOJAS);
+      expect(await marked(() => call('DELETE', `${url}/health`, FAMILY))).toEqual(HOJAS);
+      const photo = { granted: true };
+      expect(await marked(() => call('PUT', `${url}/photo-consent`, FAMILY, photo))).toEqual(HOJAS);
+
+      expect(await marked(() => saveAccount())).toBeNull();
+      expect(await marked(() => saveAccount({ address: 'Otra Calle 456' }))).toBeNull();
+      expect(await marked(() => saveAccount({ phone: '3515550107' }))).toEqual(HOJAS);
+
+      const stage = { ids: [100], stageSlug: null };
+      expect(await marked(() => call('PUT', 'children/stage', ADMIN, stage))).toEqual(
+        [...all, past, 'sin-etapa'].sort()
+      );
+      expect(await marked(() => call('POST', `${url}/deactivate`, FAMILY))).toEqual(
+        [past, 'resumen', 'sin-etapa'].sort()
+      );
+      expect(await marked(() => call('DELETE', 'children/100', ADMIN))).toEqual(
+        [past, 'resumen', 'sin-etapa'].sort()
+      );
+    });
+
+    test('la baja del ADMIN marca; un cambio que se deshace no llega a Google', async () => {
+      const { id } = await add();
+      sheets.flushSheets.mockClear();
+      const stage = { ids: [id, 999], stageSlug: 'soles' };
+      expect((await call('PUT', 'children/stage', ADMIN, stage)).status).toBe(404);
+      expect(sheets.flushSheets).not.toHaveBeenCalled();
+      expect(await marked(() => call('POST', `children/${id}/deactivate`, ADMIN))).toContain(ATTENDANCE);
+    });
+
+    test('si Google falla, el cambio queda guardado y se responde igual', async () => {
+      sheets.flushSheets.mockRejectedValue(new Error('Bruno Pérez'));
+      expect((await call('POST', 'family/members', FAMILY, child())).status).toBe(201);
+      expect(people).toHaveLength(1);
+      expect(logs.join('\n')).toContain('[planilla]');
+      expect(logs.join('\n')).not.toContain('Bruno');
+    });
   });
 });

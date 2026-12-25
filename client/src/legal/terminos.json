@@ -47,6 +47,8 @@
       "blocks": [
         {
           "list": [
+            "Antes de anotar a alguien, mandá una foto de tu DNI o elegí mostrarlo en persona. Las personas que anotes aparecen en las listas cuando la administración verifica tu cuenta.",
+            "Subí solo tu propio DNI. Nunca el de un chico ni el de otra persona.",
             "Anotá solo a chicas y chicos de los que sos responsable. También podés anotarte a vos.",
             "El sitio propone la etapa según la edad. La administración puede cambiarla.",
             "La ficha de salud es opcional. Si la completás, mantenela al día: el equipo se guía por lo que dice ahí.",
@@ -54,7 +56,8 @@
             "La autorización de fotos se da por cada persona, es opcional y se puede retirar."
           ]
         },
-        "Estar anotado en el sitio, en cualquier etapa, no da acceso al panel del equipo ni a datos de otras personas."
+        "Estar anotado en el sitio, en cualquier etapa, no da acceso al panel del equipo ni a datos de otras personas.",
+        "La verificación es un control del batallón. No es una comprobación oficial de identidad ni de tu vínculo con los chicos. Más detalles en la [Política de privacidad](/privacidad#verificacion)."
       ]
     },
     {

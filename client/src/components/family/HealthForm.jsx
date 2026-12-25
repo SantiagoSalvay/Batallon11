@@ -1,4 +1,3 @@
-import { api } from '../../services/api.js';
 import {
   ANSWERS,
   familyErrorMessage,
@@ -11,7 +10,7 @@ import { Consent, Field, FieldError, gridClass, legendClass, NewTabLink } from '
 import { FamilyForm } from './FamilyForm.jsx';
 import { formatDay } from './format.js';
 import { useForm } from './useForm.js';
-import LEGAL from '../../../../shared/legal.json';
+import { useSend } from './useSend.js';
 
 function Question({ question, form }) {
   const { data, errors, change, bind } = form;
@@ -60,12 +59,17 @@ function Question({ question, form }) {
 }
 
 export default function HealthForm({ person, onSaved, onCancel }) {
+  const send = useSend();
   const form = useForm(healthToForm(person.health), {
     validate: validateHealth,
     send: async (data) =>
       onSaved(
-        (await api.put(`/family/members/${person.id}/health`, { health: healthFromForm(data), consent: data.consent }))
-          .data
+        (
+          await send('put', `/family/members/${person.id}/health`, {
+            health: healthFromForm(data),
+            consent: data.consent,
+          })
+        ).data
       ),
     failText: familyErrorMessage,
   });
@@ -130,11 +134,9 @@ export default function HealthForm({ person, onSaved, onCancel }) {
             <strong>Quién la ve:</strong> los coordinadores de su etapa y la administración.
           </p>
           <p>Podés retirar este permiso cuando quieras desde “Mi familia”: la ficha se borra.</p>
-          {LEGAL.registroAbierto && (
-            <p>
-              <NewTabLink to="/privacidad">Leé la política de privacidad</NewTabLink>
-            </p>
-          )}
+          <p>
+            <NewTabLink to="/privacidad">Leé la política de privacidad</NewTabLink>
+          </p>
         </div>
         <Consent
           {...bindCheck('consent')}

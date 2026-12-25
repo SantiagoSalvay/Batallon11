@@ -1,17 +1,19 @@
 import { act, createElement as h } from 'react';
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { api } from '../services/api.js';
 import { todayInCordoba } from '../lib/register.js';
 import FamilyPage from './FamilyPage.jsx';
 
 vi.mock('../services/api.js', () => ({
-  api: { get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  api: { interceptors: { request: { use: vi.fn() } }, get: vi.fn(), put: vi.fn(), post: vi.fn(), delete: vi.fn() },
   asset: (path) => path,
 }));
 const refresh = vi.fn();
-vi.mock('../context/AuthContext.jsx', () => ({ useAuth: () => ({ refresh }) }));
+vi.mock('../context/AuthContext.jsx', () => ({ useAuth: () => ({ user: { id: 1 }, refresh }) }));
+const legal = vi.hoisted(() => ({ registroAbierto: true }));
+vi.mock('../../../shared/legal.json', () => ({ default: legal }));
 vi.mock('../components/GoogleButton.jsx', () => ({ default: () => null }));
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
@@ -34,7 +36,9 @@ const account = {
   phone: '3515550000',
   googleLinked: false,
   canEnroll: true,
+  canAdd: true,
 };
+const identity = { status: 'VERIFICADA', method: 'FOTO', reason: null, submittedAt: null, expiresAt: null, decidedAt: null };
 const lola = {
   id: 7,
   isSelf: false,
@@ -49,6 +53,7 @@ const lola = {
   photoConsentAt: null,
   photoConsentRevokedAt: null,
   deactivatedAt: null,
+  approved: true,
   health: null,
   healthUpdatedAt: null,
   healthConsentAt: null,
@@ -68,13 +73,19 @@ const type = (id, value) =>
     el.dispatchEvent(new Event('input', { bubbles: true }));
   });
 
+let sessionUser;
 async function render(family) {
-  api.get.mockImplementation(async (url) => ({ data: url === '/family' ? family : {} }));
+  api.get.mockImplementation(async (url) => {
+    if (url === '/family') return { data: { identity, ...family } };
+    return { data: url === '/auth/me' ? { user: { id: sessionUser } } : {} };
+  });
   await act(async () => root.render(h(MemoryRouter, { initialEntries: ['/mi-familia'] }, h(FamilyPage))));
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
+  sessionUser = 1;
+  legal.registroAbierto = true;
   document.body.innerHTML = '<div id="root"></div>';
   root = createRoot(byId('root'));
 });
@@ -126,7 +137,7 @@ it('muestra la etapa apenas se carga la fecha', async () => {
 });
 
 it('una cuenta vieja de un menor no puede anotar a nadie', async () => {
-  await render({ account: { ...account, canEnroll: false }, members: [], maxMembers: 10 });
+  await render({ account: { ...account, canEnroll: false, canAdd: false }, members: [], maxMembers: 10 });
   expect(document.body.textContent).toContain('menor de 18 años');
   expect(button('Agregar hijo o hija')).toBeUndefined();
   expect(button('Anotarme a mí')).toBeUndefined();
@@ -163,4 +174,115 @@ it('en una persona de baja solo se pueden retirar los permisos vigentes', async 
   expect(document.body.textContent).toContain('Retiraste la autorización de fotos de Lola.');
   expect(button('Retirar la autorización')).toBeUndefined();
   expect(button('Autorizar fotos')).toBeUndefined();
+});
+
+describe('verificación con la foto del DNI', () => {
+  const pending = { ...identity, status: 'FALTA', method: null };
+  const without = { account: { ...account, canAdd: false }, identity: pending, members: [], maxMembers: 10 };
+  const sent = { ...identity, status: 'EN_REVISION', submittedAt: '2026-06-15T12:00:00Z' };
+  afterEach(() => vi.unstubAllGlobals());
+
+  const pick = (file) =>
+    act(async () => {
+      Object.defineProperty(byId('photo'), 'files', { value: [file], configurable: true });
+      byId('photo').dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+  beforeEach(() => {
+    URL.createObjectURL = vi.fn(() => 'blob:dni');
+    URL.revokeObjectURL = vi.fn();
+    // jsdom no decodifica imágenes.
+    vi.stubGlobal('Image', class {
+      naturalWidth = 3000;
+      naturalHeight = 2000;
+      decode = async () => {};
+    });
+  });
+
+  it('no manda nada sin foto o sin permiso; al enviarla se habilita agregar y se libera la vista previa', async () => {
+    await render(without);
+    expect(button('Agregar hijo o hija')).toBeUndefined();
+    await click(button('Subir la foto de mi DNI'));
+    expect(byId('consent').checked).toBe(false);
+    await submit();
+    expect(byId('photo-error')).not.toBeNull();
+    await pick(new File(['x'], 'nombre real.jpg', { type: 'image/jpeg' }));
+    expect(document.querySelector('figure img').getAttribute('src')).toBe('blob:dni');
+    await submit();
+    expect(api.post).not.toHaveBeenCalled();
+
+    await click(byId('consent'));
+    api.post.mockResolvedValueOnce({ data: { identity: sent } });
+    await submit();
+    const [url, body] = api.post.mock.calls[0];
+    expect(url).toBe('/identity/photo');
+    expect([body.get('photo').name, body.get('consent')]).toEqual(['dni', 'true']);
+    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:dni');
+    expect(document.body.textContent).toContain('En revisión');
+    expect(button('Agregar hijo o hija')).toBeDefined();
+  });
+
+  it('mostrarlo en persona también habilita agregar', async () => {
+    await render(without);
+    await click(button('Prefiero mostrarlo en persona'));
+    api.post.mockResolvedValueOnce({ data: { identity: { ...sent, method: 'EN_PERSONA' } } });
+    await click(button('Sí, en persona'));
+    expect(api.post).toHaveBeenCalledWith('/identity/in-person', {});
+    expect(button('Agregar hijo o hija')).toBeDefined();
+  });
+
+  it('dice el motivo cuando hace falta otra foto, y que a los chicos todavía no los ven', async () => {
+    const other = { ...identity, status: 'OTRA_FOTO', reason: 'REFLEJOS' };
+    await render({ ...without, identity: other, members: [{ ...lola, approved: false }] });
+    expect(document.body.textContent).toContain('Necesitamos otra foto');
+    expect(document.body.textContent).toContain('reflejos');
+    expect(document.body.textContent).toContain('Los coordinadores todavía no lo ven');
+  });
+});
+
+it('con el registro cerrado no ofrece agregar, salud ni verificación', async () => {
+  legal.registroAbierto = false;
+  await render({ account, members: [lola], maxMembers: 10 });
+  expect(document.body.textContent).toContain('El registro todavía no está abierto');
+  for (const text of ['Agregar hijo', 'Completar la ficha', 'Subir la foto', 'en persona', 'Autorizar fotos']) {
+    expect(button(text)).toBeUndefined();
+  }
+  expect(button('Dar de baja')).toBeDefined();
+});
+
+it('después de anotar a alguien sigue con su ficha de salud', async () => {
+  await render({ account, members: [], maxMembers: 10 });
+  await click(button('Anotarme a mí'));
+  api.post.mockResolvedValueOnce({ data: { ...lola, isSelf: true } });
+  await submit();
+  expect(document.querySelector('form h2').textContent).toBe('Ficha de salud de Lola');
+});
+
+describe('formulario abierto', () => {
+  const openEdit = async () => {
+    await render({ account, members: [lola], maxMembers: 10 });
+    await click(button('Corregir datos'));
+    await type('firstName', 'Lola María');
+  };
+
+  it('si en otra pestaña entró otra cuenta, no manda nada', async () => {
+    await openEdit();
+    sessionUser = 2;
+    await submit();
+    expect(api.put).not.toHaveBeenCalled();
+    expect(document.querySelector('form [role=alert]').textContent).toContain('otra cuenta');
+    expect(byId('firstName').value).toBe('Lola María');
+  });
+
+  it('avisa antes de perder lo escrito', async () => {
+    await openEdit();
+    await click(button('Volver sin guardar'));
+    expect(byId('firstName')).not.toBeNull();
+    expect(document.querySelector('dialog').textContent).toContain('¿Salir sin guardar?');
+    await click(button('Seguir acá'));
+    expect(byId('firstName').value).toBe('Lola María');
+    await click(button('Volver sin guardar'));
+    await click([...document.querySelectorAll('dialog button')].find((b) => b.textContent === 'Salir sin guardar'));
+    expect(byId('firstName')).toBeNull();
+  });
 });

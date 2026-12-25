@@ -5,6 +5,7 @@ import { useAuth } from '../../context/AuthContext.jsx';
 import { glowColorForStage, logoForStage } from '../../lib/stageAssets.js';
 import { LOCAL_STAGES, localStageBySlug } from '../../lib/stages.js';
 import { ListState, StatusPill } from '../../components/admin/AdminUi.jsx';
+import SheetCard from '../../components/admin/SheetCard.jsx';
 import { NoStage } from '../../components/admin/StageScope.jsx';
 import { useAdminList } from '../../components/admin/useAdminSection.js';
 
@@ -122,7 +123,7 @@ function NextEvents() {
   );
 }
 
-function AdminHome() {
+function AdminHome({ isAdmin }) {
   return (
     <div className="space-y-10 lg:space-y-12">
       <div>
@@ -135,6 +136,8 @@ function AdminHome() {
           ]}
         />
       </div>
+
+      {isAdmin && <SheetCard />}
 
       <section>
         <h2 className="font-serif text-xl font-bold text-petrol-900">Contenido de cada etapa</h2>
@@ -203,7 +206,7 @@ function CoordinatorHome({ stage }) {
 
 export default function Dashboard() {
   const { user } = useAuth();
-  if (['ADMIN', 'EDITOR'].includes(user?.role)) return <AdminHome />;
+  if (['ADMIN', 'EDITOR'].includes(user?.role)) return <AdminHome isAdmin={user.role === 'ADMIN'} />;
   if (user?.role !== 'COORDINATOR') return null;
   const stage = localStageBySlug(user.stageSlug);
   return stage ? <CoordinatorHome stage={stage} /> : <NoStage />;

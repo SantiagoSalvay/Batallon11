@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { HeartPulse, Pencil, TriangleAlert, UserMinus } from 'lucide-react';
-import { api } from '../../services/api.js';
 import { familyErrorMessage, RELATIONSHIPS, stageName, yearsText } from '../../lib/family.js';
 import { STAGE_LOGOS } from '../../lib/stageAssets.js';
 import { FieldError } from '../AccessFields.jsx';
 import { formatBirthDate, formatDay, formatDni } from './format.js';
+import { useSend } from './useSend.js';
+import LEGAL from '../../../../shared/legal.json';
 
 export const hasPhotoConsent = (person) => Boolean(person.photoConsentAt && !person.photoConsentRevokedAt);
 
@@ -15,6 +16,7 @@ function photoText({ photoConsentAt, photoConsentRevokedAt }) {
 }
 
 export function PhotoConsent({ person, onChanged }) {
+  const send = useSend();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const granted = hasPhotoConsent(person);
@@ -24,7 +26,7 @@ export function PhotoConsent({ person, onChanged }) {
     setBusy(true);
     setError(null);
     try {
-      const { data } = await api.put(`/family/members/${person.id}/photo-consent`, { granted: !granted });
+      const { data } = await send('put', `/family/members/${person.id}/photo-consent`, { granted: !granted });
       onChanged(data);
     } catch (err) {
       setError(familyErrorMessage(err));
@@ -35,15 +37,17 @@ export function PhotoConsent({ person, onChanged }) {
   return (
     <>
       <p role="status">{photoText(person)}</p>
-      <button
-        type="button"
-        onClick={toggle}
-        aria-disabled={busy}
-        className="min-h-11 text-left font-bold text-petrol-900 underline underline-offset-4"
-      >
-        {granted ? 'Retirar la autorización' : 'Autorizar fotos'}
-        <span className="sr-only"> de {person.firstName}</span>
-      </button>
+      {(granted || LEGAL.registroAbierto) && (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-disabled={busy}
+          className="min-h-11 text-left font-bold text-petrol-900 underline underline-offset-4"
+        >
+          {granted ? 'Retirar la autorización' : 'Autorizar fotos'}
+          <span className="sr-only"> de {person.firstName}</span>
+        </button>
+      )}
       <div role="alert">
         <FieldError id={`fotos-${person.id}`}>{error}</FieldError>
       </div>
@@ -93,26 +97,37 @@ export default function PersonCard({ person, onEdit, onHealth, onDeleteHealth, o
         </p>
       )}
 
-      {person.health ? (
-        <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1">
-          <p className="w-full text-slate-700">
-            <strong>Ficha de salud</strong> actualizada el {formatDay(person.healthUpdatedAt)}.
-          </p>
-          <button
-            type="button"
-            onClick={onHealth}
-            className="min-h-11 text-left font-bold text-petrol-900 underline underline-offset-4"
-          >
-            Ver o corregir la ficha<span className="sr-only"> de {name}</span>
-          </button>
-          <button
-            type="button"
-            onClick={onDeleteHealth}
-            className="min-h-11 text-left font-bold text-petrol-900 underline underline-offset-4"
-          >
-            Retirar el permiso y borrarla<span className="sr-only">: ficha de salud de {name}</span>
-          </button>
-        </div>
+      {person.approved === false && (
+        <p className="mt-4 text-sm text-slate-700">
+          Los coordinadores todavía no lo ven: falta que verifiquemos tu identidad.
+        </p>
+      )}
+
+      {/* Con el registro cerrado no se cargan fichas, pero las que hay se pueden borrar. */}
+      {person.health || !LEGAL.registroAbierto ? (
+        person.healthUpdatedAt && (
+          <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-1">
+            <p className="w-full text-slate-700">
+              <strong>Ficha de salud</strong> actualizada el {formatDay(person.healthUpdatedAt)}.
+            </p>
+            {LEGAL.registroAbierto && (
+              <button
+                type="button"
+                onClick={onHealth}
+                className="min-h-11 text-left font-bold text-petrol-900 underline underline-offset-4"
+              >
+                Ver o corregir la ficha<span className="sr-only"> de {name}</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onDeleteHealth}
+              className="min-h-11 text-left font-bold text-petrol-900 underline underline-offset-4"
+            >
+              Retirar el permiso y borrarla<span className="sr-only">: ficha de salud de {name}</span>
+            </button>
+          </div>
+        )
       ) : (
         <div className="mt-5 rounded-md bg-amber-100 p-4 text-amber-900">
           <p className="flex gap-2 font-bold">

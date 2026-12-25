@@ -16,3 +16,7 @@ it('pone puntos a DNI de 7 y 8 dígitos', () => {
   expect(formatDni('7654321')).toBe('7.654.321');
   expect(formatDni('45123456')).toBe('45.123.456');
 });
+
+it('un DNI que no se pudo leer no rompe la pantalla', () => {
+  expect(formatDni(null)).toBe('No disponible');
+});

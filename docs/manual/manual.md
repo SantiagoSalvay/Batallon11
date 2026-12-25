@@ -6,7 +6,7 @@ Para la administración y para quienes coordinan una etapa. Los nombres entre co
 | --- | --- |
 | Familia | Anotar a sus hijas e hijos, corregir sus datos, completar la ficha de salud y dar de baja |
 | Coordinación | Ver a los chicos de su etapa, imprimir la lista y tomar asistencia |
-| Administración | Todo lo anterior en todas las etapas. Además, cambia de etapa, da de baja y elimina |
+| Administración | Todo lo anterior en todas las etapas. Además, verifica las cuentas, cambia de etapa, da de baja y elimina |
 
 ## Cómo se anota una familia
 
@@ -14,9 +14,12 @@ Lo hace la mamá, el papá o el tutor, con más de 18 años.
 
 1. En el sitio, toca "Registrarse", completa sus datos y toca "Registrarme". Si aparece "Continuar con Google", puede usarlo y no necesita contraseña.
 2. Inicia sesión. Llega a "Mi familia". Si se registró con Google, llega directo.
-3. Toca "Agregar hijo o hija" y completa los datos. Al poner la fecha de nacimiento ve la etapa que le corresponde.
-4. Toca "Guardar y seguir" y completa la ficha de salud. Para guardarla tiene que marcar el permiso y tocar "Guardar ficha de salud".
-5. Repite los pasos 3 y 4 por cada hijo.
+3. Verifica su identidad: toca "Subir la foto de mi DNI" o "Prefiero mostrarlo en persona". Es solo el DNI del adulto, nunca el de un chico.
+4. Toca "Agregar hijo o hija" y completa los datos. Al poner la fecha de nacimiento ve la etapa que le corresponde.
+5. Toca "Guardar y seguir" y completa la ficha de salud. Para guardarla tiene que marcar el permiso y tocar "Guardar ficha de salud".
+6. Repite los pasos 4 y 5 por cada hijo.
+
+Los chicos aparecen en las listas de su etapa recién cuando la administración verifica la cuenta. Si un coordinador no ve a un chico que ya anotaron, casi siempre es por eso.
 
 Quien es mayor de 18 y va al batallón usa "Anotarme a mí".
 
@@ -57,6 +60,41 @@ La hoja tiene datos personales: no la dejes a la vista y rompela cuando ya no si
 
 ## Solo la administración
 
+### Verificar cuentas
+
+Entrá a "Por verificar". En el celular está dentro de "Personas". Revisalo seguido: a los 30 días la foto se borra y hay que pedirla de nuevo.
+
+**Si mandó la foto:**
+
+1. Tocá el nombre. Vas a ver la foto, los datos cargados y el resultado automático.
+2. Compará la foto con los datos y fijate que tenga 18 años o más. El resultado automático ayuda, pero se puede equivocar y un código se puede falsificar: decidís vos.
+3. Tocá "Aprobar". Si no se ve bien o los datos no coinciden, elegí un motivo y tocá "Pedir otra foto".
+
+| DNI | Qué lado tiene que mandar | Resultado automático |
+| --- | --- | --- |
+| Tarjeta sin chip | El frente, que tiene un código de barras | Suele leerse |
+| Con chip (desde febrero de 2026) | El dorso, que tiene un código QR | Casi siempre dice "No se pudo leer". Es normal: compará a ojo |
+| Libreta | Ninguno | Que lo muestre en persona |
+
+"No se pudo leer" no quiere decir que el DNI esté mal. En la foto pueden verse otros datos, como el domicilio o la huella: no los copies.
+
+El sitio no deja aprobar, tampoco en persona, si con la fecha de nacimiento cargada tiene menos de 18 años. Si la cargó mal, la corrige la familia y se verifica de nuevo.
+
+**Si lo muestra en persona:** mirá el DNI, abrí la cuenta, marcá que lo viste y tocá "Verificado en persona". Si no está en "Por verificar", buscala en "Registrados". No le saques una foto ni una fotocopia.
+
+En los dos casos la foto se borra apenas decidís. No le saques capturas ni la guardes.
+
+"Cambió sus datos después de verificarse": el adulto corrigió su nombre, su DNI o su fecha de nacimiento, y hay que verificarlo de nuevo. Los chicos que ya estaban en las listas siguen ahí. Los que agregue esperan.
+
+### La planilla de Google
+
+En "Inicio" está la tarjeta "Planilla de Google". Si dice "Planilla sin conectar", el sitio funciona igual; para conectarla está la [guía](../guia-planilla.md).
+
+- Se actualiza sola. Si queda algo pendiente, tocá "Actualizar planilla".
+- **Lo que escribas a mano en las hojas del sitio se pierde**, y los filtros también. Para tus notas, creá otra hoja.
+- Tiene que estar siempre en "Restringido" y compartida solo con la administración. No la compartas con coordinadores: verían a los chicos de todas las etapas.
+- No lleva la dirección, los detalles de salud ni la foto del DNI. "Ver ficha en el sitio" avisa que hay algo para leer.
+
 ### Pasar a Soles
 
 1. En "Chicos", elegí la etapa Baqueanos.
@@ -71,7 +109,7 @@ El sitio no cambia a nadie solo cuando cumple años. Si ves "Le corresponde otra
 
 ### Posible repetido
 
-El mismo DNI está en dos cuentas, por ejemplo la de la mamá y la del papá. Hablá con la familia antes de dar de baja a uno. No le cuentes a una persona qué cargó la otra.
+El mismo DNI está en dos cuentas, por ejemplo la de la mamá y la del papá. Hablá con la familia, dejá uno y eliminá el otro con "Eliminar definitivamente". Con darlo de baja no alcanza: el aviso sigue hasta que elimines a uno. Al eliminar se borra también su asistencia, así que fijate cuál conviene dejar. No le cuentes a una persona qué cargó la otra.
 
 ### Cuentas para revisar
 
@@ -92,7 +130,7 @@ El mismo DNI está en dos cuentas, por ejemplo la de la mamá y la del papá. Ha
 ## Si alguien pide ver, corregir o borrar datos
 
 1. **Anotá la fecha del pedido.** Según la política de privacidad, hay 5 días hábiles para corregir o borrar y 10 días corridos para informar qué datos hay.
-2. **Confirmá quién lo pide.** Comunicate por el celular o el email que ya está registrado. No pidas fotos del DNI.
+2. **Confirmá quién lo pide.** Comunicate por el celular o el email que ya está registrado. No pidas fotos del DNI por email ni por WhatsApp.
 3. **Hacé lo que corresponda:**
 
 | Pide | Qué hacer |
@@ -104,7 +142,8 @@ El mismo DNI está en dos cuentas, por ejemplo la de la mamá y la del papá. Ha
 | Borrar la ficha de alguien de baja | La familia, en "Dadas de baja", toca "Retirar el permiso y borrar su ficha de salud" |
 | Retirar la autorización de fotos | La familia toca "Retirar la autorización", también si la persona está de baja. Si no puede, dejalo escrito y avisá a quienes suben fotos |
 | Quitar una foto publicada | Buscala en publicaciones, eventos, galerías y redes. La de la portada la cambia quien mantiene el sitio |
-| Borrar a una persona o la cuenta | "Eliminar definitivamente" o "Eliminar cuenta y datos". Rompé también las listas impresas |
+| Borrar a una persona o la cuenta | "Eliminar definitivamente" o "Eliminar cuenta y datos". Rompé también las listas impresas. Sale solo de la planilla, pero su historial de versiones puede conservarlo: mirá la [guía](../guia-planilla.md) |
+| Que se borre la foto de su DNI | Se borra sola al decidir. Si está en revisión, la familia puede tocar "Prefiero mostrarlo en persona" y se borra en el momento |
 
 4. **Contestá** qué hiciste y guardá la fecha de la respuesta.
 

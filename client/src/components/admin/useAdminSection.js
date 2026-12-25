@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { api } from '../../services/api.js';
+import './csrf.js';
 
 /** Mensaje para mostrar cuando falla una acción: el del servidor o uno que diga qué hacer. */
 export function errorMessage(err, fallback) {

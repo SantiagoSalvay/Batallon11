@@ -9,6 +9,7 @@ import { api } from '../../services/api.js';
 export function useForm(initial, { validate, send, failText }) {
   const form = useRef(null);
   const [data, setData] = useState(initial);
+  const [start] = useState(data);
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState(null);
   const [sending, setSending] = useState(false);
@@ -20,11 +21,12 @@ export function useForm(initial, { validate, send, failText }) {
     if (first) (first.matches('fieldset') ? first.querySelector('input') : first).focus();
   }, [failure]);
 
-  const change = (e) => {
-    const { name, type, checked, value } = e.target;
-    setData((d) => ({ ...d, [name]: type === 'checkbox' ? checked : value }));
-    setErrors((current) => ({ ...current, [name]: undefined }));
+  const setError = (name, message) => setErrors((current) => ({ ...current, [name]: message }));
+  const set = (name, value) => {
+    setData((d) => ({ ...d, [name]: value }));
+    setError(name, undefined);
   };
+  const change = ({ target: { name, type, checked, value } }) => set(name, type === 'checkbox' ? checked : value);
 
   const showErrors = (next) => {
     setErrors(next);
@@ -60,6 +62,9 @@ export function useForm(initial, { validate, send, failText }) {
   return {
     data,
     setData,
+    set,
+    setError,
+    dirty: Object.keys(data).some((key) => data[key] !== start[key]),
     errors,
     change,
     formError,

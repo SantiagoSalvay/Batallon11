@@ -336,6 +336,20 @@
       bottom: 0;
     }
   }
+  /* Foto del DNI ampliada: siempre sobre fondo oscuro, en los dos temas. */
+  .panel-visor {
+    @apply m-0 h-dvh max-h-none w-screen max-w-none flex-col bg-petrol-950 p-0 text-white;
+  }
+  .panel-visor[open] {
+    @apply flex;
+  }
+  .panel-visor-boton {
+    @apply grid h-12 w-12 place-items-center rounded-md border border-white/60 hover:bg-white/10 aria-disabled:opacity-50;
+  }
+  .panel-visor :focus-visible {
+    outline-color: theme('colors.sol');
+    outline-offset: -3px;
+  }
   .panel-columna-fija {
     @apply sticky left-0 z-10 w-32 min-w-32 border-r border-slate-200 bg-white sm:w-56;
   }
@@ -376,6 +390,10 @@
 .page-dark .public-title,
 .page-dark .text-petrol-950 {
   @apply text-white;
+}
+/* Sobre amarillo, el texto sigue oscuro. Por atributo: como clase, Tailwind lo mezcla con los @apply bg-sol. */
+.page-dark [class~='bg-sol'][class~='text-petrol-950'] {
+  color: theme('colors.petrol.950');
 }
 .page-dark .public-copy,
 .page-dark .text-slate-700 {

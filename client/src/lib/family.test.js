@@ -87,4 +87,6 @@ describe('ficha de salud', () => {
 it('sin conexión avisa que lo escrito sigue ahí', () => {
   expect(familyErrorMessage({})).toContain('sigue acá');
   expect(familyErrorMessage({ response: { status: 409, data: { message: 'Tope' } } })).toBe('Tope');
+  expect(familyErrorMessage({ response: { status: 503, data: { message: 'Muchas fotos' } } })).toBe('Muchas fotos');
+  expect(familyErrorMessage({ response: { status: 500, data: { message: 'interno' } } })).not.toContain('interno');
 });

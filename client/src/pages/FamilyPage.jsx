@@ -7,12 +7,16 @@ import { GOOGLE_LINK_MESSAGES, stageName } from '../lib/family.js';
 import { DeleteDialog, ListState, Notice } from '../components/admin/AdminUi.jsx';
 import AccountForm from '../components/family/AccountForm.jsx';
 import HealthForm from '../components/family/HealthForm.jsx';
+import IdentityCard from '../components/family/IdentityCard.jsx';
+import IdentityForm from '../components/family/IdentityForm.jsx';
 import PersonCard, { hasPhotoConsent, PhotoConsent } from '../components/family/PersonCard.jsx';
 import PersonForm from '../components/family/PersonForm.jsx';
 import { formatBirthDate, formatDni } from '../components/family/format.js';
+import { FamilyUser, sendAs } from '../components/family/useSend.js';
 import GoogleButton from '../components/GoogleButton.jsx';
 import { PageBand } from '../components/SectionHeader.jsx';
 import Seo from '../components/Seo.jsx';
+import LEGAL from '../../../shared/legal.json';
 
 const PATH = '/mi-familia';
 const sectionTitle = 'font-serif text-2xl font-bold text-petrol-900';
@@ -56,7 +60,9 @@ function AccountCard({ account, onEdit }) {
 }
 
 export default function FamilyPage() {
-  const { refresh } = useAuth();
+  const { user, refresh } = useAuth();
+  // La cuenta con la que se abrió: useSend no manda nada si la sesión pasó a ser de otra.
+  const [userId] = useState(user.id);
   const navigate = useNavigate();
   const { state } = useLocation();
   const [params, setParams] = useSearchParams();
@@ -70,7 +76,12 @@ export default function FamilyPage() {
   const top = useRef(null);
 
   // El formulario abierto vive en el historial, sin datos en la dirección: así Atrás vuelve a la lista.
-  const view = state?.view ?? null;
+  // Uno ya cerrado puede quedar en el historial: `closed` lo saltea.
+  const closed = useRef(new Set());
+  const closing = useRef(null);
+  const raw = state?.view ?? null;
+  const isClosed = raw !== null && closed.current.has(raw.key);
+  const view = isClosed ? null : raw;
   const hasGoogleParam = params.has('google');
 
   useEffect(() => {
@@ -93,6 +104,18 @@ export default function FamilyPage() {
     load();
   }, [load]);
 
+  useEffect(() => {
+    if (isClosed) navigate(-1);
+  }, [isClosed, navigate]);
+
+  const viewKey = raw?.key ?? null;
+  useEffect(() => {
+    // Recién cuando la dirección ya cambió: antes, el efecto de arriba desharía el paso siguiente.
+    if (closing.current === null || closing.current === viewKey) return;
+    closed.current.add(closing.current);
+    closing.current = null;
+  }, [viewKey]);
+
   const lastView = useRef(null);
   const hasFamily = family !== null;
   useEffect(() => {
@@ -110,9 +133,12 @@ export default function FamilyPage() {
 
   const open = (name, id) => {
     setNotice(null);
-    navigate(PATH, { state: { view: { name, id } } });
+    navigate(PATH, { state: { view: { name, id, key: Date.now() } } });
   };
-  const close = () => navigate(PATH, { replace: true });
+  const close = () => {
+    closing.current = view.key;
+    navigate(PATH, { replace: true });
+  };
   const finish = (text) => {
     setNotice({ type: 'ok', text });
     close();
@@ -137,7 +163,8 @@ export default function FamilyPage() {
       return;
     }
     setNotice({ type: 'ok', text: `${text} Ahora completá su ficha de salud (paso 2 de 2).` });
-    navigate(PATH, { replace: true, state: { view: { name: 'health', id: member.id } } });
+    closing.current = view.key;
+    navigate(PATH, { replace: true, state: { view: { name: 'health', id: member.id, key: Date.now() } } });
   };
 
   // El botón que se tocó ya no está: sin llevar el foco arriba, se pierde.
@@ -154,8 +181,7 @@ export default function FamilyPage() {
 
   const askDeactivate = (person) =>
     setToConfirm({
-      url: `/family/members/${person.id}/deactivate`,
-      method: 'post',
+      run: () => sendAs(userId, 'post', `/family/members/${person.id}/deactivate`),
       title: `¿Dar de baja a ${person.firstName}?`,
       text: `${person.firstName} sale de las listas del batallón y ya no vas a poder corregir sus datos. Se conservan su historial y su ficha de salud, que podés borrar después retirando el permiso. Para borrar todo de forma definitiva, pedíselo al batallón. Si vuelve, lo podés anotar de nuevo con el mismo DNI.`,
       confirmLabel: 'Sí, dar de baja',
@@ -166,7 +192,7 @@ export default function FamilyPage() {
 
   const askDeleteHealth = (person) =>
     setToConfirm({
-      url: `/family/members/${person.id}/health`,
+      run: () => sendAs(userId, 'delete', `/family/members/${person.id}/health`),
       title: `¿Borrar la ficha de salud de ${person.firstName}?`,
       text: `Retirás tu permiso y se borra toda la ficha. No se puede deshacer.${person.deactivatedAt ? '' : ' Los coordinadores van a ver que falta la ficha.'}`,
       confirmLabel: 'Sí, borrar la ficha',
@@ -175,29 +201,58 @@ export default function FamilyPage() {
       onDone: afterConfirm(`Retiraste el permiso y borramos la ficha de salud de ${person.firstName}.`),
     });
 
+  const setIdentity = (identity) => setFamily((f) => ({ ...f, account: { ...f.account, canAdd: true }, identity }));
+
+  const askInPerson = () =>
+    setToConfirm({
+      run: async () => setIdentity((await sendAs(userId, 'post', '/identity/in-person', {})).data.identity),
+      title: '¿Mostrar tu DNI en persona?',
+      text: `Se lo mostrás a la administración del batallón cuando te acerques.${family.identity.method === 'FOTO' ? ' La foto que mandaste se borra.' : ''} Si cambiás de idea, podés subir la foto más adelante.`,
+      safe: true,
+      confirmLabel: 'Sí, en persona',
+      cancelLabel: 'Volver',
+      busyLabel: 'Guardando…',
+      failText: 'No se pudo guardar.',
+      onDone: () => announce('Listo: vas a mostrar tu DNI en persona. Ya podés agregar a tus hijos e hijas.'),
+    });
+
   const renderContent = () => {
-    const { account, members, maxMembers } = family;
+    const { account, identity, members, maxMembers } = family;
+    const canVerify = LEGAL.registroAbierto && account.canEnroll && identity.status !== 'VERIFICADA';
     const active = members.filter((m) => !m.deactivatedAt);
     const inactive = members.filter((m) => m.deactivatedAt);
     const self = active.find((m) => m.isSelf);
     const person = active.find((m) => m.id === view?.id);
     const full = members.length >= maxMembers;
     // Con el cupo lleno todavía se puede volver a anotar a alguien dado de baja.
-    const canAdd = account.canEnroll && (!full || inactive.length > 0);
+    const canAdd = LEGAL.registroAbierto && account.canAdd && (!full || inactive.length > 0);
 
     if (view?.name === 'account' && account.canEnroll) {
       return (
         <AccountForm
           account={account}
+          identity={identity}
           onCancel={close}
           onSaved={(data) => {
             setFamily(data);
-            finish('Guardamos tus datos.');
+            const again = identity.status !== 'FALTA' && data.identity.status === 'FALTA';
+            finish(`Guardamos tus datos.${again ? ' Como cambiaron, hay que verificar tu identidad de nuevo.' : ''}`);
           }}
         />
       );
     }
-    if (view?.name === 'health' && person) {
+    if (view?.name === 'identity' && canVerify) {
+      return (
+        <IdentityForm
+          onCancel={close}
+          onSaved={(next) => {
+            setIdentity(next);
+            finish('Recibimos la foto de tu DNI. Ya podés agregar a tus hijos e hijas.');
+          }}
+        />
+      );
+    }
+    if (view?.name === 'health' && person && LEGAL.registroAbierto) {
       return (
         <HealthForm
           key={person.id}
@@ -239,98 +294,116 @@ export default function FamilyPage() {
 
     return (
       <div className="grid gap-8 lg:grid-cols-[1fr_20rem]">
-        <section aria-labelledby="personas" className="min-w-0">
-          <h2 id="personas" className={sectionTitle}>
-            Personas anotadas
-          </h2>
-          {!account.canEnroll && (
-            <p className="mt-4 rounded-md border-l-4 border-petrol-600 bg-white px-4 py-3 font-semibold text-petrol-950">
-              Esta cuenta es de una persona menor de 18 años. Para anotarte en el batallón, pedile a tu mamá, tu papá o
-              tu tutor que cree su propia cuenta y te agregue ahí. Si hay que corregir tus datos, escribile al batallón.
+        <div className="min-w-0">
+          {!LEGAL.registroAbierto && account.canEnroll && (
+            <p className="mb-8 rounded-md border-l-4 border-petrol-600 bg-white px-4 py-3 font-semibold text-petrol-950">
+              El registro todavía no está abierto. Cuando abra, vas a poder agregar a tus hijos e hijas desde acá.
             </p>
           )}
-          {account.canEnroll && active.length === 0 && (
-            <p className="mt-2 leading-7 text-slate-700">
-              Todavía no anotaste a nadie. Tocá “Agregar hijo o hija”: te lleva unos minutos y podés agregar a varios.
-            </p>
+          {LEGAL.registroAbierto && account.canEnroll && (
+            <IdentityCard identity={identity} onPhoto={() => open('identity')} onInPerson={askInPerson} />
           )}
-          {canAdd && (
-            <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-              <button type="button" onClick={() => open('child')} className="public-button-primary min-h-12 gap-2">
-                <Plus className="h-5 w-5" aria-hidden="true" />
-                Agregar hijo o hija
-              </button>
-              {!self && (
-                <button
-                  type="button"
-                  onClick={() => open('self')}
-                  className="public-button-outline min-h-12 !w-full sm:!w-fit"
-                >
-                  Anotarme a mí
+          <section aria-labelledby="personas">
+            <h2 id="personas" className={sectionTitle}>
+              Personas anotadas
+            </h2>
+            {!account.canEnroll && (
+              <p className="mt-4 rounded-md border-l-4 border-petrol-600 bg-white px-4 py-3 font-semibold text-petrol-950">
+                Esta cuenta es de una persona menor de 18 años. Para anotarte en el batallón, pedile a tu mamá, tu papá o
+                tu tutor que cree su propia cuenta y te agregue ahí. Si hay que corregir tus datos, escribile al batallón.
+              </p>
+            )}
+            {account.canEnroll && active.length === 0 && (
+              <p className="mt-2 leading-7 text-slate-700">
+                Todavía no anotaste a nadie.
+                {canAdd && ' Tocá “Agregar hijo o hija”: te lleva unos minutos y podés agregar a varios.'}
+              </p>
+            )}
+            {LEGAL.registroAbierto && account.canEnroll && !account.canAdd && (
+              <p className="mt-2 leading-7 text-slate-700">
+                Para agregar personas, primero mandá la foto de tu DNI o elegí mostrarlo en persona.
+              </p>
+            )}
+            {canAdd && (
+              <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+                <button type="button" onClick={() => open('child')} className="public-button-primary min-h-12 gap-2">
+                  <Plus className="h-5 w-5" aria-hidden="true" />
+                  Agregar hijo o hija
                 </button>
-              )}
-            </div>
-          )}
-          {active.length > 0 && (
-            <ul className="mt-5 space-y-5">
-              {active.map((m) => (
-                <PersonCard
-                  key={m.id}
-                  person={m}
-                  onEdit={() => open('edit', m.id)}
-                  onHealth={() => open('health', m.id)}
-                  onDeleteHealth={() => askDeleteHealth(m)}
-                  onDeactivate={() => askDeactivate(m)}
-                  onChanged={putMember}
-                />
-              ))}
-            </ul>
-          )}
-          {account.canEnroll && full && (
-            <p className="mt-4 text-slate-700">
-              Llegaste al máximo de {maxMembers} personas por cuenta, contando las dadas de baja.
-              {inactive.length > 0 && ' Solo podés volver a anotar a alguien dado de baja.'} Si necesitás anotar a alguien
-              más, comunicate con el batallón.
-            </p>
-          )}
-          {inactive.length > 0 && (
-            <div className="mt-8 border-t border-slate-200 pt-5">
-              <h3 className="font-bold text-petrol-900">Dadas de baja</h3>
-              <ul className="mt-2 space-y-2 text-slate-700">
-                {inactive.map((m) => (
-                  <li key={m.id} className="[overflow-wrap:anywhere]">
-                    <p className="font-semibold">
-                      {m.firstName} {m.lastName}
-                    </p>
-                    {m.healthUpdatedAt && (
-                      <button
-                        type="button"
-                        onClick={() => askDeleteHealth(m)}
-                        className="min-h-11 text-left font-bold text-petrol-900 underline underline-offset-4"
-                      >
-                        Retirar el permiso y borrar su ficha de salud<span className="sr-only"> ({m.firstName})</span>
-                      </button>
-                    )}
-                    {hasPhotoConsent(m) && (
-                      <PhotoConsent
-                        person={m}
-                        onChanged={(member) => {
-                          putMember(member);
-                          announce(`Retiraste la autorización de fotos de ${member.firstName}.`);
-                        }}
-                      />
-                    )}
-                  </li>
+                {!self && (
+                  <button
+                    type="button"
+                    onClick={() => open('self')}
+                    className="public-button-outline min-h-12 !w-full sm:!w-fit"
+                  >
+                    Anotarme a mí
+                  </button>
+                )}
+              </div>
+            )}
+            {active.length > 0 && (
+              <ul className="mt-5 space-y-5">
+                {active.map((m) => (
+                  <PersonCard
+                    key={m.id}
+                    person={m}
+                    onEdit={() => open('edit', m.id)}
+                    onHealth={() => open('health', m.id)}
+                    onDeleteHealth={() => askDeleteHealth(m)}
+                    onDeactivate={() => askDeactivate(m)}
+                    onChanged={putMember}
+                  />
                 ))}
               </ul>
-              <p className="mt-2 text-sm text-slate-600">
-                No aparecen en las listas. Si alguien vuelve, anotalo otra vez con el mismo DNI. Para borrar sus datos de
-                forma definitiva, pedíselo al batallón.
+            )}
+            {account.canEnroll && full && (
+              <p className="mt-4 text-slate-700">
+                Llegaste al máximo de {maxMembers} personas por cuenta, contando las dadas de baja.
+                {inactive.length > 0 && ' Solo podés volver a anotar a alguien dado de baja.'} Si necesitás anotar a alguien
+                más, comunicate con el batallón.
               </p>
-            </div>
-          )}
-        </section>
+            )}
+            {inactive.length > 0 && (
+              <div className="mt-8 border-t border-slate-200 pt-5">
+                <h3 className="font-bold text-petrol-900">Dadas de baja</h3>
+                <ul className="mt-2 space-y-2 text-slate-700">
+                  {inactive.map((m) => (
+                    <li key={m.id} className="[overflow-wrap:anywhere]">
+                      <p className="font-semibold">
+                        {m.firstName} {m.lastName}
+                      </p>
+                      {m.healthUpdatedAt && (
+                        <button
+                          type="button"
+                          onClick={() => askDeleteHealth(m)}
+                          className="min-h-11 text-left font-bold text-petrol-900 underline underline-offset-4"
+                        >
+                          Retirar el permiso y borrar su ficha de salud<span className="sr-only"> ({m.firstName})</span>
+                        </button>
+                      )}
+                      {hasPhotoConsent(m) && (
+                        <PhotoConsent
+                          person={m}
+                          onChanged={(member) => {
+                            putMember(member);
+                            announce(`Retiraste la autorización de fotos de ${member.firstName}.`);
+                          }}
+                        />
+                      )}
+                    </li>
+                  ))}
+                </ul>
+                <p className="mt-2 text-sm text-slate-600">
+                  No aparecen en las listas. Si alguien vuelve, anotalo otra vez con el mismo DNI. Para borrar sus datos de
+                  forma definitiva, pedíselo al batallón.
+                </p>
+              </div>
+            )}
+          </section>
+        </div>
         <AccountCard account={account} onEdit={() => open('account')} />
+        {/* Solo en la lista: los formularios tienen su propio diálogo. */}
+        <DeleteDialog target={toConfirm} onClose={() => setToConfirm(null)} onDeleted={toConfirm?.onDone} />
       </div>
     );
   };
@@ -344,10 +417,9 @@ export default function FamilyPage() {
           {notice && <Notice type={notice.type}>{notice.text}</Notice>}
         </div>
         <ListState items={family} failed={failed} load={load}>
-          {family && renderContent()}
+          <FamilyUser.Provider value={userId}>{family && renderContent()}</FamilyUser.Provider>
         </ListState>
       </div>
-      <DeleteDialog target={toConfirm} onClose={() => setToConfirm(null)} onDeleted={toConfirm?.onDone} />
     </>
   );
 }

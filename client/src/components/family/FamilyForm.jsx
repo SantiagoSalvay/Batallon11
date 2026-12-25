@@ -1,10 +1,37 @@
 import { useEffect, useRef } from 'react';
 import { ArrowLeft } from 'lucide-react';
+import { DeleteDialog } from '../admin/AdminUi.jsx';
+import { useUnsavedGuard } from '../admin/useUnsavedGuard.js';
 import { Field, FormError, gridClass, legendClass } from '../AccessFields.jsx';
 
 /** Marco de los formularios de "Mi familia". `form` es lo que devuelve useForm. */
-export function FamilyForm({ form, title, intro, saveLabel, onCancel, children }) {
+export function FamilyForm({
+  form,
+  title,
+  intro,
+  saveLabel,
+  busyLabel = 'Guardando…',
+  disabled = false,
+  onCancel,
+  children,
+}) {
   const heading = useRef(null);
+  const { guard, target, stay } = useUnsavedGuard(form.dirty, 'Si salís ahora, se pierde lo que cargaste en esta pantalla.');
+  const cancel = useRef(null);
+  cancel.current = () => guard(onCancel);
+
+  // useUnsavedGuard no cubre los enlaces a esta misma página: "Mi familia", en el menú, también cierra el formulario.
+  useEffect(() => {
+    const onClick = (e) => {
+      const link = e.target.closest?.('a[href]');
+      if (!link || link.target === '_blank' || link.pathname !== window.location.pathname) return;
+      e.preventDefault();
+      e.stopPropagation();
+      cancel.current();
+    };
+    document.addEventListener('click', onClick, true);
+    return () => document.removeEventListener('click', onClick, true);
+  }, []);
 
   useEffect(() => {
     heading.current.focus({ preventScroll: true });
@@ -17,7 +44,7 @@ export function FamilyForm({ form, title, intro, saveLabel, onCancel, children }
     <section className="mx-auto max-w-2xl scroll-mt-20">
       <button
         type="button"
-        onClick={onCancel}
+        onClick={() => cancel.current()}
         className="mb-3 inline-flex min-h-11 items-center gap-2 font-semibold text-slate-700 hover:underline"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -36,11 +63,12 @@ export function FamilyForm({ form, title, intro, saveLabel, onCancel, children }
         <FormError>{form.formError}</FormError>
         <button
           className="public-button-primary mt-7 min-h-12 w-full disabled:cursor-wait disabled:opacity-70 sm:w-auto"
-          disabled={form.sending}
+          disabled={form.sending || disabled}
         >
-          {form.sending ? 'Guardando…' : saveLabel}
+          {form.sending ? busyLabel : saveLabel}
         </button>
       </form>
+      <DeleteDialog target={target} onClose={stay} />
     </section>
   );
 }

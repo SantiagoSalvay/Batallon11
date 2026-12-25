@@ -13,7 +13,7 @@ Los textos son borradores: los tiene que revisar un abogado antes de publicarlos
 | `domicilio` | Calle, número, localidad y provincia |
 | `emailDatos` | Un email que alguien lea seguido: hay plazos de 5 días hábiles y 10 días corridos. Confirmar si contacto@batallon11.com recibe correo |
 | `finalidad` | Para qué se usan los datos, sin "etc.". También se muestra en el registro |
-| `quienesVen` | Roles, no nombres. En el sitio los ven la administración (todo) y quienes coordinan la etapa de cada chico (DNI, contactos, salud y asistencia, sin la dirección) |
+| `quienesVen` | Roles, no nombres. En el sitio los ven la administración (todo, incluida la foto del DNI) y quienes coordinan la etapa de cada chico (DNI, contactos, salud y asistencia, sin la dirección ni la foto) |
 | `conservacion` | Un plazo concreto. El sitio no borra solo: alguien tiene que hacerlo |
 | `autorizacionFotos` | Si las familias firman hoy una autorización, y cómo |
 
@@ -24,6 +24,8 @@ Los textos son borradores: los tiene que revisar un abogado antes de publicarlos
 - Ante un pedido, confirmar la identidad con los datos ya registrados, sin pedir foto del DNI.
 - El borrado definitivo de una persona o de una cuenta lo hace la administración a mano. Alguien tiene que revisar cada tanto a quienes están de baja y cumplir el plazo de `conservacion`, también para las fichas de salud.
 - Definir cómo se cumplen los pedidos que el panel no resuelve: corregir el email de una cuenta, los datos de una cuenta vieja, y borrar solo la ficha de salud o asentar el retiro de la autorización de fotos cuando la familia no puede entrar. Los textos ofrecen pedirlo por email, así que alguien tiene que poder hacerlo. El [manual](../manual/manual.md) explica los caminos posibles.
+- Revisar "Por verificar" seguido: a los 30 días la foto se borra y hay que pedirla de nuevo. Definir quién mira los DNI.
+- Si se conecta la planilla, mantenerla en "Restringido", revisar quién tiene acceso y decidir qué hacer con su historial de versiones cuando se elimina a alguien. Los pasos están en [guia-planilla.md](../guia-planilla.md).
 - Cuidar las listas impresas: tienen DNI y celulares. Definir quién las guarda y cuándo se destruyen.
 - Avisar a cada coordinador que no puede compartir lo que ve en las fichas, ni sacarles capturas.
 - Guardar una copia segura de `TOTP_ENCRYPTION_KEY`: si se pierde o se cambia, los DNI y las fichas de salud no se recuperan, y deja de funcionar la detección de repetidos (ver [inventario.md](inventario.md)).
@@ -32,7 +34,7 @@ Los textos son borradores: los tiene que revisar un abogado antes de publicarlos
 **Trámites y controles:**
 
 - Inscribir al responsable y después la base de datos ante la AAIP, si el abogado confirma que corresponde (sección 3).
-- Confirmar en AWS la región, el contrato de datos vigente, las copias de seguridad, y **qué registros técnicos se guardan y por cuánto tiempo**. `/privacidad` no promete un plazo e invita a preguntarlo: cuando se sepa, conviene escribirlo ahí.
+- Confirmar en AWS la región, el contrato de datos vigente, las copias de seguridad de la base y cuándo vencen (pueden conservar fotos de DNI y datos ya eliminados), y **qué registros técnicos se guardan y por cuánto tiempo**. `/privacidad` no promete un plazo e invita a preguntarlo: cuando se sepa, conviene escribirlo ahí.
 - Definir quién contesta los pedidos y llevar un registro de fechas.
 - Confirmar que jefes y referentes aceptaron que se publiquen su nombre y su celular.
 - Revisar las cuentas viejas a nombre de menores, que el panel marca. El sitio no las borra ni las pasa a la cuenta del adulto.
@@ -43,7 +45,7 @@ Los textos son borradores: los tiene que revisar un abogado antes de publicarlos
 1. **Responsable.** ¿Quién debe figurar si el batallón no tiene personería jurídica propia?
 2. **Estados Unidos.** No está en la lista de países adecuados. ¿Alcanza con el consentimiento expreso (Decreto 1558/2001, art. 12), hacen falta cláusulas modelo con AWS, o las dos cosas? ¿Sirven las condiciones de AWS? El aviso y la casilla del registro ya nombran a Estados Unidos: ¿alcanza esa redacción?
 3. **Religión.** Pertenecer a un movimiento religioso, ¿revela convicciones religiosas? El art. 7 de la Ley 25.326 restringe esos datos, pero permite a la Iglesia Católica y a las asociaciones religiosas llevar un registro de sus miembros. ¿Le cabe esa excepción al responsable?
-4. **Consentimiento de menores.** La cuenta es de un mayor de 18, que declara su vínculo con el chico (también puede elegir "otro"), pero el sitio no verifica nada de eso. La Resolución 4/2019 pide esfuerzos razonables para comprobarlo. ¿Alcanza la casilla, o hay que confirmar por teléfono o en papel? ¿Cómo se considera la opinión de un adolescente?
+4. **Consentimiento de menores.** La cuenta es de un mayor de 18, y la administración lo comprueba con su DNI, por foto o en persona. El vínculo con el chico es solo lo que declara (también puede elegir "otro"). La Resolución 4/2019 pide esfuerzos razonables para comprobarlo. ¿Alcanza la casilla, o hay que confirmar por teléfono o en papel? ¿Cómo se considera la opinión de un adolescente?
 5. **Fotos.** ¿Alcanza la firma de un solo progenitor? ¿Alcanza la casilla de cada chico en "Mi familia" o hace falta el papel? ¿Qué se hace con las fotos ya publicadas sin autorización y con las de grupo cuando se niega una sola familia?
 6. **Retiro de la autorización.** El art. 55 del Código dice que es libremente revocable; el art. 31 de la Ley 11.723 habla de revocar "resarciendo daños y perjuicios". Los textos no mencionan ningún costo. ¿Está bien?
 7. **Quitar fotos.** ¿Corresponde el plazo de 5 días hábiles de la supresión de datos, o conviene uno menor para menores?
@@ -61,6 +63,11 @@ Los textos son borradores: los tiene que revisar un abogado antes de publicarlos
 19. **Contacto de emergencia.** Es un dato de otra persona, que carga la familia. ¿Alcanza con pedirle que le avise?
 20. **Ingreso con Google.** Si la persona toca el botón, Google sabe que quiere entrar al sitio de un batallón salesiano, y manda su nombre, email e identificador. ¿Es una transferencia internacional que necesite algo más que el aviso de `/privacidad` y `/cookies`? Hoy no se puede desvincular Google sin eliminar la cuenta.
 21. **Posible repetido.** Si dos cuentas anotan el mismo DNI, el panel se lo marca al ADMIN y no se avisa a las familias; `/privacidad` lo explica. ¿Está bien, en especial si hay un conflicto entre los padres?
+22. **Foto del DNI.** ¿Es proporcionado pedirla para comprobar que el adulto es mayor de edad, si también se puede mostrar en persona? ¿Alcanza con ver el DNI, sin guardar la foto ni un rato? La foto muestra también otros datos de ese lado, en algunas versiones el domicilio o la huella: ¿hay que pedir que los tapen? ¿Están bien los 30 días como máximo, el permiso con una casilla y lo que queda guardado después?
+23. **Qué prueba la verificación.** Comprueba a ojo que hay un DNI de un adulto con esos datos, no que sea de quien lo sube ni su vínculo con el chico. ¿Alcanza como "esfuerzo razonable" de la Resolución 4/2019? Los textos dicen que no es una comprobación oficial.
+24. **Datos en Google.** La planilla lleva nombre, DNI, fecha de nacimiento y contactos de menores a los servidores de Google. ¿Qué contrato o cláusulas hacen falta, y sirve una cuenta de Google común o tiene que ser de Google Workspace? ¿Alcanza con informarlo en `/privacidad` o necesita un consentimiento propio? La casilla del registro nombra a Estados Unidos, pero no a Google.
+25. **Aviso de salud en la planilla.** "Ver ficha en el sitio" no dice qué tiene la persona, pero indica que hay algo. ¿Es un dato de salud? ¿Conviene sacarlo?
+26. **Conservación en copias.** Las copias de respaldo de AWS y el historial de versiones de Google pueden conservar datos ya eliminados. ¿Alcanza con avisarlo, o hay que borrar también ahí dentro del plazo de la ley?
 
 ## 3. Inscripción ante la AAIP
 

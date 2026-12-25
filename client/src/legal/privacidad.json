@@ -2,7 +2,7 @@
   "title": "Política de privacidad",
   "summary": [
     "Acá te contamos qué datos pedimos cuando creás una cuenta y anotás a tus hijas o hijos, para qué, quién los ve, dónde se guardan y cómo pedir que los corrijamos o los borremos.",
-    "Quienes coordinan la etapa de cada chica o chico ven su DNI, sus contactos y su ficha de salud. No ven la dirección. La administración del sitio ve todo.",
+    "Quienes coordinan la etapa de cada chica o chico ven su DNI, sus contactos y su ficha de salud. No ven la dirección ni la foto del DNI del adulto. La administración del sitio ve todo.",
     "La ficha de salud y la autorización de fotos tienen su propio permiso, aparte y opcional, y los podés retirar.",
     "Podés recorrer el sitio sin registrarte. El sitio no usa publicidad ni herramientas para analizar tus visitas."
   ],
@@ -49,6 +49,27 @@
       ]
     },
     {
+      "id": "verificacion",
+      "title": "La verificación del adulto",
+      "blocks": [
+        "Antes de que los chicos aparezcan en las listas, la administración comprueba que quien los anota es una persona adulta y que sus datos coinciden con su DNI. Es un control del batallón, no una comprobación oficial de identidad.",
+        "Podés hacerlo de dos maneras: subir una foto de tu DNI o mostrarlo en persona. La foto es opcional y tiene un permiso propio. Es solo del DNI del adulto: nunca pedimos una foto del DNI de una chica o un chico.",
+        "Si subís la foto:",
+        {
+          "list": [
+            "Pedimos solo el lado que tiene el código. En la foto se ve todo lo que está impreso de ese lado, que en algunas versiones del DNI incluye el domicilio o la huella. No usamos ni copiamos esos otros datos.",
+            "La ve solo la administración. Quienes coordinan las etapas no la ven.",
+            "El servidor del sitio lee el código del DNI y lo compara con tu nombre, apellido, número y fecha de nacimiento. Lo hace sin mandar la foto a otros servicios. El resultado es una ayuda: decide siempre una persona de la administración.",
+            "Se guarda cifrada y sin la información oculta del archivo, como el lugar donde se sacó.",
+            "Se borra cuando la administración decide, si la reemplazás, si corregís los datos que se comparan, si elegís mostrar el DNI en persona o si se elimina la cuenta. Si nadie la revisa, deja de poder verse a los 30 días, se borra en la limpieza automática siguiente y te pedimos otra."
+          ]
+        },
+        "Después de borrarla queda el resultado de la verificación, qué datos no coincidían si hubo diferencias, las fechas, si fue con foto o en persona, el motivo si pedimos otra, tu permiso y quién decidió. No guardamos lo que dice el código del DNI ni el número de trámite.",
+        "El borrado se hace en la base de datos del sitio. Si el servicio donde está guarda copias de respaldo, la foto cifrada puede seguir en ellas hasta que venzan.",
+        "Si después cambiás tu nombre, tu apellido, tu DNI o tu fecha de nacimiento, hay que verificar la cuenta de nuevo. Quienes ya aparecían en las listas siguen apareciendo."
+      ]
+    },
+    {
       "id": "salud",
       "title": "La ficha de salud",
       "blocks": [
@@ -73,6 +94,24 @@
       ]
     },
     {
+      "id": "planilla",
+      "title": "La planilla de la administración",
+      "blocks": [
+        "La administración puede usar una planilla de Google para organizarse. Es opcional para el batallón. Si está conectada, el sitio copia ahí algunos datos de las personas con la cuenta ya verificada.",
+        "Lleva:",
+        {
+          "list": [
+            "De cada chica, chico o persona anotada: nombre, apellido, DNI, fecha de nacimiento, edad, etapa, asistencia, fecha de inscripción, si está de baja y si hay autorización de fotos.",
+            "Del adulto: nombre, apellido, vínculo y celular. Del contacto de emergencia: nombre y celular.",
+            "Un aviso que dice \"Ver ficha en el sitio\" si hay algo para leer en la ficha de salud. No dice qué es."
+          ]
+        },
+        "No lleva la dirección, el email, el detalle de salud, fotos ni datos de la verificación.",
+        "La planilla es solo para la administración. Google guarda esos datos en sus servidores, que pueden estar fuera de la Argentina.",
+        "Cuando se elimina a alguien del sitio, también se lo saca de la planilla. Si Google no responde en ese momento, se vuelve a intentar después. El historial de versiones de Google puede conservar lo que la planilla decía antes."
+      ]
+    },
+    {
       "id": "google",
       "title": "Si entrás con Google",
       "blocks": [
@@ -87,7 +126,7 @@
       "title": "Para qué los usamos",
       "blocks": [
         "Finalidad de los datos: {{finalidad}}",
-        "Además, usamos el email y la contraseña, o tu cuenta de Google, para que puedas iniciar sesión.",
+        "Usamos la foto del DNI solo para [verificar al adulto](/privacidad#verificacion). Además, usamos el email y la contraseña, o tu cuenta de Google, para que puedas iniciar sesión.",
         "Si el mismo DNI está anotado en dos cuentas, por ejemplo la de la madre y la del padre, la administración ve un aviso de posible repetido. No se lo contamos a ninguna de las dos familias."
       ]
     },
@@ -110,22 +149,22 @@
         {
           "list": [
             "Tu familia: con tu cuenta ves y corregís tus datos y los de las personas que anotaste. No ves los de otras familias.",
-            "Quienes coordinan una etapa: ven a las personas activas de su etapa. Ven nombre, edad, fecha de nacimiento, DNI, tu nombre, celular y email, el contacto de emergencia, la ficha de salud, la autorización de fotos y la asistencia. No ven la dirección.",
-            "La administración: ve todo, de todas las etapas, incluidas la dirección y las personas dadas de baja.",
+            "Quienes coordinan una etapa: ven a las personas activas de su etapa, recién cuando la cuenta del adulto está verificada. Ven nombre, edad, fecha de nacimiento, DNI, tu nombre, celular y email, el contacto de emergencia, la ficha de salud, la autorización de fotos y la asistencia. No ven la dirección ni la foto del DNI.",
+            "La administración: ve todo, de todas las etapas, incluidas la dirección, la foto del DNI mientras se revisa y las personas dadas de baja.",
             "Quienes solo editan las novedades del sitio: no ven ninguno de estos datos."
           ]
         },
         "Quienes coordinan y la administración pueden imprimir una lista con nombre, DNI, edad y contactos. Esa lista no lleva datos de salud.",
         "El sitio no publica estos datos ni los envía a servicios de publicidad o de análisis de visitas.",
         "Para funcionar, el sitio usa los servidores de Amazon Web Services (AWS), donde se guardan la base de datos y las fotos.",
-        "Si aceptás ver el mapa, o si [entrás con Google](/privacidad#google), tu navegador se conecta con Google. Lo explicamos en la [Política de cookies](/cookies)."
+        "Si la administración usa la [planilla](/privacidad#planilla), Google guarda los datos que lleva. Si aceptás ver el mapa, o si [entrás con Google](/privacidad#google), tu navegador se conecta con Google. Lo explicamos en la [Política de cookies](/cookies)."
       ]
     },
     {
       "id": "donde",
       "title": "Dónde se guardan",
       "blocks": [
-        "La base de datos y las fotos están en servidores de AWS en Estados Unidos.",
+        "La base de datos y las fotos están en servidores de AWS en Estados Unidos. La foto del DNI se guarda, cifrada, en esa misma base.",
         "Estados Unidos no está en la lista de países que la Argentina considera con un nivel adecuado de protección de datos personales. Tenelo en cuenta antes de registrarte."
       ]
     },
@@ -134,6 +173,7 @@
       "title": "Cuánto tiempo los guardamos",
       "blocks": [
         "Datos de quien deja el batallón: {{conservacion}}",
+        "La foto del DNI tiene su propio plazo: [se borra al decidir o después de 30 días](/privacidad#verificacion).",
         "Hay tres cosas distintas que podés hacer:",
         {
           "list": [
@@ -142,14 +182,14 @@
             "Pedir el borrado definitivo, de una persona o de toda la cuenta: lo hace la administración. Se borran sus datos, su ficha de salud y su asistencia. Si se elimina la cuenta, se borran también las personas que anotaste, tu email, tu contraseña, el identificador de Google y tus sesiones."
           ]
         },
-        "El borrado se hace en la base de datos del sitio. No incluye los registros técnicos de seguridad, las listas que ya se imprimieron ni las fotos publicadas. Para las fotos hay que hacer un [pedido aparte](/imagenes#quitar-una-foto)."
+        "El borrado se hace en la base de datos del sitio. No incluye los registros técnicos de seguridad, las copias de respaldo, las listas que ya se imprimieron, el historial de versiones de la planilla ni las fotos publicadas. Para las fotos hay que hacer un [pedido aparte](/imagenes#quitar-una-foto)."
       ]
     },
     {
       "id": "registros-tecnicos",
       "title": "Registros técnicos de seguridad",
       "blocks": [
-        "Cuando alguien se registra, inicia o cierra sesión o cambia los datos de su familia, y cuando el equipo hace ciertas acciones en el panel, como abrir una ficha, imprimir una lista o guardar la asistencia, el servidor anota la fecha, la acción, la dirección IP, el navegador y, si corresponde, el número interno de la cuenta o de la persona. Si falla un inicio de sesión, puede anotar también el email con una parte oculta. No anota nombres, DNI ni datos de salud. Sirve para detectar accesos indebidos.",
+        "Cuando alguien se registra, inicia o cierra sesión o cambia los datos de su familia, y cuando el equipo hace ciertas acciones en el panel, como abrir una ficha o la foto de un DNI, imprimir una lista o guardar la asistencia, el servidor anota la fecha, la acción, la dirección IP, el navegador y, si corresponde, el número interno de la cuenta o de la persona. Si falla un inicio de sesión, puede anotar también el email con una parte oculta. No anota nombres, DNI ni datos de salud. Sirve para detectar accesos indebidos.",
         "Esos registros quedan en el servicio donde funciona el sitio y no se borran al eliminar una cuenta. Si querés saber cuánto tiempo se conservan, escribinos.",
         "Mientras tenés una sesión abierta, también guardamos la dirección IP y el navegador que la usan. Se borran con una limpieza automática después de que la sesión vence."
       ]
@@ -160,7 +200,7 @@
       "blocks": [
         {
           "list": [
-            "El DNI y la ficha de salud se guardan cifrados.",
+            "El DNI, la ficha de salud y la foto del DNI se guardan cifrados en la base de datos del sitio. En la planilla, el número de DNI se puede leer.",
             "La contraseña no se guarda tal como la escribís, y nadie del equipo puede verla.",
             "Hay un límite de intentos para iniciar sesión.",
             "Cuando alguien del equipo abre una ficha o imprime una lista, queda registrado."
@@ -191,7 +231,7 @@
             "Si escribís por una persona menor de edad, su nombre y tu relación con ella."
           ]
         },
-        "No mandes fotos del DNI ni datos de salud por email. Si hace falta confirmar que el pedido es tuyo, te vamos a contactar por los datos que ya tenemos registrados."
+        "No mandes fotos del DNI ni datos de salud por email: la foto del DNI se sube solo desde \"Mi familia\". Si hace falta confirmar que el pedido es tuyo, te vamos a contactar por los datos que ya tenemos registrados."
       ]
     },
     {

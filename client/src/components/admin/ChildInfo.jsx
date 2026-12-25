@@ -32,6 +32,7 @@ const FLAGS = [
 export function ChildPills({ child }) {
   const pills = [
     ...FLAGS.filter(([key]) => child.flags[key]).map(([, label, style]) => [label, style]),
+    ...(child.approved === false ? [['Sin verificar', 'bg-amber-100 text-amber-900']] : []),
     ...(child.stageSlug ? [] : [['Sin etapa', 'bg-sol !text-petrol-950']]),
     ...(child.suggestedStageSlug && !child.deactivatedAt ? [['Le corresponde otra etapa por edad', 'bg-amber-100 text-amber-900']] : []),
     ...(child.possibleDuplicate ? [['Posible repetido', 'bg-red-100 text-red-900']] : []),

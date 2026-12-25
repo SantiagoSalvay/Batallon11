@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MAX_IMAGE_BYTES, shrinkImage } from './shrinkImage.js';
+import { MAX_IMAGE_BYTES, shrinkDniPhoto, shrinkImage } from './shrinkImage.js';
 
 const fileOf = (size, type = 'image/jpeg') =>
   new File([new Uint8Array(size)], 'foto.png', { type, lastModified: 5 });
@@ -63,5 +63,35 @@ describe('shrinkImage', () => {
       };
     });
     await expect(shrinkImage(fileOf(5, 'text/plain'))).rejects.toThrow('No se pudo leer');
+  });
+});
+
+describe('shrinkDniPhoto', () => {
+  const MAX = 5 * 1024 * 1024;
+
+  it('hasta 5 MB no la toca, salvo que el servidor no acepte el formato', async () => {
+    const file = fileOf(MAX);
+    expect(await shrinkDniPhoto(file)).toBe(file);
+    blobSizes = [10];
+    expect((await shrinkDniPhoto(fileOf(20, 'image/gif'))).type).toBe('image/jpeg');
+  });
+
+  it('achica la que pesa poco pero pasa los megapíxeles que acepta el servidor', async () => {
+    vi.stubGlobal('Image', class {
+      naturalWidth = 8000;
+      naturalHeight = 6000;
+      decode = async () => {};
+    });
+    blobSizes = [10];
+    await shrinkDniPhoto(fileOf(20));
+    expect(calls.at(-1)).toEqual(['draw', 3200, 2400]);
+  });
+
+  it('nunca baja de 2600 px de lado mayor, y si no entra avisa', async () => {
+    blobSizes = Array(9).fill(MAX + 1);
+    await expect(shrinkDniPhoto(fileOf(MAX + 1))).rejects.toThrow('demasiado pesada');
+    const edges = calls.filter(([kind]) => kind === 'draw').map(([, , height]) => height);
+    expect(Math.max(...edges)).toBe(3200);
+    expect(Math.min(...edges)).toBe(2600);
   });
 });

@@ -1,5 +1,6 @@
 const prisma = require('../config/prisma');
 const { audit } = require('../utils/auditLog');
+const { lockMembers, changeMembers } = require('../utils/memberChanges');
 const { isoDay, ageFrom, parseId, readDni, readHealth, emergencyOf } = require('../utils/memberView');
 const { stageForAge } = require('../../shared/stages');
 
@@ -21,7 +22,8 @@ function notFound(res) {
 
 /** Lo que esta sesión puede ver. La etapa del coordinador sale de su cuenta, no del pedido. */
 function visibleTo(user) {
-  return user.role === 'ADMIN' ? {} : { stageSlug: user.stageSlug, deactivatedAt: null };
+  if (user.role === 'ADMIN') return {};
+  return { stageSlug: user.stageSlug, deactivatedAt: null, approvedAt: { not: null } };
 }
 
 function stageFilter(stageSlug) {
@@ -82,6 +84,7 @@ function childRow(m, health, duplicates) {
       suggestedStageSlug: suggestedStage(m),
       possibleDuplicate: duplicates.has(m.id),
       deactivatedAt: m.deactivatedAt,
+      approved: m.approvedAt !== null,
     }),
   };
 }
@@ -157,7 +160,12 @@ async function printChildren(req, res, next) {
   try {
     const { stageSlug } = req.body;
     const members = await prisma.integrante.findMany({
-      where: { ...stageFilter(stageSlug), deactivatedAt: null, ...visibleTo(req.user) },
+      where: {
+        ...stageFilter(stageSlug),
+        deactivatedAt: null,
+        approvedAt: { not: null },
+        ...visibleTo(req.user),
+      },
       include: { usuario: withFamily.usuario },
       take: MAX_ROWS,
     });
@@ -181,9 +189,12 @@ async function printChildren(req, res, next) {
 async function changeStage(req, res, next) {
   try {
     const { ids, stageSlug } = req.body;
-    const updated = await prisma.$transaction(async (tx) => {
+    const updated = await changeMembers(async (tx, mark) => {
+      const where = { id: { in: ids }, deactivatedAt: null };
+      await lockMembers(tx, ids);
+      const before = await tx.integrante.findMany({ where });
       const { count } = await tx.integrante.updateMany({
-        where: { id: { in: ids }, deactivatedAt: null },
+        where,
         data: { stageSlug },
       });
       // El error deshace la transacción: o cambian todos, o ninguno.
@@ -192,6 +203,7 @@ async function changeStage(req, res, next) {
           status: 404,
         });
       }
+      await mark([...before, ...before.map((m) => ({ ...m, stageSlug }))], { attendance: true });
       return count;
     });
     audit(req, 'child.stage.change', { childIds: ids, stageSlug });
@@ -205,11 +217,16 @@ async function deactivateChild(req, res, next) {
   try {
     const id = parseId(req.params.id);
     if (id === null) return notFound(res);
-    const { count } = await prisma.integrante.updateMany({
-      where: { id, deactivatedAt: null },
-      data: { deactivatedAt: new Date() },
+    const done = await changeMembers(async (tx, mark) => {
+      const { count } = await tx.integrante.updateMany({
+        where: { id, deactivatedAt: null },
+        data: { deactivatedAt: new Date() },
+      });
+      if (count === 0) return false;
+      await mark(await tx.integrante.findMany({ where: { id } }), { attendance: true });
+      return true;
     });
-    if (count === 0) return notFound(res);
+    if (!done) return notFound(res);
     audit(req, 'child.deactivate', { childId: id });
     res.json({ ok: true });
   } catch (err) {
@@ -221,8 +238,14 @@ async function deleteChild(req, res, next) {
   try {
     const id = parseId(req.params.id);
     if (id === null) return notFound(res);
-    const { count } = await prisma.integrante.deleteMany({ where: { id } });
-    if (count === 0) return notFound(res);
+    const done = await changeMembers(async (tx, mark) => {
+      await lockMembers(tx, [id]);
+      // Antes de borrar: después ya no se sabe en qué listas estaba.
+      await mark(await tx.integrante.findMany({ where: { id } }), { attendance: true });
+      const { count } = await tx.integrante.deleteMany({ where: { id } });
+      return count > 0;
+    });
+    if (!done) return notFound(res);
     audit(req, 'child.delete', { childId: id });
     res.json({ ok: true });
   } catch (err) {

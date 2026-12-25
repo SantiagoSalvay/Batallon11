@@ -178,6 +178,12 @@ export default function ChildDetail({ id, isAdmin, onClose, onChanged, onDeleted
               />
               {isAdmin && (
                 <>
+                  {child.approved === false && (
+                    <p className="panel-vacio !p-4 text-slate-700">
+                      <strong className="text-petrol-900">Sin verificar:</strong> falta comprobar el DNI del adulto de la
+                      cuenta. Hasta entonces no aparece para los coordinadores, ni en la asistencia ni en la planilla.
+                    </p>
+                  )}
                   {child.possibleDuplicate && (
                     <p className="panel-vacio !p-4 text-slate-700">
                       <strong className="text-petrol-900">Posible repetido:</strong> el mismo DNI está cargado también en

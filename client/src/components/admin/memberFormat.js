@@ -2,7 +2,8 @@
 export const formatBirthDate = (d) =>
   new Date(d).toLocaleDateString('es-AR', { dateStyle: 'long', timeZone: 'UTC' });
 
-export const formatDni = (dni) => dni.replace(/\B(?=(\d{3})+$)/g, '.');
+/** null si el servidor no lo pudo descifrar: que falte uno no tira abajo la ficha ni la lista impresa. */
+export const formatDni = (dni) => dni?.replace(/\B(?=(\d{3})+$)/g, '.') ?? 'No disponible';
 
 export const formatDate = (d) => new Date(d).toLocaleDateString('es-AR', { dateStyle: 'long' });
 

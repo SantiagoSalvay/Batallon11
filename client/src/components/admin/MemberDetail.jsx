@@ -5,6 +5,7 @@ import { api } from '../../services/api.js';
 import { DeleteDialog, ListState, Notice } from './AdminUi.jsx';
 import { localStageBySlug } from '../../lib/stages.js';
 import { formatBirthDate, formatDate, formatDni, photoConsent } from './memberFormat.js';
+import { statusText } from './verification.js';
 
 const CONSENT_BY = { TITULAR: 'La propia persona', ADULTO: 'El adulto responsable' };
 const dateOrMissing = (d) => (d ? formatDate(d) : 'Sin constancia');
@@ -120,6 +121,14 @@ export default function MemberDetail({ id, onClose, onDeleted }) {
                   Es una cuenta de antes, a nombre de un menor de 18. Pedile a la familia que un adulto cree la suya y lo
                   anote desde ahí.
                 </p>
+              )}
+              <Group title="Verificación de identidad" rows={[['Estado', statusText(member.identity)]]} />
+              {!member.isMinor && member.identity?.status !== 'VERIFICADA' && (
+                <Link to={`/admin/verificar?ficha=${id}`} className="panel-accion !min-h-12 w-full bg-white sm:w-auto">
+                  {member.identity?.status === 'EN_REVISION' && member.identity.method === 'FOTO'
+                    ? 'Revisar la foto del DNI'
+                    : 'Verificar en persona'}
+                </Link>
               )}
               <FamilyChildren items={member.children ?? []} />
               <Group

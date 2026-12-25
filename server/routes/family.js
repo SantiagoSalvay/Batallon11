@@ -15,6 +15,7 @@ const {
 } = require('../controllers/familyController');
 const { authRequired, requireRole } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validateRequest');
+const { isRegistrationOpen } = require('../utils/registration');
 const {
   accountSchema,
   addMemberSchema,
@@ -26,10 +27,18 @@ const {
 
 router.use(authRequired, requireRole('MEMBER'));
 
+// Con el registro cerrado los textos legales no están publicados: no se reciben datos nuevos.
+function requireOpenRegistration(_req, res, next) {
+  if (isRegistrationOpen()) return next();
+  return res
+    .status(403)
+    .json({ code: 'REGISTRATION_CLOSED', message: 'El registro todavía no está abierto.' });
+}
+
 router.get('/', getFamily);
 // Antes de validar: a un menor se le explica por qué, sea cual sea la fecha que mande.
 router.put('/account', requireAdultAccount, validateBody(accountSchema), updateAccount);
-router.post('/members', validateBody(addMemberSchema), addMember);
+router.post('/members', requireOpenRegistration, validateBody(addMemberSchema), addMember);
 
 // La persona se busca antes de validar: lo ajeno es 404 aunque los datos estén mal.
 router.put(
@@ -40,7 +49,13 @@ router.put(
   updateMember
 );
 router.put('/members/:id/photo-consent', loadMemberForPhotos, validateBody(photoConsentSchema), setPhotoConsent);
-router.put('/members/:id/health', loadActiveMember, validateBody(healthSchema), saveHealth);
+router.put(
+  '/members/:id/health',
+  requireOpenRegistration,
+  loadActiveMember,
+  validateBody(healthSchema),
+  saveHealth
+);
 router.delete('/members/:id/health', loadAnyMember, deleteHealth);
 router.post('/members/:id/deactivate', loadActiveMember, deactivateMember);
 

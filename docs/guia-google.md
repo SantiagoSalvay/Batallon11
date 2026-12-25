@@ -1,6 +1,8 @@
 # Guía: activar "Continuar con Google"
 
-Es para el dueño del sitio. Es opcional: sin las dos claves el botón no aparece y todo lo demás funciona igual.
+Es para el dueño del sitio. No sirve para la planilla: esa tiene [su propia guía](guia-planilla.md) y otras claves.
+
+Es opcional: sin las dos claves el botón no aparece y todo lo demás funciona igual.
 
 ## Antes de empezar: el dominio
 

@@ -30,6 +30,32 @@ export const GOOGLE_LINK_MESSAGES = {
   error: { type: 'error', text: 'No pudimos vincular Google. Probá de nuevo.' },
 };
 
+const IDENTITY_STATUS = {
+  FALTA: 'Falta tu DNI',
+  EN_REVISION: 'En revisión',
+  VERIFICADA: 'Verificada',
+  OTRA_FOTO: 'Necesitamos otra foto',
+};
+
+export const identityStatus = ({ status, method }) =>
+  status === 'EN_REVISION' && method === 'EN_PERSONA' ? 'En revisión: lo mostrás en persona' : IDENTITY_STATUS[status];
+
+export const IDENTITY_REASONS = {
+  BORROSA: 'La foto salió borrosa y no se leen los datos.',
+  CORTADA: 'En la foto no se ve el DNI completo.',
+  REFLEJOS: 'La foto tiene reflejos que tapan los datos.',
+  LADO: 'Es el otro lado del DNI: necesitamos el que tiene el código.',
+  DATOS: 'Los datos del DNI no son iguales a los que cargaste. Revisá “Tus datos” antes de mandar otra foto.',
+  OTRO: 'No pudimos usar la foto. Probá con otra o mostranos el DNI en persona.',
+  VENCIDA: 'Pasaron 30 días sin que llegáramos a revisar tu foto y la descartamos. Necesitamos que mandes otra.',
+};
+
+export const validateIdentity = (data) =>
+  onlyErrors({
+    photo: !data.photo && 'Elegí o sacá la foto de tu DNI.',
+    consent: data.consent !== true && 'Para enviar la foto hace falta tu permiso.',
+  });
+
 /** Lo que se muestra apenas se carga la fecha; null si todavía no es válida. */
 export function stagePreview(birthDate, today = todayInCordoba()) {
   const age = ageAt(birthDate, today);
@@ -117,8 +143,10 @@ export function familyErrorMessage(err) {
     return 'Tu sesión se cerró. Iniciá sesión en otra pestaña y volvé a tocar el botón: lo que escribiste sigue acá.';
   }
   if (status === 404) return 'Esa persona ya no está activa en tu familia. Volvé a “Mi familia” y revisá la lista.';
-  if (status === 403) return data?.message ?? 'No pudimos validar el envío. Tocá el botón otra vez.';
+  // El servidor explica estas fallas mejor que un mensaje general (503: hay muchas fotos en proceso).
+  if ([400, 403, 409, 429, 503].includes(status) && data?.message) return data.message;
+  if (status === 403) return 'No pudimos validar el envío. Tocá el botón otra vez.';
   if (status === 400) return 'Hay datos que no pudimos aceptar. Revisalos y probá de nuevo.';
-  if (status === 409 && data?.message) return data.message;
+  if (status === 413) return 'La foto pesa demasiado. Probá con otra.';
   return loginErrorMessage(err);
 }

@@ -6,7 +6,7 @@ import { responsibleText } from './ChildInfo.jsx';
 import { formatDate, formatDni } from './memberFormat.js';
 import { errorMessage } from './useAdminSection.js';
 
-/** Los datos se piden al tocar el botón, existen sólo en la hoja impresa y se descartan al terminar. */
+/** Los datos se piden al tocar el botón, nunca se ven en la pantalla y se descartan al volver a usarla. */
 export default function PrintChildren({ stageSlug, title, onError }) {
   const [items, setItems] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -14,14 +14,12 @@ export default function PrintChildren({ stageSlug, title, onError }) {
   useEffect(() => {
     if (!items) return undefined;
     const clear = () => setItems(null);
-    window.addEventListener('afterprint', clear);
-    // Hay navegadores de celular que nunca avisan que terminaron.
-    const timer = setTimeout(clear, 60000);
     window.print();
-    return () => {
-      window.removeEventListener('afterprint', clear);
-      clearTimeout(timer);
-    };
+    // En el celular el diálogo sigue abierto después de print(), y afterprint puede llegar antes de tiempo o
+    // nunca: la hoja saldría en blanco. Si la persona vuelve a tocar la página, seguro ya se cerró.
+    const events = ['pointerdown', 'keydown', 'pagehide'];
+    events.forEach((type) => window.addEventListener(type, clear));
+    return () => events.forEach((type) => window.removeEventListener(type, clear));
   }, [items]);
 
   const print = async () => {
