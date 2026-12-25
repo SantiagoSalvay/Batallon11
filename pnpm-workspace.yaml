@@ -24,6 +24,7 @@ overrides:
   "@noble/hashes": "^1.8.0"
   tar: "^8.0.2" # 22 avisos; solo lo trae el adaptador de Amplify, en build
   postcss-selector-parser: "^7.1.6" # GHSA-w9m9-85wc-3x92 + complejidad cuadrática
+  better-auth: "^1.7.16" # GHSA-q747-mqgr-4gh7; lo fija en 1.7.7 @aws-amplifygen3/auth-js
 
 auditConfig:
   # braces 3.0.4 no existe todavia en el registry (ultima publicada: 3.0.3).
