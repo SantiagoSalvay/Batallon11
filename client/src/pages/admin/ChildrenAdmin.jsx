@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import { api } from '../../services/api.js';
 import { useAuth } from '../../context/AuthContext.jsx';
 import { LOCAL_STAGES, localStageBySlug } from '../../lib/stages.js';
+import { glowColorForStage, logoForStage } from '../../lib/stageAssets.js';
 import AdminPageHeader from '../../components/admin/AdminPageHeader.jsx';
 import ChildDetail from '../../components/admin/ChildDetail.jsx';
 import PeopleTabs from '../../components/admin/PeopleTabs.jsx';
@@ -18,6 +19,55 @@ const MOVES = {
   soles: { to: 'baqueanos', label: 'Devolver a Baqueanos' },
 };
 const MAX_MOVE = 200;
+
+const SOLES = 'soles';
+const STAGE_WINDOWS = LOCAL_STAGES.filter((s) => s.slug !== SOLES);
+const OTHER_LISTS = [
+  ['', 'Todas'],
+  ['none', 'Sin etapa'],
+  [SOLES, 'Soles'],
+];
+
+/** Una ventana por etapa. Soles va aparte: nadie entra por edad, los elige el ADMIN. */
+function StageWindows({ selected, counts, onSelect }) {
+  const count = (slug) => counts?.[slug] ?? 0;
+  return (
+    <div role="group" aria-label="Etapa" className="mb-5">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+        {STAGE_WINDOWS.map((s) => (
+          <button
+            key={s.slug}
+            type="button"
+            aria-pressed={selected === s.slug}
+            onClick={() => onSelect(s.slug)}
+            className="panel-etapa !text-sm"
+            style={{ borderTopColor: glowColorForStage(s) }}
+          >
+            <img src={logoForStage(s)} alt="" className="h-12 w-12 object-contain" />
+            {s.name}
+            <span className="font-normal">
+              {counts ? `${count(s.slug)} ${count(s.slug) === 1 ? 'persona' : 'personas'}` : '…'}
+            </span>
+          </button>
+        ))}
+      </div>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {OTHER_LISTS.map(([slug, label]) => (
+          <button
+            key={label}
+            type="button"
+            aria-pressed={selected === slug}
+            onClick={() => onSelect(slug)}
+            className="panel-accion"
+          >
+            {label}
+            {counts && slug && ` (${count(slug)})`}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function ChildRow({ child, showStage, checked, onCheck }) {
   return (
@@ -62,6 +112,7 @@ export default function ChildrenAdmin() {
   const ficha = params.get('ficha');
   const [filter, setFilter] = useState({ stageSlug: '', status: 'active' });
   const [result, setResult] = useState(null);
+  const [counts, setCounts] = useState(null);
   const [failed, setFailed] = useState(false);
   const [text, setText] = useState('');
   const [picked, setPicked] = useState([]);
@@ -82,7 +133,9 @@ export default function ChildrenAdmin() {
         '/children/search',
         isAdmin ? { status, ...(stageSlug && { stageSlug }) } : {}
       );
-      if (mine === turn.current) setResult(data);
+      if (mine !== turn.current) return;
+      setResult(data);
+      setCounts(data.counts);
     } catch {
       if (mine === turn.current) setFailed(true);
     }
@@ -178,34 +231,39 @@ export default function ChildrenAdmin() {
         title={isAdmin ? 'Chicos' : 'Mis chicos'}
         description={
           isAdmin
-            ? 'Todas las personas anotadas. Tocá un nombre para ver su ficha.'
+            ? 'Cada persona aparece en la ventana de su etapa. Tocá un nombre para ver su ficha.'
             : `${stageName(user.stageSlug)}. Tocá un nombre para ver sus contactos y su salud.`
         }
         actions={active && result?.items.length > 0 && (
           <PrintChildren stageSlug={isAdmin ? filter.stageSlug : ''} title={printTitle()} onError={setError} />
         )}
       />
-      <div className={`mb-4 grid gap-3 ${isAdmin ? 'grid-cols-2 sm:grid-cols-3' : 'max-w-xl'}`}>
+      {isAdmin && (
+        <StageWindows
+          selected={filter.stageSlug}
+          counts={counts}
+          onSelect={(stageSlug) => changeFilter({ stageSlug })}
+        />
+      )}
+      <div className={`mb-4 grid gap-3 ${isAdmin ? 'sm:grid-cols-2' : 'max-w-xl'}`}>
         {isAdmin && (
-          <>
-            <div>
-              <label className="panel-label" htmlFor="chicos-etapa">Etapa</label>
-              <select id="chicos-etapa" className="panel-field" value={filter.stageSlug} onChange={(e) => changeFilter({ stageSlug: e.target.value })}>
-                <option value="">Todas</option>
-                <option value="none">Sin etapa</option>
-                {LOCAL_STAGES.map((s) => <option key={s.slug} value={s.slug}>{s.name}</option>)}
-              </select>
-            </div>
-            <div>
-              <label className="panel-label" htmlFor="chicos-estado">Estado</label>
-              <select id="chicos-estado" className="panel-field" value={filter.status} onChange={(e) => changeFilter({ status: e.target.value })}>
-                <option value="active">Activos</option>
-                <option value="inactive">Dados de baja</option>
-              </select>
-            </div>
-          </>
+          <div>
+            <label className="panel-label" htmlFor="chicos-estado">Estado</label>
+            <select
+              id="chicos-estado"
+              className="panel-field"
+              value={filter.status}
+              onChange={(e) => {
+                setCounts(null);
+                changeFilter({ status: e.target.value });
+              }}
+            >
+              <option value="active">Activos</option>
+              <option value="inactive">Dados de baja</option>
+            </select>
+          </div>
         )}
-        <div className={isAdmin ? 'col-span-2 sm:col-span-1' : ''}>
+        <div>
           <label className="panel-label" htmlFor="chicos-buscar">Buscar por nombre</label>
           <input
             id="chicos-buscar"

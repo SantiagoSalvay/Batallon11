@@ -94,9 +94,10 @@ const duplicatesFor = (user, members) => (user.role === 'ADMIN' ? findDuplicates
 async function searchChildren(req, res, next) {
   try {
     const { stageSlug, status, q } = req.body;
+    const inStatus = { deactivatedAt: status === 'active' ? null : { not: null } };
     const where = {
       ...stageFilter(stageSlug),
-      deactivatedAt: status === 'active' ? null : { not: null },
+      ...inStatus,
       ...visibleTo(req.user),
       AND: q
         .split(/\s+/)
@@ -107,7 +108,8 @@ async function searchChildren(req, res, next) {
           return { OR: [{ firstName: match }, { lastName: match }] };
         }),
     };
-    const [members, total] = await Promise.all([
+    const isAdmin = req.user.role === 'ADMIN';
+    const [members, total, byStage] = await Promise.all([
       prisma.integrante.findMany({
         where,
         include: withFamily,
@@ -115,11 +117,16 @@ async function searchChildren(req, res, next) {
         take: MAX_ROWS,
       }),
       prisma.integrante.count({ where }),
+      isAdmin && prisma.integrante.groupBy({ by: ['stageSlug'], where: inStatus, _count: true }),
     ]);
     const duplicates = await duplicatesFor(req.user, members);
     res.json({
       items: members.sort(byName).map((m) => childRow(m, readHealth(m), duplicates)),
       total,
+      // Cuántos hay en cada etapa, para las ventanas del ADMIN.
+      ...(isAdmin && {
+        counts: Object.fromEntries(byStage.map((g) => [g.stageSlug ?? 'none', g._count])),
+      }),
     });
   } catch (err) {
     next(err);

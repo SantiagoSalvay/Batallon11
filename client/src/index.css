@@ -283,7 +283,8 @@
   .panel-etapa {
     @apply flex flex-col items-center gap-1.5 rounded-md border border-slate-300 bg-white p-2.5 text-center text-xs font-bold leading-tight text-petrol-900 transition-colors hover:border-petrol-900;
   }
-  .panel-etapa[aria-current] {
+  .panel-etapa[aria-current],
+  .panel-etapa[aria-pressed='true'] {
     border-color: theme('colors.petrol.600');
     box-shadow: inset 0 0 0 2px theme('colors.petrol.600');
   }
@@ -457,7 +458,8 @@
   @apply text-white;
 }
 .page-dark .panel-opcion:has(:checked),
-.page-dark .panel-etapa[aria-current] {
+.page-dark .panel-etapa[aria-current],
+.page-dark .panel-etapa[aria-pressed='true'] {
   border-color: theme('colors.sol');
   box-shadow: inset 0 0 0 1px theme('colors.sol');
 }

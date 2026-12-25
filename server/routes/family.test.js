@@ -90,6 +90,13 @@ const integrante = {
   findMany: vi.fn(async ({ where }) => people.filter((p) => matches(p, where)).map(full)),
   findFirst: vi.fn(async ({ where }) => full(people.find((p) => matches(p, where))) ?? null),
   count: vi.fn(async ({ where }) => people.filter((p) => matches(p, where)).length),
+  groupBy: vi.fn(async ({ where }) => {
+    const slugs = people.filter((p) => matches(p, where)).map((p) => p.stageSlug);
+    return [...new Set(slugs)].map((stageSlug) => ({
+      stageSlug,
+      _count: slugs.filter((s) => s === stageSlug).length,
+    }));
+  }),
   create: vi.fn(async ({ data }) => {
     const row = {
       id: nextId++,
@@ -804,6 +811,16 @@ describe('panel', () => {
     expect(await search({ q: 'pérez  bru' })).toEqual(['Bruno']);
     expect((await call('POST', 'children/search', ADMIN, { stageSlug: 'x' })).status).toBe(400);
     expect((await call('GET', `children/${small.id}`, ADMIN)).status).toBe(200);
+  });
+
+  test('el ADMIN ve cuántos hay en cada etapa, sin importar cuál esté mirando', async () => {
+    const { small } = await seed();
+    await call('POST', `children/${small.id}/deactivate`, ADMIN);
+    const counts = async (body) => (await call('POST', 'children/search', ADMIN, body)).body.counts;
+    const active = { 'horneros-pichones': 1, rastreadores: 1 };
+    expect(await counts({})).toEqual(active);
+    expect(await counts({ stageSlug: 'rastreadores' })).toEqual(active);
+    expect(await counts({ status: 'inactive' })).toEqual({ none: 1 });
   });
 
   test('una ficha ilegible no tira abajo la lista y pide hablar con la familia', async () => {

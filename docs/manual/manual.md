@@ -27,7 +27,7 @@ Quien es mayor de 18 y va al batallón usa "Anotarme a mí".
 
 **Si olvidó la contraseña:** el sitio no tiene cómo recuperarla, y el panel tampoco permite cambiarla. Consultá a quien mantiene el sitio. No elimines la cuenta para que se registre de nuevo: se borraría todo, también la asistencia.
 
-Con menos de 8 años queda "Sin etapa". La administración lo ve en "Chicos", eligiendo "Sin etapa", y se contacta con la familia.
+Con menos de 8 años queda "Sin etapa". La administración lo ve en "Chicos", tocando "Sin etapa", y se contacta con la familia.
 
 ## Ver a los chicos
 
@@ -54,7 +54,7 @@ Lo que ves es privado. No lo compartas ni le saques capturas, y cerrá la sesió
 
 ## Imprimir la lista
 
-En "Mis chicos" o "Chicos", tocá "Imprimir lista". Sale con nombre, DNI, edad y contactos, sin datos de salud. La administración puede elegir antes la etapa.
+En "Mis chicos" o "Chicos", tocá "Imprimir lista". Sale con nombre, DNI, edad y contactos, sin datos de salud. La administración puede tocar antes la ventana de una etapa.
 
 La hoja tiene datos personales: no la dejes a la vista y rompela cuando ya no sirva.
 
@@ -97,11 +97,11 @@ En "Inicio" está la tarjeta "Planilla de Google". Si dice "Planilla sin conecta
 
 ### Pasar a Soles
 
-1. En "Chicos", elegí la etapa Baqueanos.
+1. En "Chicos", tocá la ventana Baqueanos.
 2. Marcá a las personas y tocá "Pasar a Soles".
 3. Revisá los nombres y confirmá.
 
-Para volver atrás, elegí la etapa Soles y usá "Devolver a Baqueanos". Estar en Soles no da acceso al panel.
+Para volver atrás, tocá "Soles", debajo de las ventanas, y usá "Devolver a Baqueanos". Estar en Soles no da acceso al panel.
 
 ### Cambiar de etapa
 
