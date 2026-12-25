@@ -942,6 +942,78 @@ describe('identidad verificada', () => {
     expect((await add({ dni: '50111223' })).approved).toBe(true);
   });
 
+  describe('la aprobación no pasa a otra persona', () => {
+    const SHEETS = [
+      'horneros-pichones:asistencia:2026',
+      'horneros-pichones:chicos',
+      'horneros-pichones:inscripciones',
+      'resumen',
+    ];
+    const self = { isSelf: true, emergency: null, photoConsent: false };
+    const lastMarked = () => sheets.markSheets.mock.calls.at(-1)[1];
+
+    test('chico: con otro DNI y la cuenta sin verificar, vuelve a esperar', async () => {
+      const { id } = await add();
+      const sibling = await add({ dni: '50111333' });
+      await saveAccount({ dni: '30111223' });
+      const url = `family/members/${id}`;
+
+      const renamed = await call('PUT', url, FAMILY, child({ firstName: 'Luis', birthDate: '2017-03-05' }));
+      expect(renamed.body.approved).toBe(true);
+
+      sheets.markSheets.mockClear();
+      const other = await call('PUT', url, FAMILY, child({ firstName: 'Otra', dni: '50111444' }));
+      expect([other.status, other.body.approved]).toEqual([200, false]);
+      expect(lastMarked()).toEqual(SHEETS);
+      expect(sheets.flushSheets).toHaveBeenCalled();
+      expect((await call('GET', `children/${id}`, HORNEROS)).status).toBe(404);
+      expect((await call('GET', `children/${sibling.id}`, HORNEROS)).status).toBe(200);
+
+      // Volver al DNI anterior no la devuelve.
+      expect((await call('PUT', url, FAMILY, child())).body.approved).toBe(false);
+    });
+
+    test('chico: con la cuenta verificada, corregir el DNI no la quita', async () => {
+      const { id } = await add();
+      const res = await call('PUT', `family/members/${id}`, FAMILY, child({ dni: '50111444' }));
+      expect(res.body.approved).toBe(true);
+      expect(row(id).approvedAt).toEqual(NOW);
+    });
+
+    test('adulto anotado: la pierde si cambia su DNI, no si corrige el nombre', async () => {
+      const { id } = (await call('POST', 'family/members', FAMILY, self)).body;
+      const kid = await add();
+      await call('PUT', 'children/stage', ADMIN, { ids: [id], stageSlug: 'soles' });
+      const approvedOf = (res, who) => res.body.members.find((m) => m.id === who).approved;
+      expect(approvedOf(await saveAccount({ firstName: 'Luz' }), id)).toBe(true);
+
+      sheets.markSheets.mockClear();
+      const res = await saveAccount({ firstName: 'Luz', dni: '30111223' });
+      expect(approvedOf(res, id)).toBe(false);
+      expect(approvedOf(res, kid.id)).toBe(true);
+      expect(lastMarked()).toEqual(['resumen', 'soles:asistencia:2026', 'soles:chicos', 'soles:inscripciones']);
+    });
+
+    test('adulto de baja que vuelve con otro DNI: espera la verificación', async () => {
+      const { id } = (await call('POST', 'family/members', FAMILY, self)).body;
+      await call('POST', `family/members/${id}/deactivate`, FAMILY);
+      await saveAccount({ dni: '30111223' });
+      setIdentity({ status: 'EN_REVISION', method: 'EN_PERSONA' });
+      const back = await call('POST', 'family/members', FAMILY, self);
+      expect([back.status, back.body.id, back.body.approved]).toEqual([201, id, false]);
+    });
+
+    test('al reincorporar, la fila aprobada con otro DNI no conserva la aprobación', async () => {
+      const { id } = (await call('POST', 'family/members', FAMILY, self)).body;
+      await call('POST', `family/members/${id}/deactivate`, FAMILY);
+      Object.assign(row(id), { dniHash: dniHash('30999999') });
+      setIdentity({ status: 'EN_REVISION', method: 'EN_PERSONA' });
+      sheets.markSheets.mockClear();
+      expect((await call('POST', 'family/members', FAMILY, self)).body.approved).toBe(false);
+      expect(lastMarked()).toContain('baqueanos:asistencia:2026');
+    });
+  });
+
   test('celular, dirección o guardar sin cambios no reinician la verificación', async () => {
     photos = [FAMILY];
     expect((await saveAccount()).status).toBe(200);

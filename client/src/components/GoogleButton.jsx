@@ -1,15 +1,21 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api.js';
 import { loginErrorMessage } from '../lib/loginError.js';
+import { sendAs } from './family/useSend.js';
 
-const errorMessage = (err) =>
-  err.response?.status === 401 ? 'Tu sesión venció. Iniciá sesión de nuevo.' : loginErrorMessage(err);
+const errorMessage = (err) => {
+  const { status, data } = err.response || {};
+  if (status === 401) return 'Tu sesión venció. Iniciá sesión de nuevo.';
+  // sendAs: en otra pestaña entró otra cuenta.
+  return status === 409 ? data.message : loginErrorMessage(err);
+};
 
 /**
  * No muestra nada si el servidor no tiene las claves de Google. Colores, medidas y texto según
  * https://developers.google.com/identity/branding-guidelines
+ * Con intent="link", `userId` es la cuenta que se ve en pantalla.
  */
-export default function GoogleButton({ intent, separator = false }) {
+export default function GoogleButton({ intent, userId, separator = false }) {
   const [enabled, setEnabled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -36,7 +42,10 @@ export default function GoogleButton({ intent, separator = false }) {
     try {
       // Garantiza que la cookie CSRF exista antes de un POST que la exige.
       await api.get('/auth/prepare').catch(() => {});
-      const { data } = await api.post('/auth/google/start', { intent });
+      const url = '/auth/google/start';
+      const { data } = await (intent === 'link'
+        ? sendAs(userId, 'post', url, { intent })
+        : api.post(url, { intent }));
       window.location.assign(data.url);
     } catch (err) {
       setError(errorMessage(err));

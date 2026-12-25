@@ -84,7 +84,7 @@ El sitio no deja aprobar, tampoco en persona, si con la fecha de nacimiento carg
 
 En los dos casos la foto se borra apenas decidís. No le saques capturas ni la guardes.
 
-"Cambió sus datos después de verificarse": el adulto corrigió su nombre, su DNI o su fecha de nacimiento, y hay que verificarlo de nuevo. Los chicos que ya estaban en las listas siguen ahí. Los que agregue esperan.
+"Cambió sus datos después de verificarse": el adulto corrigió su nombre, su DNI o su fecha de nacimiento, y hay que verificarlo de nuevo. Los chicos que ya estaban en las listas siguen ahí, salvo que la familia cambie el DNI de alguien antes de que la verifiques: esa persona espera, igual que los que agregue.
 
 ### La planilla de Google
 

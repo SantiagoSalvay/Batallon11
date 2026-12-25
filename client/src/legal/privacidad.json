@@ -66,7 +66,7 @@
         },
         "Después de borrarla queda el resultado de la verificación, qué datos no coincidían si hubo diferencias, las fechas, si fue con foto o en persona, el motivo si pedimos otra, tu permiso y quién decidió. No guardamos lo que dice el código del DNI ni el número de trámite.",
         "El borrado se hace en la base de datos del sitio. Si el servicio donde está guarda copias de respaldo, la foto cifrada puede seguir en ellas hasta que venzan.",
-        "Si después cambiás tu nombre, tu apellido, tu DNI o tu fecha de nacimiento, hay que verificar la cuenta de nuevo. Quienes ya aparecían en las listas siguen apareciendo."
+        "Si después cambiás tu nombre, tu apellido, tu DNI o tu fecha de nacimiento, hay que verificar la cuenta de nuevo. Quienes ya aparecían en las listas siguen apareciendo, con una excepción: si la cuenta no está verificada y cambia el DNI de una persona anotada, sea un chico o vos, esa persona deja de aparecer hasta que verifiquemos la cuenta."
       ]
     },
     {

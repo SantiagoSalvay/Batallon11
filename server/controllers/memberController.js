@@ -1,5 +1,6 @@
 const prisma = require('../config/prisma');
 const { audit } = require('../utils/auditLog');
+const { currentIdentity } = require('../utils/identity');
 const { lockAccount, changeMembers } = require('../utils/memberChanges');
 const { isoDay, ageFrom, parseId, readDni } = require('../utils/memberView');
 
@@ -92,6 +93,7 @@ async function getMember(req, res, next) {
           select: {
             status: true,
             method: true,
+            submittedAt: true,
             decidedAt: true,
             decididaPor: { select: { name: true } },
           },
@@ -113,7 +115,7 @@ async function getMember(req, res, next) {
     if (!user) return notFound(res);
 
     const d = user.datosRegistrado;
-    const v = user.verificacion;
+    const v = currentIdentity(user.verificacion);
     audit(req, 'member.view', { memberId: id });
     res.json({
       id,

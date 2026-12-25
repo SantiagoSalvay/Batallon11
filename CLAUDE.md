@@ -92,7 +92,7 @@ Accounts of minors created before families existed are kept: their `guardianName
 ### Identity check (adult's DNI)
 
 - Before adding people the adult uploads a photo of their own DNI or chooses to show it in person (`VerificacionIdentidad`: `FALTA`, `EN_REVISION`, `VERIFICADA`, `OTRA_FOTO`). Never ask for a child's DNI photo.
-- `Integrante.approvedAt` is set when an ADMIN verifies the account (`/api/verifications`, `/admin/verificar`). Coordinators, attendance, the print list and the sheet only see approved people. Changing the adult's name, DNI or birth date resets the check (`resetIdentity`), but approved people stay.
+- `Integrante.approvedAt` is set when an ADMIN verifies the account (`/api/verifications`, `/admin/verificar`). Coordinators, attendance, the print list and the sheet only see approved people. Changing the adult's name, DNI or birth date resets the check (`resetIdentity`), but approved people stay, except that changing a person's DNI (child or adult) while the account is not verified clears that person's `approvedAt` until it is.
 - The photo is encrypted in its own table (`FotoDni`), never in the bucket, and is deleted in the same transaction as the decision, or after 30 days by the cleanup job. Only an ADMIN can see it.
 - `utils/dniCode.js` reads the barcode in the server (`zxing-wasm`, with the local `.wasm`) and only stores the result and which fields differ. It never decides. Nothing read from the code goes to logs.
 

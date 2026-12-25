@@ -37,7 +37,7 @@ Tablas `verificaciones_identidad` y `fotos_dni`. Se borran en cascada con la cue
 - El código se lee en el servidor con `zxing-wasm`, sin servicios externos. No se guarda su contenido ni el número de trámite. En la tarjeta sin chip el código está en el frente (PDF417, Disp. 902/2021 y 214/2023). En el DNI con chip, desde febrero de 2026, está en el dorso (QR, Disp. 55/2026) y su contenido no está publicado: casi siempre queda "No se pudo leer". El orden de los datos tampoco es oficial en la tarjeta. Nunca aprueba ni rechaza solo.
 - **Cuándo se borra la foto:** al aprobar, al pedir otra, al verificar en persona, si la familia la reemplaza, elige mostrarla en persona o corrige su nombre, DNI o fecha de nacimiento, y al eliminar la cuenta. Si nadie decide en 30 días, deja de poder verse y la borra la limpieza que corre al arrancar el servidor y cada 24 h si sigue activo.
 - **Copias de respaldo:** si la base las tiene, pueden conservar la foto cifrada hasta que venzan. Sin comprobar.
-- **Aprobación:** quien fue aprobado (`aprobadoEn`) aparece para coordinadores, asistencia y planilla. Si después el adulto cambia sus datos, la cuenta se verifica de nuevo, pero los ya aprobados siguen.
+- **Aprobación:** quien fue aprobado (`aprobadoEn`) aparece para coordinadores, asistencia y planilla. Si después el adulto cambia sus datos, la cuenta se verifica de nuevo, pero los ya aprobados siguen. Excepción: si cambia el DNI de una persona anotada (un chico o el adulto) y la cuenta no está verificada, esa persona pierde la aprobación y sale de las listas hasta que se verifique la cuenta. Corregir solo el nombre o la fecha no la saca.
 
 ## Personas anotadas
 

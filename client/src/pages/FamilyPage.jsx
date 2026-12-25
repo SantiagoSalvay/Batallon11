@@ -21,7 +21,7 @@ import LEGAL from '../../../shared/legal.json';
 const PATH = '/mi-familia';
 const sectionTitle = 'font-serif text-2xl font-bold text-petrol-900';
 
-function AccountCard({ account, onEdit }) {
+function AccountCard({ userId, account, onEdit }) {
   const rows = [
     ['Nombre y apellido', `${account.firstName} ${account.lastName}`],
     ['Email', account.email],
@@ -52,7 +52,7 @@ function AccountCard({ account, onEdit }) {
       )}
       {!account.googleLinked && (
         <div className="mt-4 empty:hidden">
-          <GoogleButton intent="link" />
+          <GoogleButton intent="link" userId={userId} />
         </div>
       )}
     </section>
@@ -401,7 +401,7 @@ export default function FamilyPage() {
             )}
           </section>
         </div>
-        <AccountCard account={account} onEdit={() => open('account')} />
+        <AccountCard userId={userId} account={account} onEdit={() => open('account')} />
         {/* Solo en la lista: los formularios tienen su propio diálogo. */}
         <DeleteDialog target={toConfirm} onClose={() => setToConfirm(null)} onDeleted={toConfirm?.onDone} />
       </div>

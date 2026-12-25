@@ -1,4 +1,5 @@
 const crypto = require('crypto');
+const bcrypt = require('bcrypt');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const jwt = require('jsonwebtoken');
@@ -418,6 +419,19 @@ describe('vincular', () => {
     google = { key: googleKey, claims: { email: 'jefa@example.com' } };
     expect(await browser(users[1]).run('link')).toBe('/mi-familia?google=error');
     expect(users[1].googleSub).toBeNull();
+  });
+
+  test('si en otra pestaña entró otra persona, la vuelta no vincula a ninguna de las dos', async () => {
+    users[1].password = await bcrypt.hash('Clave-Inventada-77', 4);
+    const b = browser(users[0]);
+    const query = await b.start('link');
+    // Como en producción: la sesión nueva es Strict y no viaja en la vuelta.
+    const res = await b.send('/login', { body: { email: users[1].email, password: 'Clave-Inventada-77' } });
+    expect(res.status).toBe(200);
+    expect(b.jar.get('b11_access').strict).toBe(true);
+    expect(await b.back({ state: query.get('state'), code: 'c' })).toBe('/iniciar-sesion?google=error');
+    expect(tokenRequest).toBeNull();
+    expect(users.every((u) => !u.googleSub)).toBe(true);
   });
 
   test('si en el medio entró otra persona, salió o se cerraron las sesiones, no vincula', async () => {

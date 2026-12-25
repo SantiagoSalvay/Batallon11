@@ -309,6 +309,18 @@ describe('/api/members', () => {
     });
   });
 
+  test('una foto vencida sin limpiar figura como FALTA, igual que en "Por verificar"', async () => {
+    const { verificacion } = memberRow;
+    const status = async (days) => {
+      const submittedAt = new Date(Date.now() - days * 864e5);
+      memberRow.verificacion = { ...verificacion, status: 'EN_REVISION', method: 'FOTO', submittedAt };
+      return (await (await call('GET', 'members/10', 'ADMIN')).json()).identity.status;
+    };
+    const seen = [await status(29), await status(31)];
+    memberRow.verificacion = verificacion;
+    expect(seen).toEqual(['EN_REVISION', 'FALTA']);
+  });
+
   test('la cuenta de un menor, de antes, queda marcada para revisar', async () => {
     const adult = memberRow.datosRegistrado.birthDate;
     memberRow.datosRegistrado.birthDate = new Date('2014-03-02');

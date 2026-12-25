@@ -62,6 +62,10 @@ function photoConsentData(granted, member) {
   return isActive ? { photoConsentRevokedAt: new Date() } : {};
 }
 
+/** Con otro DNI es otra persona: la aprobación no pasa a ella si la cuenta no está verificada. */
+const approvalAfter = (member, newDniHash, identity) =>
+  member.dniHash === newDniHash || isVerified(identity) ? member.approvedAt : null;
+
 function alreadyAdded(res) {
   return res
     .status(409)
@@ -179,18 +183,28 @@ async function updateAccount(req, res, next) {
       if (newIdentity) await resetIdentity(tx, userId);
       await tx.datosRegistrado.update({ where: { userId }, data: { ...person, address, phone } });
       await tx.usuario.update({ where: { id: userId }, data: { name: person.firstName } });
-      // También si está de baja: al reactivarse tiene que coincidir con la cuenta.
-      await tx.integrante.updateMany({
-        where: { titularId: userId },
-        data: { ...person, dniHash: hash },
-      });
 
-      const members = await tx.integrante.findMany({ where: { userId } });
-      const self = members.filter((m) => m.titularId === userId);
+      const self = await tx.integrante.findFirst({ where: { titularId: userId } });
+      let unapproved = false;
+      if (self) {
+        const identity = await tx.verificacionIdentidad.findUnique({ where: { userId } });
+        const approvedAt = approvalAfter(self, hash, identity);
+        unapproved = approvedAt !== self.approvedAt;
+        // También si está de baja: al reactivarse tiene que coincidir con la cuenta.
+        await tx.integrante.updateMany({
+          where: { titularId: userId },
+          data: { ...person, dniHash: hash, approvedAt },
+        });
+      }
+
+      // Con la aprobación que tenía antes: si la perdió, hay que sacarlo de sus hojas.
+      const members = (await tx.integrante.findMany({ where: { userId } })).map((m) =>
+        m.id === self?.id ? { ...m, approvedAt: self.approvedAt } : m
+      );
+      const attendance = Boolean(self) && (renamed || unapproved);
       // Nombre y celular figuran en la fila de cada persona que anotó; el resto, solo en la suya.
-      if (renamed || before.phone !== phone) {
-        await mark(members, { attendance: renamed && self.length > 0 });
-      } else if (newIdentity) await mark(self);
+      if (renamed || before.phone !== phone) await mark(members, { attendance });
+      else if (newIdentity) await mark(members.filter((m) => m.id === self?.id), { attendance });
     });
     audit(req, 'family.account.update');
     return getFamily(req, res, next);
@@ -239,7 +253,9 @@ async function addMember(req, res, next) {
         relationship,
         ...emergencyData(emergency),
         ...photoConsentData(photoConsent, existing),
-        approvedAt: existing?.approvedAt ?? (isVerified(identity) ? new Date() : null),
+        approvedAt:
+          (existing && approvalAfter(existing, person.dniHash, identity)) ??
+          (isVerified(identity) ? new Date() : null),
       };
       if (existing) {
         const back = await tx.integrante.update({
@@ -247,7 +263,7 @@ async function addMember(req, res, next) {
           data: { ...data, deactivatedAt: null },
           include: withHealth,
         });
-        await mark([back], { attendance: true });
+        await mark([back, { ...back, approvedAt: existing.approvedAt }], { attendance: true });
         return { member: back };
       }
 
@@ -275,18 +291,35 @@ async function addMember(req, res, next) {
 
 async function updateMember(req, res, next) {
   try {
+    const userId = req.user.id;
     const { emergency, relationship, ...child } = req.body;
-    let person = {};
-    if (req.member.titularId === null) {
-      const account = await prisma.datosRegistrado.findUnique({ where: { userId: req.user.id } });
-      if (child.dni === readDni(account)) return ownDni(res);
-      person = { ...personData(child), relationship };
-    }
-    const member = await updateOwn(
-      req,
-      { ...person, ...emergencyData(emergency) },
-      { attendance: req.member.titularId === null }
-    );
+    const isChild = req.member.titularId === null;
+    const { reject, member } = await changeMembers(async (tx, mark) => {
+      await lockAccount(tx, userId);
+      const before = await tx.integrante.findFirst({ where: req.memberWhere });
+      if (!before) {
+        return { reject: () => res.status(404).json({ message: 'Persona no encontrada' }) };
+      }
+      const data = emergencyData(emergency);
+      if (isChild) {
+        const account = await tx.datosRegistrado.findUnique({ where: { userId } });
+        if (child.dni === readDni(account)) return { reject: () => ownDni(res) };
+        const identity = await tx.verificacionIdentidad.findUnique({ where: { userId } });
+        const person = personData(child);
+        const approvedAt = approvalAfter(before, person.dniHash, identity);
+        Object.assign(data, person, { relationship, approvedAt });
+      }
+      const updated = await tx.integrante.update({
+        where: req.memberWhere,
+        data,
+        include: withHealth,
+      });
+      // Con la aprobación que tenía antes: si la perdió, hay que sacarlo de sus hojas.
+      await mark([{ ...updated, approvedAt: before.approvedAt }], { attendance: isChild });
+      return { member: updated };
+    });
+    if (reject) return reject();
+
     audit(req, 'family.member.update', { childId: member.id });
     res.json(familyMember(member));
   } catch (err) {
