@@ -47,11 +47,6 @@ describe('validateRegister', () => {
     expect(validateRegister({ ...adult, birthDate: '2008-06-16' }, { today: TODAY }).birthDate).toContain('18 años');
   });
 
-  it('con Google no pide email ni contraseña, pero sí la aceptación', () => {
-    const data = { ...adult, email: '', password: '', passwordConfirm: '', acceptTerms: false };
-    expect(Object.keys(validateRegister(data, { google: true, today: TODAY }))).toEqual(['acceptTerms']);
-  });
-
   test.each([
     ['firstName', '   '],
     ['lastName', 'x'.repeat(81)],

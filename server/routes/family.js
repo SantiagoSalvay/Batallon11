@@ -5,6 +5,7 @@ const {
   loadAnyMember,
   getFamily,
   requireAdultAccount,
+  createAccount,
   updateAccount,
   addMember,
   updateMember,
@@ -16,6 +17,7 @@ const {
 const { authRequired, requireRole } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validateRequest');
 const { isRegistrationOpen } = require('../utils/registration');
+const { completeAccountSchema } = require('../schemas/authSchemas');
 const {
   accountSchema,
   addMemberSchema,
@@ -36,6 +38,7 @@ function requireOpenRegistration(_req, res, next) {
 }
 
 router.get('/', getFamily);
+router.post('/account', requireOpenRegistration, validateBody(completeAccountSchema), createAccount);
 // Antes de validar: a un menor se le explica por qué, sea cual sea la fecha que mande.
 router.put('/account', requireAdultAccount, validateBody(accountSchema), updateAccount);
 router.post('/members', requireOpenRegistration, validateBody(addMemberSchema), addMember);

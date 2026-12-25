@@ -14,7 +14,6 @@ const {
   COOKIE_REFRESH,
   COOKIE_CSRF,
   COOKIE_GOOGLE_FLOW,
-  COOKIE_GOOGLE_PENDING,
   accessCookieOptions,
   refreshCookieOptions,
   csrfCookieOptions,
@@ -75,10 +74,8 @@ function clearAuthCookies(res) {
 }
 
 /** En una compu compartida, un trámite de Google a medias no puede pasar a la persona siguiente. */
-function clearGoogleCookies(req, res) {
-  for (const name of [COOKIE_GOOGLE_FLOW, COOKIE_GOOGLE_PENDING]) {
-    if (req.cookies?.[name]) res.clearCookie(name, googleCookieOptions());
-  }
+function clearGoogleCookie(req, res) {
+  if (req.cookies?.[COOKIE_GOOGLE_FLOW]) res.clearCookie(COOKIE_GOOGLE_FLOW, googleCookieOptions());
 }
 
 async function persistRefreshSession(userId, rawRefresh, req) {
@@ -105,7 +102,7 @@ async function startSession(req, res, user, method = 'password') {
   const rawRefresh = randomRefreshRaw();
   await persistRefreshSession(user.id, rawRefresh, req);
 
-  clearGoogleCookies(req, res);
+  clearGoogleCookie(req, res);
   ensureCsrfCookie(req, res);
   setAccessCookie(res, accessToken);
   setRefreshCookie(res, rawRefresh);
@@ -127,26 +124,27 @@ function publicUser(user) {
   };
 }
 
-/** Datos para crear una cuenta de familia; el consentimiento ya lo exigió el esquema. */
-function newMember({ email, passwordHash, googleSub, dni, birthDate, ...personal }) {
+/** Datos personales de una cuenta de familia; el consentimiento ya lo exigió el esquema. */
+function newPersonalData({ dni, birthDate, ...personal }) {
   const now = new Date();
+  return {
+    ...personal,
+    dniEncrypted: encrypt(dni),
+    birthDate: new Date(birthDate),
+    textsVersion,
+    termsAt: now,
+    consentAt: now,
+    consentBy: 'TITULAR',
+  };
+}
+
+function newMember({ email, passwordHash, ...personal }) {
   return {
     email,
     password: passwordHash,
-    googleSub,
     name: personal.firstName,
     role: 'MEMBER',
-    datosRegistrado: {
-      create: {
-        ...personal,
-        dniEncrypted: encrypt(dni),
-        birthDate: new Date(birthDate),
-        textsVersion,
-        termsAt: now,
-        consentAt: now,
-        consentBy: 'TITULAR',
-      },
-    },
+    datosRegistrado: { create: newPersonalData(personal) },
   };
 }
 
@@ -375,7 +373,7 @@ async function logout(req, res, next) {
     }
 
     clearAuthCookies(res);
-    clearGoogleCookies(req, res);
+    clearGoogleCookie(req, res);
     res.cookie(COOKIE_CSRF, generateCsrfValue(), csrfCookieOptions());
 
     audit(req, 'auth.logout', { userId: req.user?.id ?? null });
@@ -403,6 +401,5 @@ module.exports = {
   prepare,
   me,
   startSession,
-  publicUser,
-  newMember,
+  newPersonalData,
 };

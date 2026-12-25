@@ -9,7 +9,6 @@ const { validateBody } = require('../middleware/validateRequest');
 const {
   loginSchema,
   registerSchema,
-  googleRegisterSchema,
   googleStartSchema,
 } = require('../schemas/authSchemas');
 const { isRegistrationOpen } = require('../utils/registration');
@@ -93,13 +92,5 @@ router.post(
 );
 // GET que cambia estado, sin CSRF: lo protege el state atado a la cookie.
 router.get('/google/callback', googleCallbackLimiter, attachUserOptional, google.callback);
-router.get('/google/pending', google.pending);
-router.post(
-  '/register/google',
-  registrationOpen,
-  registerLimiter,
-  validateBody(googleRegisterSchema),
-  google.register
-);
 
 module.exports = router;

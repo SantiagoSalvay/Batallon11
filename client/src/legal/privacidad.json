@@ -116,7 +116,7 @@
       "title": "Si entrás con Google",
       "blocks": [
         "Es opcional. El sitio se conecta con Google para esto solo si tocás el botón de Google, y Google se entera de que querés entrar acá.",
-        "Google nos manda tu nombre, tu apellido, tu email y un identificador de tu cuenta. Los usamos para completar el registro y reconocerte cuando volvés. En tu cuenta queda guardado el identificador. Google puede mandar también otros datos de tu perfil, como la foto: no los usamos ni los guardamos.",
+        "Google nos manda tu nombre, tu apellido, tu email y un identificador de tu cuenta. La primera vez creamos tu cuenta con tu nombre, tu email y ese identificador, que sirve para reconocerte cuando volvés. El apellido que manda Google no lo guardamos. El resto de tus datos te lo pedimos recién cuando querés anotar a alguien. Si no los cargás, borramos la cuenta pasados 30 días. Google puede mandar también otros datos de tu perfil, como la foto: no los usamos ni los guardamos.",
         "No vemos tu contraseña de Google, no le mandamos los datos de tus hijas o hijos y no guardamos las claves de acceso que Google entrega durante el ingreso.",
         "Lo que hace Google con esa información depende de su [política de privacidad](https://policies.google.com/privacy?hl=es)."
       ]

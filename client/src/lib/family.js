@@ -8,6 +8,7 @@ import {
   onlyErrors,
   personChecks,
   PHONE_MESSAGE,
+  termsError,
   todayInCordoba,
 } from './register.js';
 
@@ -89,6 +90,9 @@ function emergencyChecks(data) {
 }
 
 export const validateAccount = (data, today = todayInCordoba()) => onlyErrors(adultChecks(data, today));
+
+export const validateNewAccount = (data, today = todayInCordoba()) =>
+  onlyErrors({ ...adultChecks(data, today), acceptTerms: termsError(data.acceptTerms) });
 
 export const validateSelf = (data) => onlyErrors(emergencyChecks(data));
 

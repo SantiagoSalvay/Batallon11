@@ -23,12 +23,16 @@ const sectionTitle = 'font-serif text-2xl font-bold text-petrol-900';
 
 function AccountCard({ userId, account, onEdit }) {
   const rows = [
-    ['Nombre y apellido', `${account.firstName} ${account.lastName}`],
+    ['Nombre y apellido', `${account.firstName} ${account.lastName}`.trim() || 'Sin cargar'],
     ['Email', account.email],
-    ['Celular', account.phone],
-    ['DNI', formatDni(account.dni)],
-    ['Fecha de nacimiento', formatBirthDate(account.birthDate)],
-    ['Dirección', account.address],
+    ...(account.needsData
+      ? []
+      : [
+          ['Celular', account.phone],
+          ['DNI', formatDni(account.dni)],
+          ['Fecha de nacimiento', formatBirthDate(account.birthDate)],
+          ['Dirección', account.address],
+        ]),
     ...(account.googleLinked ? [['Ingreso con Google', 'Vinculado']] : []),
   ];
   return (
@@ -44,10 +48,10 @@ function AccountCard({ userId, account, onEdit }) {
           </div>
         ))}
       </dl>
-      {account.canEnroll && (
+      {account.canEnroll && (LEGAL.registroAbierto || !account.needsData) && (
         <button type="button" onClick={onEdit} className="panel-accion mt-5 w-full">
           <Pencil className="h-4 w-4" aria-hidden="true" />
-          Corregir mis datos
+          {account.needsData ? 'Completar mis datos' : 'Corregir mis datos'}
         </button>
       )}
       {!account.googleLinked && (
@@ -218,7 +222,8 @@ export default function FamilyPage() {
 
   const renderContent = () => {
     const { account, identity, members, maxMembers } = family;
-    const canVerify = LEGAL.registroAbierto && account.canEnroll && identity.status !== 'VERIFICADA';
+    const { needsData = false } = account;
+    const canVerify = LEGAL.registroAbierto && account.canEnroll && !needsData && identity.status !== 'VERIFICADA';
     const active = members.filter((m) => !m.deactivatedAt);
     const inactive = members.filter((m) => m.deactivatedAt);
     const self = active.find((m) => m.isSelf);
@@ -227,7 +232,7 @@ export default function FamilyPage() {
     // Con el cupo lleno todavía se puede volver a anotar a alguien dado de baja.
     const canAdd = LEGAL.registroAbierto && account.canAdd && (!full || inactive.length > 0);
 
-    if (view?.name === 'account' && account.canEnroll) {
+    if (view?.name === 'account' && account.canEnroll && (LEGAL.registroAbierto || !needsData)) {
       return (
         <AccountForm
           account={account}
@@ -235,6 +240,10 @@ export default function FamilyPage() {
           onCancel={close}
           onSaved={(data) => {
             setFamily(data);
+            if (needsData) {
+              finish('Guardamos tus datos. Ahora falta tu DNI (paso 2 de 3): elegí cómo mostrarlo.');
+              return;
+            }
             const again = identity.status !== 'FALTA' && data.identity.status === 'FALTA';
             finish(`Guardamos tus datos.${again ? ' Como cambiaron, hay que verificar tu identidad de nuevo.' : ''}`);
           }}
@@ -300,7 +309,7 @@ export default function FamilyPage() {
               El registro todavía no está abierto. Cuando abra, vas a poder agregar a tus hijos e hijas desde acá.
             </p>
           )}
-          {LEGAL.registroAbierto && account.canEnroll && (
+          {LEGAL.registroAbierto && account.canEnroll && !needsData && (
             <IdentityCard identity={identity} onPhoto={() => open('identity')} onInPerson={askInPerson} />
           )}
           <section aria-labelledby="personas">
@@ -319,7 +328,22 @@ export default function FamilyPage() {
                 {canAdd && ' Tocá “Agregar hijo o hija”: te lleva unos minutos y podés agregar a varios.'}
               </p>
             )}
-            {LEGAL.registroAbierto && account.canEnroll && !account.canAdd && (
+            {LEGAL.registroAbierto && needsData && (
+              <>
+                <p className="mt-2 leading-7 text-slate-700">
+                  Ya entraste. Cuando quieras anotar a tu primer hijo o hija, te vamos a pedir tus datos, tu DNI y los suyos.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => open('account')}
+                  className="public-button-primary mt-5 min-h-12 gap-2"
+                >
+                  <Plus className="h-5 w-5" aria-hidden="true" />
+                  Agregar hijo o hija
+                </button>
+              </>
+            )}
+            {LEGAL.registroAbierto && account.canEnroll && !needsData && !account.canAdd && (
               <p className="mt-2 leading-7 text-slate-700">
                 Para agregar personas, primero mandá la foto de tu DNI o elegí mostrarlo en persona.
               </p>

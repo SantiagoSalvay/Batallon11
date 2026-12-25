@@ -136,6 +136,28 @@ it('muestra la etapa apenas se carga la fecha', async () => {
   expect(document.body.textContent).toContain('el batallón se va a contactar con vos');
 });
 
+it('quien entró con Google carga sus datos antes de anotar al primer hijo', async () => {
+  const empty = { lastName: '', dni: '', birthDate: '', address: '', phone: '' };
+  const fresh = { ...account, ...empty, googleLinked: true, needsData: true, canAdd: false };
+  const missing = { ...identity, status: 'FALTA' };
+  await render({ account: fresh, identity: missing, members: [], maxMembers: 10 });
+  expect(document.body.textContent).toContain('Ya entraste');
+  expect(document.body.textContent).not.toContain('Subir la foto de mi DNI');
+  await click(button('Agregar hijo o hija'));
+  const values = { lastName: 'Prueba', dni: '30123456', birthDate: '1985-05-04', address: 'Calle Falsa 123', phone: '3515550000' };
+  for (const [id, value] of Object.entries(values)) await type(id, value);
+  await submit();
+  expect(api.post).not.toHaveBeenCalled();
+  await click(byId('acceptTerms'));
+  api.post.mockResolvedValueOnce({
+    data: { account: { ...account, canAdd: false }, identity: missing, members: [], maxMembers: 10 },
+  });
+  await submit();
+  expect(api.post).toHaveBeenCalledWith('/family/account', { firstName: 'Ana', ...values, acceptTerms: true });
+  expect(document.body.textContent).toContain('paso 2 de 3');
+  expect(button('Subir la foto de mi DNI')).toBeDefined();
+});
+
 it('una cuenta vieja de un menor no puede anotar a nadie', async () => {
   await render({ account: { ...account, canEnroll: false, canAdd: false }, members: [], maxMembers: 10 });
   expect(document.body.textContent).toContain('menor de 18 años');

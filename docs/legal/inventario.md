@@ -17,7 +17,7 @@ La cuenta es de una persona de 18 años o más. Tablas `usuarios` y `datos_regis
 | Celular | `finalidad` | Sí | Sin cifrado propio |
 | Email | Iniciar sesión, y `finalidad` | Sí | Sin cifrado propio. No se puede cambiar desde el sitio |
 | Contraseña | Iniciar sesión | Sí, salvo con Google | Solo el hash bcrypt. Con Google se guarda el de una contraseña al azar que nadie conoce |
-| Identificador de Google (`googleSub`) | Reconocer la cuenta de Google | No | Solo si usó Google. No se guardan sus tokens. No hay forma de desvincularlo sin eliminar la cuenta |
+| Identificador de Google (`googleSub`) | Reconocer la cuenta de Google | No | Solo si usó Google. La cuenta se crea con nombre y email; si no carga sus datos, se borra a los 30 días. No se guardan sus tokens. No hay forma de desvincularlo sin eliminar la cuenta |
 | Consentimientos | Probar qué se aceptó | Automático | Versión de los textos, fechas y quién consintió |
 
 **Cuentas viejas.** Antes se podía crear una cuenta a nombre de un menor. Esas cuentas se conservan, con el nombre y el celular del adulto responsable y la autorización de fotos en `datos_registrados`. El formulario actual ya no escribe esas columnas. El ADMIN las ve marcadas para revisar, y no pueden anotar personas ni corregir sus datos: tienen que escribir al batallón.
@@ -116,7 +116,6 @@ La tabla pública sale de `client/src/lib/cookies.js`, y las duraciones de las c
 | `b11_access` | Cookie | Sesión | Al iniciar sesión | 15 min (`ACCESS_TOKEN_TTL`) |
 | `b11_refresh` | Cookie | Mantener la sesión | Al iniciar sesión | 7 días (`REFRESH_TOKEN_DAYS`) |
 | `b11_google` | Cookie, httpOnly, cifrada | Asegurar la ida y vuelta con Google (`state`, `nonce`, PKCE y, al vincular, el id de la cuenta) | Al tocar el botón de Google | 10 min; se borra al volver |
-| `b11_google_alta` | Cookie, httpOnly, cifrada | Guardar email, nombre, apellido e identificador de Google hasta completar el registro | Al volver de Google, solo si es una cuenta nueva | 15 min; se borra al registrarse o al iniciar o cerrar sesión |
 | `batallon11-dark-mode` | localStorage | Modo claro u oscuro | Primera visita | Hasta borrarla |
 | `batallon11-sesion` | localStorage | Marca sin datos de que puede haber sesión | Al iniciar sesión | Hasta cerrarla o que venza |
 | `batallon11-cookies` | localStorage | Elección del aviso, con fecha y versión | Al elegir | Se vuelve a preguntar a los 12 meses |

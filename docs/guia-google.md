@@ -73,7 +73,7 @@ Cargalos solo en `production`: la vista previa tiene otra dirección y Google la
 ## Paso 6. Probar
 
 1. Abrí `/iniciar-sesion`. Tiene que aparecer **Continuar con Google**.
-2. Entrá con una cuenta de Google que no sea del equipo. Si no tiene cuenta en el sitio, te lleva a completar el registro.
+2. Entrá con una cuenta de Google que no sea del equipo. Si no tiene cuenta en el sitio, se crea sola y entra a "Mi familia".
 
 | Qué pasa | Qué hacer |
 | --- | --- |

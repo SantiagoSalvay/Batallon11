@@ -51,15 +51,6 @@ const keyPair = () => crypto.generateKeyPairSync('rsa', { modulusLength: 2048 })
 const googleKey = keyPair();
 const otherKey = keyPair();
 
-const person = {
-  firstName: 'Lucía',
-  lastName: 'Pérez',
-  dni: '30.111.222',
-  birthDate: '1990-05-10',
-  address: 'Calle Inventada 123',
-  phone: '351 555-0101',
-  acceptTerms: true,
-};
 const member = { id: 1, email: 'ana@example.com', name: 'Ana', role: 'MEMBER', tokenVersion: 0, totpEnabled: false, googleSub: null };
 const other = { ...member, id: 2, email: 'otra@example.com' };
 const admin = { ...member, id: 3, email: 'jefa@example.com', role: 'ADMIN' };
@@ -313,77 +304,39 @@ test('email que ya tiene cuenta: no se une ni se entra', async () => {
   expect(b.jar.has('b11_access')).toBe(false);
 });
 
-test('registro cerrado: no arranca un alta ni la termina', async () => {
-  const b = browser();
-  expect(await b.run()).toBe('/registro?google=1');
+test('registro cerrado: no crea cuentas, pero quien ya tiene la suya entra', async () => {
   legal.registroAbierto = false;
-  expect((await b.send('/register/google', { body: person })).status).toBe(403);
   expect(await browser().run()).toBe('/iniciar-sesion?google=cerrado');
   expect(db.usuario.create).not.toHaveBeenCalled();
+  users[0].googleSub = 'google-123';
+  expect(await browser().run()).toBe('/mi-familia');
 });
 
 describe('cuenta nueva', () => {
-  test('se crea recién al completar el registro, y entra', async () => {
+  test('se crea sola y entra enseguida; la segunda vez no se repite', async () => {
     const b = browser();
-    expect(await b.run()).toBe('/registro?google=1');
-    expect(db.usuario.create).not.toHaveBeenCalled();
-    expect(await (await b.send('/google/pending')).json()).toEqual({
-      email: 'lucia@example.com',
-      firstName: 'Lucía',
-      lastName: 'Pérez',
-    });
-
-    const saved = b.jar.get('b11_google_alta');
-    const body = { ...person, email: 'ajeno@example.com', googleSub: 'otro', role: 'ADMIN' };
-    const res = await b.send('/register/google', { body });
-    expect(res.status).toBe(201);
-    expect(await res.json()).toEqual({
-      ok: true,
-      user: { id: expect.any(Number), email: 'lucia@example.com', name: 'Lucía', role: 'MEMBER', stageSlug: null },
-    });
+    expect(await b.run()).toBe('/mi-familia');
     const { data } = db.usuario.create.mock.calls[0][0];
-    expect(data).toMatchObject({ googleSub: 'google-123', role: 'MEMBER' });
-    expect(data.password).toMatch(/^\$2b\$10\$/);
-    expect(decrypt(data.datosRegistrado.create.dniEncrypted)).toBe('30111222');
-    expect(data.datosRegistrado.create).toMatchObject({ consentBy: 'TITULAR', textsVersion: legal.version });
+    expect(data).toEqual({
+      email: 'lucia@example.com',
+      googleSub: 'google-123',
+      name: 'Lucía',
+      role: 'MEMBER',
+      password: expect.stringMatching(/^\$2b\$10\$/),
+    });
     expect((await b.send('/me')).status).toBe(200);
-    expect((await b.send('/google/pending')).status).toBe(404);
+    expect(b.jar.get('b11_access').line).toContain('SameSite=Strict');
 
-    b.jar.set('b11_google_alta', saved);
-    expect((await b.send('/register/google', { body: person })).status).toBe(409);
-    expect(db.usuario.create).toHaveBeenCalledTimes(2);
-    expect(users).toHaveLength(4);
+    expect(await browser().run()).toBe('/mi-familia');
+    expect(db.usuario.create).toHaveBeenCalledTimes(1);
+    expect(logs.join('\n')).not.toMatch(/luc[ií]a|google-123/i);
   });
 
-  test('menor de 18 o sin consentimiento: no hay cuenta', async () => {
+  test('si alguien usó ese email en el mismo momento, no entra', async () => {
+    db.usuario.create.mockRejectedValueOnce(uniqueError());
     const b = browser();
-    await b.run();
-    const young = { ...person, birthDate: `${new Date().getFullYear() - 10}-01-01` };
-    const res = await b.send('/register/google', { body: young });
-    expect(res.status).toBe(400);
-    expect((await res.json()).errors).toEqual([
-      { field: 'birthDate', message: 'Para crear la cuenta tenés que tener 18 años o más.' },
-    ]);
-    expect((await b.send('/register/google', { body: { ...person, acceptTerms: false } })).status).toBe(400);
-    expect(db.usuario.create).not.toHaveBeenCalled();
-  });
-
-  test('cookie vencida, inventada, sin cifrar o de otro uso: 410', async () => {
-    const data = { name: 'b11_google_alta', sub: 's', email: 'x@example.com', expiresAt: Date.now() + 60_000 };
-    const forged = [
-      undefined,
-      encodeURIComponent(JSON.stringify(data)),
-      encrypt(JSON.stringify({ ...data, expiresAt: Date.now() - 1 })),
-      encrypt(JSON.stringify({ ...data, name: 'b11_google' })),
-      `${encrypt(JSON.stringify(data)).slice(0, -4)}AAAA`,
-    ];
-    for (const value of forged) {
-      const b = browser();
-      if (value) b.jar.set('b11_google_alta', { value });
-      expect((await b.send('/google/pending')).status).toBe(404);
-      expect((await b.send('/register/google', { body: person })).status).toBe(410);
-    }
-    expect(db.usuario.create).not.toHaveBeenCalled();
+    expect(await b.run()).toBe('/iniciar-sesion?google=error');
+    expect(b.jar.has('b11_access')).toBe(false);
   });
 });
 

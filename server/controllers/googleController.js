@@ -2,17 +2,13 @@ const crypto = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const prisma = require('../config/prisma');
-const {
-  COOKIE_GOOGLE_FLOW,
-  COOKIE_GOOGLE_PENDING,
-  googleCookieOptions,
-} = require('../config/cookies');
+const { COOKIE_GOOGLE_FLOW, googleCookieOptions } = require('../config/cookies');
 const { safeCompare } = require('../middleware/csrf');
 const { encrypt, decrypt } = require('../utils/cryptoAtRest');
 const { audit } = require('../utils/auditLog');
 const { isRegistrationOpen } = require('../utils/registration');
 const { usersReady } = require('../lib/syncUsers');
-const { startSession, publicUser, newMember } = require('./authController');
+const { startSession } = require('./authController');
 
 // https://accounts.google.com/.well-known/openid-configuration
 const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -21,7 +17,6 @@ const KEYS_URL = 'https://www.googleapis.com/oauth2/v3/certs';
 const ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 
 const FLOW_MS = 10 * 60 * 1000;
-const PENDING_MS = 15 * 60 * 1000;
 
 class GoogleRejection extends Error {}
 
@@ -102,7 +97,6 @@ async function fetchProfile(code, flow, { clientId, clientSecret, redirectUri })
     sub: claims.sub,
     email: claims.email.trim().toLowerCase(),
     firstName: (claims.given_name ?? '').slice(0, 80),
-    lastName: (claims.family_name ?? '').slice(0, 80),
   };
 }
 
@@ -157,6 +151,21 @@ async function consumeState(state) {
   }
 }
 
+/** Entra enseguida: sus datos se piden en "Mi familia", al anotar a la primera persona. */
+async function createMember({ sub, email, firstName }) {
+  // Nadie conoce esta contraseña: la cuenta entra solo con Google.
+  const password = await bcrypt.hash(randomToken(), 10);
+  try {
+    return await prisma.usuario.create({
+      data: { email, password, googleSub: sub, name: firstName || null, role: 'MEMBER' },
+    });
+  } catch (err) {
+    // Dos vueltas a la vez, o alguien usó ese email recién.
+    if (err.code === 'P2002') return null;
+    throw err;
+  }
+}
+
 async function finishLogin(req, res, { profile, bySub, byEmail }) {
   if (bySub) {
     await startSession(req, res, bySub, 'google');
@@ -165,8 +174,11 @@ async function finishLogin(req, res, { profile, bySub, byEmail }) {
   // Nunca se unen solas: el registro no verifica emails y alguien pudo usar uno ajeno.
   if (byEmail) return '/iniciar-sesion?google=cuenta-existente';
   if (!isRegistrationOpen()) return '/iniciar-sesion?google=cerrado';
-  setSealedCookie(res, COOKIE_GOOGLE_PENDING, profile, PENDING_MS);
-  return '/registro?google=1';
+  const user = await createMember(profile);
+  if (!user) throw new GoogleRejection('duplicate');
+  audit(req, 'auth.register', { newUserId: user.id, method: 'google' });
+  await startSession(req, res, user, 'google');
+  return '/mi-familia';
 }
 
 async function finishLink(req, flow, { profile, bySub }) {
@@ -235,40 +247,4 @@ async function callback(req, res) {
   res.redirect(303, target);
 }
 
-function pending(req, res) {
-  const data = readSealedCookie(req, COOKIE_GOOGLE_PENDING);
-  if (!data) return res.status(404).json({ message: 'No hay un registro con Google en curso.' });
-  res.json({ email: data.email, firstName: data.firstName, lastName: data.lastName });
-}
-
-async function register(req, res, next) {
-  try {
-    const data = readSealedCookie(req, COOKIE_GOOGLE_PENDING);
-    if (!data) {
-      return res
-        .status(410)
-        .json({ message: 'Pasó demasiado tiempo. Tocá "Continuar con Google" otra vez.' });
-    }
-
-    await usersReady();
-    // Nadie conoce esta contraseña: la cuenta entra solo con Google.
-    const passwordHash = await bcrypt.hash(randomToken(), 10);
-    let user;
-    try {
-      user = await prisma.usuario.create({
-        data: newMember({ ...req.body, email: data.email, googleSub: data.sub, passwordHash }),
-      });
-    } catch (err) {
-      if (err.code !== 'P2002') throw err;
-      res.clearCookie(COOKIE_GOOGLE_PENDING, googleCookieOptions());
-      return res.status(409).json({ message: 'Ya hay una cuenta con ese email o ese Google. Iniciá sesión.' });
-    }
-    audit(req, 'auth.register', { newUserId: user.id, method: 'google' });
-    await startSession(req, res, user, 'google');
-    res.status(201).json({ ok: true, user: publicUser(user) });
-  } catch (err) {
-    next(err);
-  }
-}
-
-module.exports = { status, start, callback, pending, register };
+module.exports = { status, start, callback };

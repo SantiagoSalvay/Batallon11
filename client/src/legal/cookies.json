@@ -41,7 +41,7 @@
       "title": "Si entrás con Google",
       "blocks": [
         "El botón para entrar con Google no carga nada de Google. Recién cuando lo tocás, tu navegador va a la página de Google, que recibe tu dirección IP y datos de tu navegador, y usa sus propias cookies.",
-        "Para que esa ida y vuelta sea segura, este sitio guarda la cookie b11_google, que vence a los 10 minutos. Si es tu primera vez y hay que completar el registro, guarda también b11_google_alta, que vence a los 15. Las dos son necesarias para ese ingreso y no se crean si no tocás el botón. Por eso el aviso de cookies no pregunta por ellas.",
+        "Para que esa ida y vuelta sea segura, este sitio guarda la cookie b11_google, que vence a los 10 minutos. Es necesaria para ese ingreso y no se crea si no tocás el botón. Por eso el aviso de cookies no pregunta por ella.",
         "Aceptar o rechazar el mapa no cambia nada de esto. Si preferís no usar Google, podés registrarte y entrar con tu email.",
         "La planilla de Google que puede usar la administración es otra cosa: no guarda cookies ni conecta tu navegador con Google."
       ]

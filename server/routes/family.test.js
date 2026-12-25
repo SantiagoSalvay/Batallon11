@@ -174,6 +174,11 @@ const db = {
     update: vi.fn(async ({ where, data }) =>
       Object.assign(users.find((u) => u.id === where.userId).datosRegistrado, data)
     ),
+    create: vi.fn(async ({ data }) => {
+      const user = users.find((u) => u.id === data.userId);
+      if (user.datosRegistrado) throw prismaError('P2002');
+      user.datosRegistrado = { ...data };
+    }),
   },
 };
 // Como FOR UPDATE: quien pide el bloqueo espera a que termine la transacción que lo tiene.
@@ -325,6 +330,47 @@ describe('permisos', () => {
     expect((await call('GET', `children/${self.id}`, FAMILY)).status).toBe(403);
     await call('POST', `family/members/${self.id}/deactivate`, FAMILY);
     expect((await call('POST', 'children/search', FAMILY, {})).status).toBe(403);
+  });
+});
+
+describe('quien entró con Google y no cargó sus datos', () => {
+  const NEW = 13;
+  const data = {
+    firstName: 'Marta',
+    lastName: 'Inventada',
+    dni: '31222333',
+    birthDate: '1984-03-10',
+    address: 'Calle Inventada 9',
+    phone: '3515550044',
+    acceptTerms: true,
+  };
+  beforeEach(() => {
+    users.push({ ...account(NEW, 'MEMBER'), googleSub: 'g', datosRegistrado: null });
+  });
+
+  test('ve su familia vacía y no puede anotar ni corregir nada todavía', async () => {
+    const { status, body } = await call('GET', 'family', NEW);
+    expect(status).toBe(200);
+    expect(body).toMatchObject({ members: [], account: { needsData: true, canAdd: false, googleLinked: true } });
+    expect((await call('PUT', 'family/account', NEW, data)).status).toBe(404);
+    expect((await call('POST', 'family/members', NEW, child())).status).toBe(403);
+  });
+
+  test('carga sus datos una sola vez, con 18 años o más y aceptando los términos', async () => {
+    for (const bad of [{ acceptTerms: false }, { birthDate: '2008-06-11' }]) {
+      expect((await call('POST', 'family/account', NEW, { ...data, ...bad })).status).toBe(400);
+    }
+    expect((await call('POST', 'family/account', ADMIN, data)).status).toBe(403);
+    expect(users.find((u) => u.id === NEW).datosRegistrado).toBeNull();
+
+    const { status, body } = await call('POST', 'family/account', NEW, { ...data, email: 'otro@example.com' });
+    expect(status).toBe(200);
+    expect(body.account).toMatchObject({ lastName: 'Inventada', dni: '31222333', email: `u${NEW}@example.com` });
+    expect(body.account.needsData).toBeUndefined();
+    const saved = users.find((u) => u.id === NEW).datosRegistrado;
+    expect(decrypt(saved.dniEncrypted)).toBe('31222333');
+    expect(saved).toMatchObject({ consentBy: 'TITULAR', textsVersion: version, termsAt: expect.any(Date) });
+    expect((await call('POST', 'family/account', NEW, data)).status).toBe(409);
   });
 });
 

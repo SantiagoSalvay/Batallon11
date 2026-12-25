@@ -12,8 +12,8 @@ Para la administración y para quienes coordinan una etapa. Los nombres entre co
 
 Lo hace la mamá, el papá o el tutor, con más de 18 años.
 
-1. En el sitio, toca "Registrarse", completa sus datos y toca "Registrarme". Si aparece "Continuar con Google", puede usarlo y no necesita contraseña.
-2. Inicia sesión. Llega a "Mi familia". Si se registró con Google, llega directo.
+1. En el sitio, toca "Registrarse", completa sus datos y toca "Registrarme". Si toca "Continuar con Google", entra enseguida y sin contraseña.
+2. Inicia sesión. Llega a "Mi familia". Si entró con Google, llega directo: al tocar "Agregar hijo o hija" por primera vez carga sus propios datos.
 3. Verifica su identidad: toca "Subir la foto de mi DNI" o "Prefiero mostrarlo en persona". Es solo el DNI del adulto, nunca el de un chico.
 4. Toca "Agregar hijo o hija" y completa los datos. Al poner la fecha de nacimiento ve la etapa que le corresponde.
 5. Toca "Guardar y seguir" y completa la ficha de salud. Para guardarla tiene que marcar el permiso y tocar "Guardar ficha de salud".

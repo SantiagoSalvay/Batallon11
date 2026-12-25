@@ -1,9 +1,8 @@
 const COOKIE_ACCESS = 'b11_access';
 const COOKIE_REFRESH = 'b11_refresh';
 const COOKIE_CSRF = 'b11_csrf';
-// Temporales del ingreso con Google: la ida y vuelta, y el alta a medio completar.
+// Temporal: la ida y vuelta con Google.
 const COOKIE_GOOGLE_FLOW = 'b11_google';
-const COOKIE_GOOGLE_PENDING = 'b11_google_alta';
 
 function parseSameSite(val) {
   const v = (val || 'lax').toLowerCase();
@@ -80,7 +79,6 @@ module.exports = {
   COOKIE_REFRESH,
   COOKIE_CSRF,
   COOKIE_GOOGLE_FLOW,
-  COOKIE_GOOGLE_PENDING,
   accessCookieOptions,
   refreshCookieOptions,
   csrfCookieOptions,

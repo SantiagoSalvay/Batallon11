@@ -5,6 +5,7 @@ const { audit } = require('../utils/auditLog');
 const { canAddMembers, identityView, isVerified, resetIdentity } = require('../utils/identity');
 const { lockAccount, changeMembers } = require('../utils/memberChanges');
 const { isoDay, ageFrom, parseId, readDni, readHealth, emergencyOf } = require('../utils/memberView');
+const { newPersonalData } = require('./authController');
 const { stageForAge } = require('../../shared/stages');
 const { version: textsVersion } = require('../../shared/legal.json');
 
@@ -113,12 +114,32 @@ function updateOwn(req, data, sheetOptions) {
   });
 }
 
+/** Entró con Google y todavía no cargó sus datos. */
+function familyWithoutData(user) {
+  const empty = { lastName: '', dni: '', birthDate: '', address: '', phone: '' };
+  return {
+    account: {
+      ...empty,
+      firstName: user.name ?? '',
+      email: user.email,
+      googleLinked: user.googleSub !== null,
+      needsData: true,
+      canEnroll: true,
+      canAdd: false,
+    },
+    identity: identityView(null),
+    members: [],
+    maxMembers: MAX_MEMBERS,
+  };
+}
+
 async function getFamily(req, res, next) {
   try {
     const user = await prisma.usuario.findUnique({
       where: { id: req.user.id },
       select: {
         email: true,
+        name: true,
         googleSub: true,
         datosRegistrado: true,
         verificacion: true,
@@ -126,7 +147,8 @@ async function getFamily(req, res, next) {
       },
     });
     const d = user?.datosRegistrado;
-    if (!d) return res.status(404).json({ message: 'Cuenta no encontrada' });
+    if (!user) return res.status(404).json({ message: 'Cuenta no encontrada' });
+    if (!d) return res.json(familyWithoutData(user));
 
     res.json({
       account: {
@@ -154,13 +176,31 @@ async function getFamily(req, res, next) {
 async function requireAdultAccount(req, res, next) {
   try {
     const account = await prisma.datosRegistrado.findUnique({ where: { userId: req.user.id } });
-    if (account && !isAdult(account)) {
+    if (!account) return res.status(404).json({ message: 'Todavía no cargaste tus datos.' });
+    if (!isAdult(account)) {
       const message =
         'Esta cuenta es de una persona menor de 18 años. Para corregir los datos, escribile al batallón.';
       return res.status(403).json({ message });
     }
     next();
   } catch (err) {
+    next(err);
+  }
+}
+
+async function createAccount(req, res, next) {
+  try {
+    const userId = req.user.id;
+    await prisma.$transaction(async (tx) => {
+      await tx.datosRegistrado.create({ data: { userId, ...newPersonalData(req.body) } });
+      await tx.usuario.update({ where: { id: userId }, data: { name: req.body.firstName } });
+    });
+    audit(req, 'family.account.create');
+    return getFamily(req, res, next);
+  } catch (err) {
+    if (err.code === 'P2002') {
+      return res.status(409).json({ message: 'Tus datos ya estaban guardados. Volvé a "Mi familia" para verlos.' });
+    }
     next(err);
   }
 }
@@ -390,6 +430,7 @@ module.exports = {
   loadAnyMember,
   getFamily,
   requireAdultAccount,
+  createAccount,
   updateAccount,
   addMember,
   updateMember,

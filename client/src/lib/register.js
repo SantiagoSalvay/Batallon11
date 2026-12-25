@@ -67,18 +67,19 @@ export function adultChecks(data, today) {
   };
 }
 
-/** Mismas reglas que el servidor. Con Google no hay email ni contraseña. Devuelve {campo: mensaje}. */
-export function validateRegister(data, { google = false, today = todayInCordoba() } = {}) {
+export const termsError = (accepted) =>
+  accepted !== true && 'Para registrarte hace falta aceptar los términos y la política de privacidad.';
+
+/** Mismas reglas que el servidor. Devuelve {campo: mensaje}. */
+export function validateRegister(data, { today = todayInCordoba() } = {}) {
   return onlyErrors({
     ...adultChecks(data, today),
-    ...(!google && {
-      email: emailError(data.email),
-      password: passwordError(data.password),
-      passwordConfirm:
-        (!data.passwordConfirm && 'Repetí la contraseña.') ||
-        (data.passwordConfirm !== data.password && 'Las contraseñas no coinciden.'),
-    }),
-    acceptTerms: data.acceptTerms !== true && 'Para registrarte hace falta aceptar los términos y la política de privacidad.',
+    email: emailError(data.email),
+    password: passwordError(data.password),
+    passwordConfirm:
+      (!data.passwordConfirm && 'Repetí la contraseña.') ||
+      (data.passwordConfirm !== data.password && 'Las contraseñas no coinciden.'),
+    acceptTerms: termsError(data.acceptTerms),
   });
 }
 

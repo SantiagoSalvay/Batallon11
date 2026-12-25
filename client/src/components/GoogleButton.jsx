@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { api } from '../services/api.js';
 import { loginErrorMessage } from '../lib/loginError.js';
+import { NewTabLink } from './AccessFields.jsx';
+import LEGAL from '../../../shared/legal.json';
 import { sendAs } from './family/useSend.js';
 
 const errorMessage = (err) => {
@@ -68,6 +70,12 @@ export default function GoogleButton({ intent, userId, separator = false }) {
         <img src="/img/google.svg" alt="" width="20" height="20" />
         {loading ? 'Abriendo Google…' : 'Continuar con Google'}
       </button>
+      {intent === 'login' && LEGAL.registroAbierto && (
+        <p className="mt-2 text-sm leading-6 text-slate-700">
+          Si es tu primera vez, creamos tu cuenta con tu nombre y tu email.{' '}
+          <NewTabLink to="/privacidad">Leé la política de privacidad</NewTabLink>
+        </p>
+      )}
       <div role="alert">
         {error && (
           <p className="mt-3 rounded-md border-l-4 border-rojo bg-red-50 px-4 py-3 text-sm font-semibold text-red-800">

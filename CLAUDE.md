@@ -102,7 +102,7 @@ One-way copy of the database into the owner's sheet, off unless `GOOGLE_SHEET_ID
 
 ### Google sign-in
 
-Optional, `MEMBER` only, and server-side (Authorization Code with state, nonce and PKCE): no Google script, no CSP change, no contact with Google until the button is tapped, and tokens are never stored. The button shows only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. People are matched by `Usuario.googleSub`, never by email; an existing account must link Google from `/mi-familia`. Session cookies are `SameSite=Strict`, so the round trip uses its own encrypted Lax cookies: `b11_google` (10 min) and `b11_google_alta` (15 min, a new account's data until sign-up is completed). See `server/controllers/googleController.js` and `docs/guia-google.md`.
+Optional, `MEMBER` only, and server-side (Authorization Code with state, nonce and PKCE): no Google script, no CSP change, no contact with Google until the button is tapped, and tokens are never stored. The button shows only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. People are matched by `Usuario.googleSub`, never by email; an existing account must link Google from `/mi-familia`. Session cookies are `SameSite=Strict`, so the round trip uses its own encrypted Lax cookie, `b11_google` (10 min). A new person gets an account and a session right away, with no `DatosRegistrado`: `GET /api/family` answers `needsData`, and `POST /api/family/account` saves the adult's data and consent before the first child. The panel does not list those accounts, and the cleanup job deletes them after 30 days without data. See `server/controllers/googleController.js` and `docs/guia-google.md`.
 
 ### Legal pages, cookies and consent
 

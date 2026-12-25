@@ -56,11 +56,11 @@ const registerSchema = z
     return data;
   });
 
-/** Sin email ni contraseña: el email sale de la cookie que se creó al volver de Google. */
-const googleRegisterSchema = z
+/** Quien entró con Google ya tiene cuenta y email: falta el resto. */
+const completeAccountSchema = z
   .object({ ...personFields, ...consentFields })
   .transform(({ acceptTerms: _terms, ...data }) => data);
 
 const googleStartSchema = z.object({ intent: z.enum(['login', 'link']) });
 
-module.exports = { loginSchema, registerSchema, googleRegisterSchema, googleStartSchema };
+module.exports = { loginSchema, registerSchema, completeAccountSchema, googleStartSchema };
