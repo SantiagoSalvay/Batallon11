@@ -1,6 +1,6 @@
 # Inventario de datos
 
-Qué datos maneja el sitio, según el código de esta rama al 24/12/2026. Sin datos personales reales. Los textos públicos salen de acá: si cambia el código, hay que revisar las dos cosas.
+Qué datos maneja el sitio, según el código de esta rama al 27/12/2026. Sin datos personales reales. Los textos públicos salen de acá: si cambia el código, hay que revisar las dos cosas.
 
 "Sin comprobar" quiere decir que el código no alcanza para saberlo; está también en [pendientes.md](pendientes.md).
 
@@ -19,6 +19,7 @@ La cuenta es de una persona de 18 años o más. Tablas `usuarios` y `datos_regis
 | Contraseña | Iniciar sesión | Sí, salvo con Google | Solo el hash bcrypt. Con Google se guarda el de una contraseña al azar que nadie conoce |
 | Identificador de Google (`googleSub`) | Reconocer la cuenta de Google | No | Solo si usó Google. La cuenta se crea con nombre y email; si no carga sus datos, se borra a los 30 días. No se guardan sus tokens. No hay forma de desvincularlo sin eliminar la cuenta |
 | Consentimientos | Probar qué se aceptó | Automático | Versión de los textos, fechas y quién consintió |
+| Identificador público (`idPublico`) | Nombrar la cuenta en direcciones y respuestas sin mostrar el número interno | Automático | UUID al azar: no sale de ningún dato de la persona. También lo tienen las personas anotadas, publicaciones, fotos de galería y eventos. No reemplaza a los permisos |
 
 **Cuentas viejas.** Antes se podía crear una cuenta a nombre de un menor. Esas cuentas se conservan, con el nombre y el celular del adulto responsable y la autorización de fotos en `datos_registrados`. El formulario actual ya no escribe esas columnas. El ADMIN las ve marcadas para revisar, y no pueden anotar personas ni corregir sus datos: tienen que escribir al batallón.
 
@@ -62,7 +63,7 @@ Aunque la persona esté de baja, la familia puede retirar desde el sitio el perm
 
 El servidor lo controla en cada pedido.
 
-| Dato | Su familia | Coordinador de la etapa | Editor | ADMIN |
+| Dato | Su familia | Coordinador de la etapa | Editor y encargado de uniformes | ADMIN |
 | --- | --- | --- | --- | --- |
 | Foto del DNI del adulto | Solo antes de enviarla | No | No | Sí, mientras está en revisión |
 | Estado de la verificación | Sí, sin el resultado automático | No | No | Sí |
@@ -75,6 +76,8 @@ El servidor lo controla en cada pedido.
 | Posible repetido | No | No | No | Sí |
 | Planilla de Google | No | No | No | Quienes tengan acceso en Google: lo controla el dueño, no el sitio |
 
+El encargado de uniformes (rol `UNIFORMS`) solo entra a la pantalla Uniformes del panel. No ve cuentas ni personas anotadas.
+
 Si una persona cambia de etapa, quien coordina la nueva ve también su asistencia anterior. Quien tenga acceso a la base ve lo que no está cifrado.
 
 ## Si se pierde `TOTP_ENCRYPTION_KEY`
@@ -86,9 +89,9 @@ Con esa clave se cifran los DNI, las fotos del DNI, las fichas de salud y los se
 | Dato | Dónde | Quién accede | Cuánto dura |
 | --- | --- | --- | --- |
 | IP y navegador de cada sesión | Tabla `sesiones_refresco` | Quien tenga acceso a la base; el panel no los muestra | 7 días por defecto. Los vencidos los borra `cleanupExpiredRecords` al arrancar el servidor y cada 24 h si sigue activo |
-| Identificador de sesiones cerradas y de ingresos con Google ya usados | Tabla `jti_acceso_revocado` | Igual | Hasta que vence, más la limpieza |
+| Identificador de sesiones cerradas y de ingresos y registros ya usados, con Google o sin él | Tabla `jti_acceso_revocado` | Igual | Hasta que vence, más la limpieza |
 | Secreto y códigos de verificación en dos pasos | Tablas `usuarios`, `codigos_totp_usados` y `codigos_respaldo_totp` | Igual | Solo cuentas que la activan. Secreto cifrado, códigos con hash |
-| Auditoría: fecha, acción, IP, navegador, rol e ids; email enmascarado si falla el inicio de sesión. Incluye abrir una ficha o la foto de un DNI, verificar una cuenta, actualizar la planilla a mano, imprimir, cambiar de etapa, guardar asistencia y borrar | Salida del servidor (`server/utils/auditLog.js`), que recibe el hosting | Sin comprobar | Sin comprobar. Eliminar una cuenta no la borra |
+| Auditoría: fecha, acción, IP, navegador, rol e ids; email enmascarado si falla el inicio de sesión. Incluye abrir una ficha o la foto de un DNI, verificar una cuenta, actualizar la planilla desde el panel, imprimir, cambiar de etapa, guardar asistencia, cambiar la sección Uniformes (sin el texto) y borrar. Los ids son los números internos | Salida del servidor (`server/utils/auditLog.js`), que recibe el hosting | Sin comprobar | Sin comprobar. Eliminar una cuenta no la borra |
 | Pedidos: método, dirección, resultado y duración, sin IP. La dirección se anota sin parámetros: el código que manda Google no queda | Salida del servidor (morgan) | Sin comprobar | Sin comprobar |
 
 ## Fotos y contenido público
@@ -97,6 +100,7 @@ Con esa clave se cifran los DNI, las fotos del DNI, las fichas de salud y los se
 | --- | --- | --- | --- |
 | Fotos de publicaciones, eventos, galerías y etapas, con menores | Bucket S3 privado, servido por `/media` | Cualquier visitante, salvo las de borradores, que no se listan | Hasta que el equipo las borra. Las copias temporales de `/media` duran 1 hora |
 | Epígrafes, textos y eventos | PostgreSQL | Cualquier visitante | Hasta que se borran |
+| Texto de Uniformes, si está habilitado, quién lo cambió y cuándo | Tabla `ajustes_uniformes` (una sola fila) | El texto habilitado, las familias con cuenta. El borrador, quién y cuándo, solo `UNIFORMS` y `ADMIN` | Hasta que se cambia. No es un dato de las familias |
 | Fotos fijas: la grupal, con menores (portada, `/iniciar-sesion`, `/registro` y la vista previa de los enlaces), y la del contacto | Archivos de `client/public` | Cualquier visitante | Hasta un cambio de código y un nuevo despliegue |
 | Nombre y celular de jefes y referentes | Código de `client/src/components` (enlaces de WhatsApp) | Cualquier visitante | Igual |
 
@@ -115,7 +119,8 @@ La tabla pública sale de `client/src/lib/cookies.js`, y las duraciones de las c
 | `b11_csrf` | Cookie | Proteger formularios | Primera visita | 24 h |
 | `b11_access` | Cookie | Sesión | Al iniciar sesión | 15 min (`ACCESS_TOKEN_TTL`) |
 | `b11_refresh` | Cookie | Mantener la sesión | Al iniciar sesión | 7 días (`REFRESH_TOKEN_DAYS`) |
-| `b11_google` | Cookie, httpOnly, cifrada | Asegurar la ida y vuelta con Google (`state`, `nonce`, PKCE y, al vincular, el id de la cuenta) | Al tocar el botón de Google | 10 min; se borra al volver |
+| `b11_callback` | Cookie, httpOnly, cifrada, `SameSite=Strict` | Recordar a qué página volver después de entrar: un identificador al azar y una página interna de una lista fija | Al abrir `/iniciar-sesion` o `/registro` | 30 min; se borra antes al entrar con contraseña o registrarse |
+| `b11_google` | Cookie, httpOnly, cifrada | Asegurar la ida y vuelta con Google (`state`, `nonce`, PKCE, la página a la que volver y, al vincular, el id de la cuenta) | Al tocar el botón de Google | 10 min; se borra al volver |
 | `batallon11-dark-mode` | localStorage | Modo claro u oscuro | Primera visita | Hasta borrarla |
 | `batallon11-sesion` | localStorage | Marca sin datos de que puede haber sesión | Al iniciar sesión | Hasta cerrarla o que venza |
 | `batallon11-cookies` | localStorage | Elección del aviso, con fecha y versión | Al elegir | Se vuelve a preguntar a los 12 meses |
@@ -149,5 +154,5 @@ Opcional. Es una copia de parte de la base en una planilla del dueño, solo para
 - **No lleva** dirección, email, detalle de salud, fotos, ni datos de la verificación. El aviso "Ver ficha en el sitio" no dice qué hay, pero sí que hay algo sobre la salud de esa persona.
 - El DNI va **sin el cifrado del sitio**: lo lee cualquiera que pueda abrir la planilla.
 - El sitio lee los identificadores, los nombres y las protecciones de las hojas, nunca las celdas. Solo escribe en las hojas que creó.
-- Lo eliminado en el sitio sale de la planilla. Si Google falla, queda pendiente hasta el próximo cambio o la limpieza diaria. El historial de versiones de Google y las copias que haga alguien pueden conservarlo.
+- Lo eliminado en el sitio sale de la planilla. Si Google falla, queda pendiente hasta el próximo cambio, la limpieza diaria o que la administración abra el Inicio del panel. El historial de versiones de Google y las copias que haga alguien pueden conservarlo.
 - En qué país guarda Google la planilla: sin comprobar.

@@ -8,7 +8,7 @@ const ACCESS_TTL = process.env.ACCESS_TOKEN_TTL || '15m';
 function signAccessToken(user, jti) {
   return jwt.sign(
     {
-      sub: user.id,
+      sub: user.publicId,
       jti,
       tv: user.tokenVersion,
     },

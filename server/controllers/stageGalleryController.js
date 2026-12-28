@@ -1,13 +1,19 @@
 const prisma = require('../config/prisma');
-const {
-  fileToStorageReference,
-  withResolvedImageUrl,
-  withResolvedImageUrlList,
-} = require('../utils/fileUrl');
+const { fileToStorageReference } = require('../utils/fileUrl');
+const { toImageApi } = require('../utils/publicacionApi');
 const { deleteImageIfUnused, notFromDrafts } = require('../utils/imageRefs');
 const { isValidStageSlug } = require('../lib/stages');
 const { audit } = require('../utils/auditLog');
 const { dailySeed, dailyShuffle } = require('../utils/dailyShuffle');
+
+/** La foto pedida; para un coordinador, la de otra etapa no existe. */
+const findImage = (req) =>
+  prisma.imagenGaleriaEtapa.findFirst({
+    where: {
+      publicId: req.params.id,
+      ...(req.user.role === 'COORDINATOR' && { stageSlug: req.user.stageSlug }),
+    },
+  });
 
 function parseLimit(value, fallback = 12, max = 48) {
   const limit = Number(value);
@@ -28,7 +34,7 @@ async function listMixedImages(req, res, next) {
       identity: (img) => `${img.stageSlug}:${img.id}:${img.imageUrl}`,
     }).slice(0, limit);
 
-    res.json(withResolvedImageUrlList(mixed));
+    res.json(mixed.map(toImageApi));
   } catch (err) {
     next(err);
   }
@@ -45,7 +51,7 @@ async function listImagesBySlug(req, res, next) {
       where: { stageSlug: slug, ...(await notFromDrafts()) },
       orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
     });
-    res.json(withResolvedImageUrlList(images));
+    res.json(images.map(toImageApi));
   } catch (err) {
     next(err);
   }
@@ -63,7 +69,7 @@ async function listImagesByStageSlug(req, res, next) {
       where: { stageSlug, ...(await notFromDrafts()) },
       orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
     });
-    res.json(withResolvedImageUrlList(images));
+    res.json(images.map(toImageApi));
   } catch (err) {
     next(err);
   }
@@ -86,7 +92,7 @@ async function createImage(req, res, next) {
         stageSlug,
       },
     });
-    res.status(201).json(withResolvedImageUrl(image));
+    res.status(201).json(toImageApi(image));
   } catch (err) {
     next(err);
   }
@@ -94,13 +100,8 @@ async function createImage(req, res, next) {
 
 async function updateImage(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    const current = await prisma.imagenGaleriaEtapa.findUnique({ where: { id } });
+    const current = await findImage(req);
     if (!current) return res.status(404).json({ message: 'Imagen no encontrada' });
-
-    if (req.user?.role === 'COORDINATOR' && current.stageSlug !== req.user.stageSlug) {
-      return res.status(403).json({ message: 'No autorizado para esta etapa' });
-    }
 
     const { caption, order, stageSlug } = req.body;
     const data = {
@@ -115,11 +116,11 @@ async function updateImage(req, res, next) {
     if (req.file) {
       data.imageUrl = fileToStorageReference(req.file);
     }
-    const image = await prisma.imagenGaleriaEtapa.update({ where: { id }, data });
+    const image = await prisma.imagenGaleriaEtapa.update({ where: { id: current.id }, data });
     if (req.file && data.imageUrl !== current.imageUrl) {
       await deleteImageIfUnused(current.imageUrl);
     }
-    res.json(withResolvedImageUrl(image));
+    res.json(toImageApi(image));
   } catch (err) {
     next(err);
   }
@@ -127,15 +128,11 @@ async function updateImage(req, res, next) {
 
 async function deleteImage(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    const current = await prisma.imagenGaleriaEtapa.findUnique({ where: { id } });
+    const current = await findImage(req);
     if (!current) return res.status(404).json({ message: 'Imagen no encontrada' });
-    if (req.user?.role === 'COORDINATOR' && current.stageSlug !== req.user.stageSlug) {
-      return res.status(403).json({ message: 'No autorizado para esta etapa' });
-    }
-    await prisma.imagenGaleriaEtapa.delete({ where: { id } });
+    await prisma.imagenGaleriaEtapa.delete({ where: { id: current.id } });
     await deleteImageIfUnused(current.imageUrl);
-    audit(req, 'stage_gallery.delete', { imageId: id, stageSlug: current.stageSlug });
+    audit(req, 'stage_gallery.delete', { imageId: current.id, stageSlug: current.stageSlug });
     res.json({ ok: true });
   } catch (err) {
     next(err);

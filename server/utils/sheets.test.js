@@ -7,6 +7,7 @@ process.env.TOTP_ENCRYPTION_KEY = 'k'.repeat(40);
 
 const { encrypt } = require('./cryptoAtRest');
 const { signAccessToken } = require('./tokens');
+const { publicIdOf, numericIds } = require('../testing/publicIds');
 const { createFakeGoogle } = require('./sheets/fakeGoogle');
 
 const { publicKey, privateKey } = crypto.generateKeyPairSync('rsa', {
@@ -55,12 +56,16 @@ const marksWhere = (p, where) =>
 const prisma = {
   jtiAccesoRevocado: { findUnique: async () => null },
   usuario: {
-    findUnique: async ({ where: { id } }) => ({
-      id,
-      role: { 1: 'ADMIN', 2: 'EDITOR', 3: 'COORDINATOR', 4: 'MEMBER' }[id],
-      stageSlug: id === 3 ? 'rastreadores' : null,
-      tokenVersion: 0,
-    }),
+    findUnique: async ({ where: { publicId } }) => {
+      const id = [1, 2, 3, 4].find((n) => publicIdOf(n) === publicId);
+      return {
+        id,
+        publicId,
+        role: { 1: 'ADMIN', 2: 'EDITOR', 3: 'COORDINATOR', 4: 'MEMBER' }[id],
+        stageSlug: id === 3 ? 'rastreadores' : null,
+        tokenVersion: 0,
+      };
+    },
   },
   hojaPlanilla: table('sheets', { sheetId: null, dirtyVersion: 1, syncedVersion: 0 }),
   estadoPlanilla: table('state', { lockToken: null, lockUntil: null, lastSyncAt: null, lastErrorAt: null }),
@@ -127,6 +132,7 @@ const health = (allergies) => {
 };
 const person = (id, extra) => ({
   id,
+  publicId: publicIdOf(id),
   titularId: null,
   relationship: 'MADRE',
   firstName: `Nombre${id}`,
@@ -369,6 +375,16 @@ describe('hojas', () => {
   });
 });
 
+test('no lleva ningún identificador, ni el interno ni el público', async () => {
+  const ids = { id: 987001, userId: 987002, titularId: 987002, publicId: publicIdOf(987001) };
+  db.people = [person(1, ids), person(1, { ...ids, id: 987003, stageSlug: null })];
+  db.marks = [mark(987001, '2026-06-06', true)];
+  await flushSheets();
+  const written = JSON.stringify(google.titles().map((title) => google.table(title)));
+  expect(written).toContain('Apellido1');
+  expect(written).not.toMatch(/98700/);
+});
+
 describe('asistencia', () => {
   test('al cambiar el año, la anterior queda con el año en el nombre', async () => {
     db.marks = [mark(1, '2026-06-06', true), mark(2, '2026-06-06', false)];
@@ -397,11 +413,13 @@ describe('asistencia', () => {
         method,
         headers: {
           'Content-Type': 'application/json',
-          ...(id && { Cookie: `b11_access=${signAccessToken({ id, tokenVersion: 0 }, `j${id}`)}` }),
+          ...(id && { Cookie: `b11_access=${signAccessToken({ publicId: publicIdOf(id), tokenVersion: 0 }, `j${id}`)}` }),
         },
         body: body && JSON.stringify(body),
       });
-      return { status: res.status, body: await res.json(), ms: performance.now() - started };
+      const json = await res.json();
+      expect(numericIds(json)).toEqual([]);
+      return { status: res.status, body: json, ms: performance.now() - started };
     };
     const realFetch = fetch;
     beforeAll(async () => {
@@ -418,7 +436,10 @@ describe('asistencia', () => {
     const LIST = {
       date: '2026-06-06',
       version: 0,
-      entries: [{ id: 1, present: true }, { id: 2, present: false }],
+      entries: [
+        { id: publicIdOf(1), present: true },
+        { id: publicIdOf(2), present: false },
+      ],
     };
 
     test('guardar llega a la planilla, con el mismo porcentaje que el historial', async () => {

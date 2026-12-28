@@ -12,6 +12,9 @@ const { processUploadedImages, tagUploadKind } = require('../middleware/processI
 const { uploadLimiter } = require('../middleware/uploadLimiter');
 const { validateBody } = require('../middleware/validateRequest');
 const { eventBodySchema, eventBodyUpdateSchema } = require('../schemas/contentSchemas');
+const { publicIdParam } = require('../utils/publicId');
+
+router.param('id', publicIdParam('Evento no encontrado'));
 
 router.get('/', listEvents);
 router.get('/:id', getEvent);

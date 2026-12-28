@@ -62,7 +62,7 @@ export default function SheetCard() {
         {sheet && !sheet.connected && (
           <div className="panel-vacio !p-5">
             <p className="font-bold text-petrol-900">Planilla sin conectar</p>
-            <p className="mt-1 text-slate-700">El sitio funciona igual. Para conectarla hay que cargar sus claves en el servidor.</p>
+            <p className="mt-1 text-slate-700">El sitio funciona igual. Para conectarla, pedíselo a quien se ocupa de la parte técnica del sitio.</p>
           </div>
         )}
         {sheet?.connected && (

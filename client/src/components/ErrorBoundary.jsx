@@ -39,8 +39,8 @@ export default class ErrorBoundary extends Component {
         <h1 className="max-w-xl font-serif text-2xl font-bold sm:text-3xl">
           No pudimos mostrar esta sección
         </h1>
-        <p className="max-w-md text-sm leading-6 text-slate-600">
-          Ocurrió un problema al cargar el contenido. Tocá Reintentar para
+        <p className="max-w-md text-sm leading-6 text-slate-700">
+          Ocurrió un problema al cargar el contenido. Tocá “Probar de nuevo” para
           cargar la página de nuevo.
         </p>
         {import.meta.env.DEV && (
@@ -51,9 +51,9 @@ export default class ErrorBoundary extends Component {
         <button
           type="button"
           onClick={this.handleReload}
-          className="rounded-md bg-petrol-900 px-5 py-2.5 text-sm font-bold text-white transition hover:bg-petrol-900"
+          className="public-button-primary"
         >
-          Reintentar
+          Probar de nuevo
         </button>
       </div>
     );

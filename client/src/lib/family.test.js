@@ -5,6 +5,7 @@ import {
   familyErrorMessage,
   healthFromForm,
   healthToForm,
+  nextStep,
   stagePreview,
   validateChild,
   validateHealth,
@@ -89,4 +90,15 @@ it('sin conexión avisa que lo escrito sigue ahí', () => {
   expect(familyErrorMessage({ response: { status: 409, data: { message: 'Tope' } } })).toBe('Tope');
   expect(familyErrorMessage({ response: { status: 503, data: { message: 'Muchas fotos' } } })).toBe('Muchas fotos');
   expect(familyErrorMessage({ response: { status: 500, data: { message: 'interno' } } })).not.toContain('interno');
+});
+
+test.each([
+  [{ needsData: true, canAdd: false }, [], 'account'],
+  [{ canAdd: false }, [], 'identity'],
+  [{ canAdd: false }, [{}], 'identity'],
+  [{ canAdd: true }, [], 'child'],
+  [{ canAdd: true }, [{}], null],
+  [{ canEnroll: false, canAdd: false }, [], null],
+])('con %o y %o, el paso que falta es %s', (account, members, step) => {
+  expect(nextStep({ account: { canEnroll: true, ...account }, members })).toBe(step);
 });

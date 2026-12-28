@@ -9,6 +9,7 @@ process.env.TOTP_ENCRYPTION_KEY = 'k'.repeat(40);
 
 const { encrypt, decryptBytes } = require('../utils/cryptoAtRest');
 const { signAccessToken } = require('../utils/tokens');
+const { publicIdOf, numericIds } = require('../testing/publicIds');
 const legal = require('../../shared/legal.json');
 const sheets = require('../utils/sheets');
 
@@ -31,7 +32,14 @@ let photos;
 let people;
 let logs;
 
-const account = (id, role) => ({ id, role, tokenVersion: 0, stageSlug: null, name: `Usuario ${id}` });
+const account = (id, role) => ({
+  id,
+  publicId: publicIdOf(id),
+  role,
+  tokenVersion: 0,
+  stageSlug: null,
+  name: `Usuario ${id}`,
+});
 const family = (id, over = {}) => {
   const { dni, birthDate, ...names } = { ...ACCOUNT, ...over };
   return {
@@ -42,6 +50,7 @@ const family = (id, over = {}) => {
 const identityOf = (id) => identities.find((v) => v.userId === id) ?? null;
 const photoOf = (id) => photos.find((p) => p.userId === id) ?? null;
 const userOf = (id) => users.find((u) => u.id === id);
+const userBy = ({ id, publicId }) => users.find((u) => u.id === id || u.publicId === publicId);
 const withPhoto = (row) => row && { ...row, foto: photoOf(row.userId), decididaPor: userOf(row.decidedById) };
 
 function memberOf(id) {
@@ -56,8 +65,8 @@ const waiting = (v) =>
 const db = {
   jtiAccesoRevocado: { findUnique: async () => null },
   usuario: {
-    findUnique: async ({ where }) => userOf(where.id) ?? null,
-    findFirst: async ({ where }) => memberOf(where.id),
+    findUnique: vi.fn(async ({ where }) => userBy(where) ?? null),
+    findFirst: vi.fn(async ({ where }) => memberOf(userBy(where)?.id)),
   },
   datosRegistrado: { findUnique: async ({ where }) => userOf(where.userId)?.datosRegistrado ?? null },
   verificacionIdentidad: {
@@ -69,6 +78,7 @@ const db = {
         .map((v) => ({
           ...v,
           usuario: {
+            publicId: publicIdOf(v.userId),
             datosRegistrado: userOf(v.userId).datosRegistrado,
             _count: { integrantes: memberOf(v.userId).integrantes.filter((p) => !p.titularId).length },
           },
@@ -96,13 +106,14 @@ const db = {
     },
   },
   fotoDni: {
-    findFirst: async ({ where }) => {
-      const photo = photoOf(where.userId);
+    findFirst: vi.fn(async ({ where }) => {
+      const userId = userBy(where.verificacion.usuario)?.id;
+      const photo = photoOf(userId);
       const visible =
         photo?.createdAt > where.createdAt.gt &&
-        identityOf(where.userId).status === where.verificacion.status;
+        identityOf(userId).status === where.verificacion.status;
       return visible ? photo : null;
-    },
+    }),
     create: async ({ data }) => photos.push(data),
     deleteMany: async ({ where }) => {
       const before = photos.length;
@@ -172,7 +183,7 @@ async function samplePhoto(text) {
     .toBuffer();
 }
 
-const cookie = (id) => ({ Cookie: `b11_access=${signAccessToken({ id, tokenVersion: 0 }, `j${id}`)}` });
+const cookie = (id) => ({ Cookie: `b11_access=${signAccessToken({ publicId: publicIdOf(id), tokenVersion: 0 }, `j${id}`)}` });
 
 async function call(method, path, userId, body) {
   const res = await fetch(`${base}/api/${path}`, {
@@ -180,7 +191,9 @@ async function call(method, path, userId, body) {
     headers: { ...(body && { 'Content-Type': 'application/json' }), ...(userId && cookie(userId)) },
     body: body && JSON.stringify(body),
   });
-  return { status: res.status, body: await res.json() };
+  const json = await res.json();
+  expect(numericIds(json)).toEqual([]);
+  return { status: res.status, body: json };
 }
 
 async function upload(userId, photo, fields = { consent: 'true' }) {
@@ -209,6 +222,7 @@ function waitingPhoto(userId = FAMILY, over = {}) {
 }
 const child = (id, over = {}) => ({
   id,
+  publicId: publicIdOf(id),
   userId: FAMILY,
   titularId: null,
   firstName: 'Bruno',
@@ -403,19 +417,46 @@ describe('subir la foto', () => {
 });
 
 describe('revisar', () => {
-  const post = (action, body, userId = FAMILY) => call('POST', `verifications/${userId}/${action}`, ADMIN, body);
+  const post = (action, body, userId = FAMILY) => call('POST', `verifications/${publicIdOf(userId)}/${action}`, ADMIN, body);
 
   it('solo el ADMIN entra, y la familia no usa las rutas ajenas', async () => {
     waitingPhoto();
     for (const [userId, status] of [[null, 401], [EDITOR, 403], [COORDINATOR, 403], [FAMILY, 403]]) {
-      for (const path of ['', '/count', `/${FAMILY}`, `/${FAMILY}/photo`]) {
+      for (const path of ['', '/count', `/${publicIdOf(FAMILY)}`, `/${publicIdOf(FAMILY)}/photo`]) {
         expect((await call('GET', `verifications${path}`, userId)).status).toBe(status);
       }
       for (const action of ['approve', 'in-person', 'retry']) {
-        expect((await call('POST', `verifications/${FAMILY}/${action}`, userId, { version: 1 })).status).toBe(status);
+        expect((await call('POST', `verifications/${publicIdOf(FAMILY)}/${action}`, userId, { version: 1 })).status).toBe(status);
       }
     }
     expect((await call('POST', 'identity/in-person', ADMIN, {})).status).toBe(403);
+    expect(photos).toHaveLength(1);
+  });
+
+  it('un número viejo, un texto o una cuenta que no existe es 404', async () => {
+    waitingPhoto();
+    const { usuario, fotoDni } = db;
+    const attempts = async (id) => {
+      const body = { version: 1, confirmed: true, reason: 'BORROSA' };
+      return [
+        await call('GET', `verifications/${id}`, ADMIN),
+        await call('GET', `verifications/${id}/photo`, ADMIN),
+        ...(await Promise.all(
+          ['approve', 'in-person', 'retry'].map((a) => call('POST', `verifications/${id}/${a}`, ADMIN, body))
+        )),
+      ];
+    };
+    vi.clearAllMocks();
+    for (const id of [String(FAMILY), 'abc']) {
+      for (const res of await attempts(id)) {
+        expect([res.status, res.body]).toEqual([404, { message: 'Verificación no encontrada' }]);
+      }
+    }
+    // Solo se buscó a quien pide.
+    for (const [{ where }] of usuario.findUnique.mock.calls) expect(where.publicId).toBe(publicIdOf(ADMIN));
+    expect(usuario.findFirst).not.toHaveBeenCalled();
+    expect(fotoDni.findFirst).not.toHaveBeenCalled();
+    for (const res of await attempts(publicIdOf(999))) expect(res.status).toBe(404);
     expect(photos).toHaveLength(1);
   });
 
@@ -424,14 +465,14 @@ describe('revisar', () => {
     expect((await call('GET', 'verifications/count', ADMIN)).body).toEqual({ pending: 1 });
     const { items } = (await call('GET', 'verifications', ADMIN)).body;
     expect(items).toHaveLength(1);
-    expect(items[0]).toMatchObject({ userId: FAMILY, autoResult: 'COINCIDE', childrenCount: 1 });
+    expect(items[0]).toMatchObject({ userId: publicIdOf(FAMILY), autoResult: 'COINCIDE', childrenCount: 1 });
     expect(items[0]).not.toHaveProperty('dni');
 
-    const { body } = await call('GET', `verifications/${FAMILY}`, ADMIN);
-    expect(body).toMatchObject({ account: ACCOUNT, status: 'EN_REVISION', hasPhoto: true, version: 1 });
-    expect(body.children.map((c) => c.id)).toEqual([1]);
+    const { body } = await call('GET', `verifications/${publicIdOf(FAMILY)}`, ADMIN);
+    expect(body).toMatchObject({ userId: publicIdOf(FAMILY), account: ACCOUNT, status: 'EN_REVISION', hasPhoto: true, version: 1 });
+    expect(body.children.map((c) => c.id)).toEqual([publicIdOf(1)]);
 
-    const res = await fetch(`${base}/api/verifications/${FAMILY}/photo`, { headers: cookie(ADMIN) });
+    const res = await fetch(`${base}/api/verifications/${publicIdOf(FAMILY)}/photo`, { headers: cookie(ADMIN) });
     expect(res.status).toBe(200);
     expect(Object.fromEntries(res.headers)).toMatchObject({
       'content-type': 'image/jpeg',
@@ -513,7 +554,7 @@ describe('revisar', () => {
     await db.$transaction((tx) => resetIdentity(tx, FAMILY));
     expect(identityOf(FAMILY)).toMatchObject({ status: 'FALTA', version: 3 });
     const { items } = (await call('GET', 'verifications', ADMIN)).body;
-    expect(items[0]).toMatchObject({ userId: FAMILY, status: 'FALTA' });
+    expect(items[0]).toMatchObject({ userId: publicIdOf(FAMILY), status: 'FALTA' });
     expect(items[0].changedAt).not.toBeNull();
   });
 
@@ -522,8 +563,8 @@ describe('revisar', () => {
     waitingPhoto(OTHER, { submittedAt: new Date(Date.now() - 29 * DAY) });
     expect(identityView(identityOf(FAMILY))).toMatchObject({ status: 'FALTA', reason: 'VENCIDA' });
     expect(canAddMembers(identityOf(FAMILY))).toBe(false);
-    expect((await call('GET', `verifications/${FAMILY}/photo`, ADMIN)).status).toBe(404);
-    expect((await call('GET', `verifications/${FAMILY}`, ADMIN)).body).toMatchObject({
+    expect((await call('GET', `verifications/${publicIdOf(FAMILY)}/photo`, ADMIN)).status).toBe(404);
+    expect((await call('GET', `verifications/${publicIdOf(FAMILY)}`, ADMIN)).body).toMatchObject({
       status: 'FALTA',
       autoResult: null,
       hasPhoto: false,

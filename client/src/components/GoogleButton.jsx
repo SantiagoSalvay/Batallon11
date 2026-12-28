@@ -7,7 +7,7 @@ import { sendAs } from './family/useSend.js';
 
 const errorMessage = (err) => {
   const { status, data } = err.response || {};
-  if (status === 401) return 'Tu sesión venció. Iniciá sesión de nuevo.';
+  if (status === 401) return 'Pasó mucho tiempo y tu cuenta se cerró. Volvé a entrar.';
   // sendAs: en otra pestaña entró otra cuenta.
   return status === 409 ? data.message : loginErrorMessage(err);
 };
@@ -15,9 +15,10 @@ const errorMessage = (err) => {
 /**
  * No muestra nada si el servidor no tiene las claves de Google. Colores, medidas y texto según
  * https://developers.google.com/identity/branding-guidelines
- * Con intent="link", `userId` es la cuenta que se ve en pantalla.
+ * Con intent="link", `userId` es la cuenta que se ve en pantalla. Con intent="login", `callback` es el
+ * identificador del formulario: así se vuelve a la página pedida.
  */
-export default function GoogleButton({ intent, userId, separator = false }) {
+export default function GoogleButton({ intent, userId, callback, separator = false }) {
   const [enabled, setEnabled] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -47,7 +48,7 @@ export default function GoogleButton({ intent, userId, separator = false }) {
       const url = '/auth/google/start';
       const { data } = await (intent === 'link'
         ? sendAs(userId, 'post', url, { intent })
-        : api.post(url, { intent }));
+        : api.post(url, { intent, callback }));
       window.location.assign(data.url);
     } catch (err) {
       setError(errorMessage(err));

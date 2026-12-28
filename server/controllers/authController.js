@@ -24,6 +24,13 @@ const { ensureCsrfCookie, generateCsrfValue } = require('../middleware/csrf');
 const { encrypt, decrypt } = require('../utils/cryptoAtRest');
 const { verifyTotpAntiReplay } = require('../utils/totpSecurity');
 const { audit, maskEmail } = require('../utils/auditLog');
+const {
+  destinationFor,
+  issueCallback,
+  matchCallback,
+  isCallbackUsed,
+  consumeCallback,
+} = require('../utils/accessCallback');
 const { usersReady } = require('../lib/syncUsers');
 const { version: textsVersion } = require('../../shared/legal.json');
 
@@ -116,7 +123,7 @@ async function startSession(req, res, user, method = 'password') {
 
 function publicUser(user) {
   return {
-    id: user.id,
+    id: user.publicId,
     email: user.email,
     name: user.name,
     role: user.role,
@@ -148,6 +155,26 @@ function newMember({ email, passwordHash, ...personal }) {
   };
 }
 
+/** Identifica al formulario abierto. No es una barrera de acceso: lo recibe cualquiera. */
+function callback(req, res) {
+  res.json({ callback: issueCallback(res, req.body.to) });
+}
+
+/** Lo guardado al abrir el formulario, o null si ya respondió 409: igual exista o no la cuenta. */
+async function readCallback(req, res) {
+  const saved = matchCallback(req, req.body.callback);
+  if (saved && !(await isCallbackUsed(saved))) return saved;
+  rejectCallback(res);
+  return null;
+}
+
+function rejectCallback(res) {
+  res.status(409).json({
+    code: 'CALLBACK_INVALID',
+    message: 'Pasó mucho tiempo desde que abriste esta página. Recargala y probá de nuevo.',
+  });
+}
+
 // El "gate token" se eliminó: se emitía por un endpoint público, así que
 // cualquiera podía obtener uno y no agregaba ninguna barrera real. El acceso
 // se apoya en la contraseña (bcrypt), el TOTP opcional, el rate limit y el
@@ -155,6 +182,9 @@ function newMember({ email, passwordHash, ...personal }) {
 async function login(req, res, next) {
   try {
     const body = req.validatedBody || req.body;
+    const saved = await readCallback(req, res);
+    if (!saved) return;
+
     const turnstileOk = await verifyTurnstileIfConfigured(body.turnstileToken, req.ip);
     if (!turnstileOk) {
       await uniformLoginDelay(120);
@@ -215,8 +245,14 @@ async function login(req, res, next) {
       }
     }
 
+    // Antes de abrir la sesión: de dos envíos a la vez, entra uno solo.
+    if (!(await consumeCallback(res, saved))) return rejectCallback(res);
     await startSession(req, res, userFull);
-    res.json({ ok: true, user: publicUser(userFull) });
+    res.json({
+      ok: true,
+      user: publicUser(userFull),
+      redirectTo: destinationFor(userFull.role, saved.to),
+    });
   } catch (err) {
     next(err);
   }
@@ -224,7 +260,11 @@ async function login(req, res, next) {
 
 async function register(req, res, next) {
   try {
-    const { email, password, ...person } = req.body;
+    const { email, password, callback: _callback, ...person } = req.body;
+    const saved = await readCallback(req, res);
+    if (!saved) return;
+    // Antes de buscar el email: se consume igual exista o no.
+    if (!(await consumeCallback(res, saved))) return rejectCallback(res);
 
     await usersReady();
     const started = Date.now();
@@ -390,10 +430,11 @@ async function prepare(req, res) {
 }
 
 async function me(req, res) {
-  res.json({ user: req.user });
+  res.json({ user: publicUser(req.user) });
 }
 
 module.exports = {
+  callback,
   login,
   register,
   refresh,

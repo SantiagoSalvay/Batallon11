@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Minus, Plus, X, ZoomIn } from 'lucide-react';
+import { X, ZoomIn, ZoomOut } from 'lucide-react';
 import { api } from '../../services/api.js';
 
 const MAX_ZOOM = 4;
@@ -14,16 +14,19 @@ function Viewer({ src, alt, onClose }) {
     <dialog ref={ref} onClose={onClose} aria-label={alt} className="panel-visor">
       <div className="flex justify-between gap-2 p-2">
         <div className="flex items-center gap-2">
-          <button type="button" className="panel-visor-boton" aria-label="Alejar" aria-disabled={zoom === 1} onClick={() => setZoom((z) => Math.max(1, z - 1))}>
-            <Minus className="h-6 w-6" aria-hidden="true" />
+          <button type="button" className="panel-visor-boton !h-14 !w-auto px-2 text-xs font-semibold" aria-disabled={zoom === 1} onClick={() => setZoom((z) => Math.max(1, z - 1))}>
+            <ZoomOut className="h-6 w-6" aria-hidden="true" />
+            Achicar
           </button>
-          <button type="button" className="panel-visor-boton" aria-label="Acercar" aria-disabled={zoom === MAX_ZOOM} onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + 1))}>
-            <Plus className="h-6 w-6" aria-hidden="true" />
+          <button type="button" className="panel-visor-boton !h-14 !w-auto px-2 text-xs font-semibold" aria-disabled={zoom === MAX_ZOOM} onClick={() => setZoom((z) => Math.min(MAX_ZOOM, z + 1))}>
+            <ZoomIn className="h-6 w-6" aria-hidden="true" />
+            Agrandar
           </button>
           <span role="status" className="font-bold">{zoom * 100} %</span>
         </div>
-        <button type="button" className="panel-visor-boton" aria-label="Cerrar la foto" onClick={() => ref.current.close()}>
+        <button type="button" className="panel-visor-boton !h-14 !w-auto px-3 text-xs font-semibold" onClick={() => ref.current.close()}>
           <X className="h-6 w-6" aria-hidden="true" />
+          Cerrar
         </button>
       </div>
       {/* Con foco, las flechas recorren la foto ampliada. */}
@@ -68,7 +71,7 @@ export default function DniPhoto({ userId, name, onReady }) {
     return (
       <div role="alert" className="panel-vacio !p-4">
         <p className="font-bold text-petrol-900">No se pudo cargar la foto</p>
-        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="panel-accion mt-3 !min-h-12">Reintentar</button>
+        <button type="button" onClick={() => setAttempt((n) => n + 1)} className="panel-accion mt-3 !min-h-12">Probar de nuevo</button>
       </div>
     );
   }

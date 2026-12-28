@@ -41,7 +41,7 @@ async function loadList(db, stageSlug, date) {
   const people = await db.integrante.findMany({
     where: rosterWhere(stageSlug, date),
     select: {
-      id: true,
+      publicId: true,
       firstName: true,
       lastName: true,
       birthDate: true,
@@ -59,8 +59,8 @@ async function loadList(db, stageSlug, date) {
     version: list?.version ?? 0,
     savedAt: list?.savedAt ?? null,
     savedBy: list?.guardadaPor?.name ?? null,
-    items: people.map(({ id, firstName, lastName, birthDate, asistencias }) => ({
-      id,
+    items: people.map(({ publicId, firstName, lastName, birthDate, asistencias }) => ({
+      id: publicId,
       firstName,
       lastName,
       age: ageOf(isoDay(birthDate)),
@@ -85,15 +85,12 @@ const CONFLICT_CODES = new Set(['CONFLICT', 'P2002', 'P2003', 'P2034']);
 
 async function saveAttendance(req, res, next) {
   const { stageSlug, date, version, entries } = req.body;
-  // Por id, el orden en que otros cambios bloquean a las personas.
-  const marked = entries.filter((e) => e.present !== null).sort((a, b) => a.id - b.id);
-  const unmarked = entries.filter((e) => e.present === null).map((e) => e.id);
   const day = new Date(date);
   const savedById = req.user.id;
   const saved = { savedById, savedAt: new Date() };
 
   try {
-    const { listId, list } = await prisma.$transaction(
+    const { listId, count, list } = await prisma.$transaction(
       async (tx) => {
         // Primero la lista: el índice único o la versión en el WHERE frenan al segundo.
         if (version === 0) {
@@ -112,10 +109,14 @@ async function saveAttendance(req, res, next) {
 
         const roster = await tx.integrante.findMany({
           where: rosterWhere(stageSlug, date),
-          select: { id: true },
+          select: { id: true, publicId: true },
         });
-        const ids = new Set(roster.map((p) => p.id));
+        const ids = new Map(roster.map((p) => [p.publicId, p.id]));
         if (ids.size !== entries.length || entries.some((e) => !ids.has(e.id))) throw conflict();
+        const people = entries.map((e) => ({ id: ids.get(e.id), present: e.present }));
+        // Por id interno, el orden en que otros cambios bloquean a las personas.
+        const marked = people.filter((p) => p.present !== null).sort((a, b) => a.id - b.id);
+        const unmarked = people.filter((p) => p.present === null).map((p) => p.id);
 
         // Una marca que ya existe se corrige, no se borra.
         const erased = await tx.asistencia.count({
@@ -139,12 +140,12 @@ async function saveAttendance(req, res, next) {
         });
         // Al final, como en los cambios de personas: el mismo orden evita que se traben.
         await markSheets(tx, [...attendanceKeys(stageSlug, date.slice(0, 4)), ...pastKeys]);
-        return { listId: listaId, list: await loadList(tx, stageSlug, date) };
+        return { listId: listaId, count: marked.length, list: await loadList(tx, stageSlug, date) };
       },
       { maxWait: 10_000, timeout: 15_000 }
     );
 
-    audit(req, 'attendance.save', { listId, stageSlug, date, count: marked.length });
+    audit(req, 'attendance.save', { listId, stageSlug, date, count });
     await flushSheets();
     res.json(list);
   } catch (err) {
@@ -192,6 +193,7 @@ async function getAttendanceHistory(req, res, next) {
         where: active,
         select: {
           id: true,
+          publicId: true,
           firstName: true,
           lastName: true,
           asistencias: { where: { date: inMonth }, select: { date: true, present: true } },
@@ -221,8 +223,8 @@ async function getAttendanceHistory(req, res, next) {
       month,
       saturdays,
       taken: lists.map((l) => isoDay(l.date)),
-      items: people.map(({ id, firstName, lastName, asistencias }) => ({
-        id,
+      items: people.map(({ id, publicId, firstName, lastName, asistencias }) => ({
+        id: publicId,
         firstName,
         lastName,
         marks: Object.fromEntries(asistencias.map((a) => [isoDay(a.date), a.present])),

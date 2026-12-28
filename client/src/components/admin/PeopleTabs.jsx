@@ -6,6 +6,7 @@ const TABS = [
   ['/admin/registrados', 'Registrados'],
   ['/admin/chicos', 'Chicos'],
   ['/admin/asistencia', 'Asistencia'],
+  ['/admin/uniformes', 'Uniformes'],
 ];
 
 /** En el celular el ADMIN llega a estas pantallas por un solo botón, "Personas". */

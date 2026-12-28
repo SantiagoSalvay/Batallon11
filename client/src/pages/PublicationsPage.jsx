@@ -37,7 +37,7 @@ export default function PublicationsPage() {
 
   if (loading) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-papel pt-24 text-slate-500">
+      <div className="grid min-h-[60vh] place-items-center bg-papel pt-24 text-slate-700">
         {seo}
         <p role="status">Cargando…</p>
       </div>
@@ -49,9 +49,7 @@ export default function PublicationsPage() {
       {seo}
       <PageBand back="/" backLabel="Volver al inicio" title="Todas las publicaciones" />
       {error ? (
-        <div className="container-app py-8 text-red-700">
-          No se pudieron cargar las publicaciones. Probá de nuevo en un rato.
-        </div>
+        <div className="container-app py-8"><p role="alert" className="panel-aviso panel-aviso-error">No se pudieron cargar las publicaciones. Revisá la conexión a internet y volvé a entrar en un rato.</p></div>
       ) : (
         <PostsList
           hideHeader

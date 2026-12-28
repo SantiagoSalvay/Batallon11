@@ -27,7 +27,7 @@ export function NoStage() {
 export default function StagePicker({ stage }) {
   return (
     <div className="mb-6">
-      <nav aria-label="Etapa" className="grid grid-cols-3 gap-2 lg:grid-cols-6">
+      <nav aria-label="Etapa" className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
         {LOCAL_STAGES.map((s) => (
           <Link
             key={s.slug}
@@ -42,10 +42,10 @@ export default function StagePicker({ stage }) {
         ))}
       </nav>
       <nav aria-label="Contenido de la etapa" className="mt-5 flex gap-6 border-b border-slate-300">
-        <NavLink to={`/admin/publicaciones-etapa?etapa=${stage.slug}`} className="panel-pestana">
+        <NavLink to={`/admin/publicaciones-etapa?etapa=${stage.slug}`} className="panel-pestana px-1">
           Publicaciones
         </NavLink>
-        <NavLink to={`/admin/galeria-etapa?etapa=${stage.slug}`} className="panel-pestana">
+        <NavLink to={`/admin/galeria-etapa?etapa=${stage.slug}`} className="panel-pestana px-1">
           Fotos
         </NavLink>
       </nav>

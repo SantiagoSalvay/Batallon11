@@ -48,7 +48,7 @@ Pushing `main` deploys the `production` environment; every other branch deploys 
 
 - **Database**: Amplify's PostgreSQL. `server/config/prisma.js` connects with an IAM token when `AMPLIFY_DATABASE_HOST` exists and with `DATABASE_URL` otherwise.
 - **Migrations**: production only reads `migrations/<YYYYMMDDHHMMSS>_<name>.sql` at the repo root, applied once each before the build. A schema change needs `schema.prisma` plus a new file there; never edit an applied one. `server/prisma/migrations/` is local history and has drifted from the schema.
-- **Users**: there is no user screen. `server/lib/syncUsers.js` creates and updates the admin and coordinators at boot from `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `COORD_*_PASSWORD`, ignoring weak passwords. To rotate one, change the secret and redeploy; that user's sessions are closed.
+- **Users**: there is no user screen. `server/lib/syncUsers.js` creates and updates the admin, the coordinators and the uniforms manager (`COORD_UNIFORMES_PASSWORD`) at boot from `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `COORD_*_PASSWORD`, ignoring weak passwords. To rotate one, change the secret and redeploy; that user's sessions are closed.
 - **Limits**: all environment variables together must stay under 4 KB, requests under 6 MB (`client/src/lib/shrinkImage.js` shrinks photos before upload), and only `/tmp` is writable.
 - **CDN cache**: public lists are cached for 10 s (`PUBLIC_LISTS` in `server.js`). `services/api.js` adds `?t=` under `/admin` so the panel skips that cache.
 - **Domain**: `client/vite.config.js` resolves the site URL (`VITE_SITE_URL`, else `AMPLIFY_APP_URL`) and generates `sitemap.xml` and `robots.txt` from it.
@@ -58,9 +58,27 @@ Pushing `main` deploys the `production` environment; every other branch deploys 
 
 ### Auth is capability/token-gated, not a login form
 
-The login form lives at `/iniciar-sesion` (the old `/p` only redirects). It is public: `client/src/components/Navbar.jsx` links to it, and `Ctrl+Shift+L` or tapping the footer emblem on mobile (`Footer.jsx`) also open it. It shares `AccessLayout.jsx` with `/registro`: the layout stays mounted and picks the form itself, so the photo can cross sides; change the photo in its `FOTO` constant. Both pages are noindex. What guards the panel is email + password (bcrypt, with a dummy hash and uniform delays so a missing user and a wrong password are indistinguishable), optional TOTP, and per-email rate limiting plus slow-down on `POST /api/auth/login`. An earlier **gate token** layer was removed: `POST /api/auth/gate` minted valid tokens for anonymous callers, so it was theatre rather than a second factor. The `DesafioAccesoAdmin` model still exists in `schema.prisma` but nothing reads or writes it; dropping the table needs a migration. Sessions are short-lived JWT **access tokens** in an httpOnly cookie plus a rotating **refresh token** persisted in `SesionRefresco` (hash only, never raw), with revocation via `JtiAccesoRevocado`. TOTP (`otplib`) with backup codes (`CodigoRespaldoTotp`) is supported per user. When touching auth, read `server/controllers/authController.js`, `server/middleware/auth.js`, `server/utils/tokens.js`, and `server/config/cookies.js` together — the pieces are split deliberately (token minting, cookie config, revocation check, CSRF) and changes usually need to stay consistent across all of them.
+The login form lives at `/iniciar-sesion` (the old `/p` only redirects). It is public: `client/src/components/Navbar.jsx` links to it, and `Ctrl+Shift+L` or tapping the footer emblem on mobile (`Footer.jsx`) also open it. It shares `AccessLayout.jsx` with `/registro`: the layout stays mounted and picks the form itself, so the photo can cross sides; change the photo in its `FOTO` constant. Both pages are noindex. What guards the panel is email + password (bcrypt, with a dummy hash and uniform delays so a missing user and a wrong password are indistinguishable), optional TOTP, and per-email rate limiting plus slow-down on `POST /api/auth/login`. An earlier **gate token** layer was removed: `POST /api/auth/gate` minted valid tokens for anonymous callers, so it was theatre rather than a second factor. The `DesafioAccesoAdmin` model still exists in `schema.prisma` but nothing reads or writes it; dropping the table needs a migration. Sessions are short-lived JWT **access tokens** in an httpOnly cookie plus a rotating **refresh token** persisted in `SesionRefresco` (hash only, never raw), with revocation via `JtiAccesoRevocado`. TOTP (`otplib`) with backup codes (`CodigoRespaldoTotp`) is supported per user. When touching auth, read `server/controllers/authController.js`, `server/middleware/auth.js`, `server/utils/tokens.js`, `server/utils/accessCallback.js`, and `server/config/cookies.js` together — the pieces are split deliberately (token minting, cookie config, revocation check, CSRF) and changes usually need to stay consistent across all of them.
 
 CSRF: all mutating `/api` routes require a CSRF token (`server/middleware/csrf.js`) except the auth bootstrap endpoints (`refresh`, `prepare` — see the anchored regexes in `server.js` and `csrf.js`, kept in sync and covered by `middleware/csrf.test.js`).
+
+### Sign-in callback
+
+Opening `/iniciar-sesion` or `/registro` asks `POST /api/auth/callback` for a random identifier and keeps it in the URL as `?callback=` (`client/src/lib/useAccessCallback.js`). The server stores it with the page to return to in `b11_callback` (`utils/sealedCookie.js`: encrypted, httpOnly, Strict, 30 min).
+
+- **Destination**: `utils/accessCallback.js` has a fixed list of internal paths and the roles that may open each one, exact pathname only. Anything else falls back to the role's home. A new panel or family route must be added there, with the same roles as `RoleRoute`.
+- **Use**: login and register check it before looking at the account and answer the same 409 `CALLBACK_INVALID` to everyone; the client then asks for another one and retries once. It works once: it is consumed in `JtiAccesoRevocado` (`acceso:<id>`) before the session starts. A wrong password or TOTP does not consume it.
+- It is not a second factor and grants nothing. Never log or audit it.
+
+### Public IDs
+
+`Usuario`, `Integrante`, `Publicacion`, `ImagenGaleria`, `ImagenGaleriaEtapa` and `Evento` have a random `publicId` (UUID, filled by the database). The numeric `id` is internal and never leaves the server: no response, error or URL carries it, only audit entries do.
+
+- API fields keep their names (`id`, `ids`, `userId`, `familyId`) but hold the UUID. The client treats them as opaque text: no `Number()`, no sorting by id.
+- Route params use `router.param('id', publicIdParam('<404 message>'))` (`utils/publicId.js`), so an old number or bad text is a 404 without touching the database. Ids in the body are checked with `isPublicId`.
+- An unguessable id is not a permission: role, family and stage go in the `where` next to `publicId`.
+- The JWT's `sub` is the `publicId`. `req.user` has both `id` (internal, for relations) and `publicId`.
+- Tests use `publicIdOf` and `numericIds` from `server/testing/publicIds.js`; `numericIds(body)` must be `[]`.
 
 ### Public registration (personal data, including minors)
 
@@ -86,8 +104,12 @@ Accounts of minors created before families existed are kept: their `guardianName
 | `/api/identity/*` | `MEMBER`, own account |
 | `/api/verifications/*`, `/api/sheet` | `ADMIN` |
 | `/api/members/*` (accounts) | `ADMIN`; delete only touches `MEMBER` accounts |
+| `GET /api/uniforms` | `MEMBER` |
+| `/api/uniforms/settings` | `UNIFORMS` and `ADMIN` |
 
-`EDITOR` gets none of these. Another family's or stage's person answers 404, same as a missing one. Coordinators see DNI, contacts and health but never the address. Lists carry no DNI or health detail; the DNI travels only in the detail and in the print list. Searches are POST so names stay out of URLs. Two accounts with the same DNI are flagged to the ADMIN only, never to the families. On the client: `/mi-familia` (`MemberRoute`), `/admin/registrados`, `/admin/chicos` and `/admin/asistencia`.
+`EDITOR` gets none of these, and `UNIFORMS` only its settings. Another family's or stage's person answers 404, same as a missing one. Coordinators see DNI, contacts and health but never the address. Lists carry no DNI or health detail; the DNI travels only in the detail and in the print list. Searches are POST so names stay out of URLs. Two accounts with the same DNI are flagged to the ADMIN only, never to the families. On the client: `/mi-familia` (`MemberRoute`), `/admin/registrados`, `/admin/chicos` and `/admin/asistencia`.
+
+`/mi-familia` has four sections inside `layouts/FamilyLayout.jsx`: the people (index, `FamilyPage`), `mis-datos`, `uniformes` and `campamentos` (`pages/family/`). The layout loads the family once and shares it, the notices and the open form with every section through the `Outlet` context.
 
 ### Identity check (adult's DNI)
 
@@ -96,13 +118,17 @@ Accounts of minors created before families existed are kept: their `guardianName
 - The photo is encrypted in its own table (`FotoDni`), never in the bucket, and is deleted in the same transaction as the decision, or after 30 days by the cleanup job. Only an ADMIN can see it.
 - `utils/dniCode.js` reads the barcode in the server (`zxing-wasm`, with the local `.wasm`) and only stores the result and which fields differ. It never decides. Nothing read from the code goes to logs.
 
+### Uniforms
+
+`AjustesUniformes` is a single row (id 1): `enabled` and a plain text of up to 1000 characters. No row means disabled. `GET /api/uniforms` gives families the text only when enabled, so the draft never leaks. The `UNIFORMS` user edits it in `/admin/uniformes`, the only panel page it can open. Audit entries (`uniforms.update`) never include the text.
+
 ### Google Sheet
 
-One-way copy of the database into the owner's sheet, off unless `GOOGLE_SHEET_ID`, `GOOGLE_SHEETS_EMAIL` and `GOOGLE_SHEETS_KEY` are set (production only; never write the ID in the repo). Changes call `markSheets` inside their transaction and `await flushSheets()` after it: it never throws, takes 4 s at most, and what fails stays pending (`HojaPlanilla`). Sheets are rewritten whole, and family text always goes as `stringValue`. No address, email, health detail, photos or verification data. A new column means updating `/privacidad` and the inventory. See `utils/sheets.js` and `docs/guia-planilla.md`.
+One-way copy of the database into the owner's sheet, off unless `GOOGLE_SHEET_ID`, `GOOGLE_SHEETS_EMAIL` and `GOOGLE_SHEETS_KEY` are set (production only; never write the ID in the repo). Changes call `markSheets` inside their transaction and `await flushSheets()` after it: it never throws, takes 4 s at most, and what fails stays pending (`HojaPlanilla`) until the next change, the daily cleanup or an ADMIN opening the panel home (`SheetCard` syncs by itself). Sheets are rewritten whole, and family text always goes as `stringValue`. No address, email, health detail, photos or verification data. A new column means updating `/privacidad` and the inventory. See `utils/sheets.js` and `docs/guia-planilla.md`.
 
 ### Google sign-in
 
-Optional, `MEMBER` only, and server-side (Authorization Code with state, nonce and PKCE): no Google script, no CSP change, no contact with Google until the button is tapped, and tokens are never stored. The button shows only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. People are matched by `Usuario.googleSub`, never by email; an existing account must link Google from `/mi-familia`. Session cookies are `SameSite=Strict`, so the round trip uses its own encrypted Lax cookie, `b11_google` (10 min). A new person gets an account and a session right away, with no `DatosRegistrado`: `GET /api/family` answers `needsData`, and `POST /api/family/account` saves the adult's data and consent before the first child. The panel does not list those accounts, and the cleanup job deletes them after 30 days without data. See `server/controllers/googleController.js` and `docs/guia-google.md`.
+Optional, `MEMBER` only, and server-side (Authorization Code with state, nonce and PKCE): no Google script, no CSP change, no contact with Google until the button is tapped, and tokens are never stored. The button shows only when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set. People are matched by `Usuario.googleSub`, never by email; an existing account must link Google from `/mi-familia/mis-datos`. Session cookies are `SameSite=Strict`, so the round trip uses its own encrypted Lax cookie, `b11_google` (10 min), which also carries the sign-in callback's destination. A new person gets an account and a session right away, with no `DatosRegistrado`: `GET /api/family` answers `needsData`, and `POST /api/family/account` saves the adult's data and consent before the first child. The panel does not list those accounts, and the cleanup job deletes them after 30 days without data. See `server/controllers/googleController.js` and `docs/guia-google.md`.
 
 ### Legal pages, cookies and consent
 
@@ -113,7 +139,7 @@ Optional, `MEMBER` only, and server-side (Authorization Code with state, nonce a
 
 ### Roles and stage scoping
 
-Four roles (`ADMIN`, `EDITOR`, `COORDINATOR`, `MEMBER`) on `Usuario.role`. `MEMBER` must never reach the panel: on the server `authRequired` alone is not enough for a panel route, always add `requireRole`; on the client `isStaff` (`lib/roles.js`) decides. `COORDINATOR` accounts are pinned to one stage via `Usuario.stageSlug`; `requireStageScope` (`server/middleware/auth.js`) auto-fills or validates `stageSlug` on requests so a coordinator can only ever touch their own stage's content. On the client, `RoleRoute` gates admin pages by role and `Dashboard` shows coordinators their stage's home instead of the general one.
+Five roles (`ADMIN`, `EDITOR`, `COORDINATOR`, `UNIFORMS`, `MEMBER`) on `Usuario.role`. `MEMBER` must never reach the panel: on the server `authRequired` alone is not enough for a panel route, always add `requireRole`; on the client `isStaff` (`lib/roles.js`) decides. `COORDINATOR` accounts are pinned to one stage via `Usuario.stageSlug`; `requireStageScope` (`server/middleware/auth.js`) auto-fills or validates `stageSlug` on requests so a coordinator can only ever touch their own stage's content. On the client, `RoleRoute` gates admin pages by role and `Dashboard` shows coordinators their stage's home instead of the general one. `UNIFORMS` has no dashboard: `panelHome` (`lib/roles.js`) sends it to `/admin/uniformes`.
 
 ### Stages are static config, not a DB table
 
@@ -138,3 +164,5 @@ This app is deliberately hardened (see `.github/workflows/security.yml` and the 
 ### Client structure
 
 React Router v6, two top-level layouts: `PublicLayout` (site) and `AdminLayout` (behind `ProtectedRoute`). `AuthContext` holds the session; `services/api.js` is the axios client (cookie-based, so no manual token attachment). `PageBackgroundContext` drives per-route background theming. `/mi-familia` lives in `PublicLayout` and is noindex. Public pages fetch general content on `/`, `/publicaciones`, `/galeria`, and per-stage content on `/etapas/:slug*`.
+
+**Larger type**: many users are older adults on a phone, so `tailwind.config.js` makes the scale bigger than Tailwind's (`text-xs` 14 px, `text-sm` 16, `text-base` 18, `text-lg` 20). Do not go below 14 px (only the panel's bottom bar and mini buttons do) and keep touch targets at 48 px or more.

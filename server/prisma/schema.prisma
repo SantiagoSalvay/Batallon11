@@ -12,15 +12,17 @@ datasource db {
 }
 
 model Usuario {
-  id                Int                  @id @default(autoincrement())
-  email             String               @unique
+  id                Int                     @id @default(autoincrement())
+  /// El único identificador que sale del servidor.
+  publicId          String                  @unique @default(dbgenerated("gen_random_uuid()")) @map("idPublico") @db.Uuid
+  email             String                  @unique
   password          String
   name              String?
   role              Rol
-  createdAt         DateTime             @default(now())
-  updatedAt         DateTime             @updatedAt
-  tokenVersion      Int                  @default(0)
-  totpEnabled       Boolean              @default(false)
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  tokenVersion      Int                     @default(0)
+  totpEnabled       Boolean                 @default(false)
   totpSecret        String?
   stageSlug         String?
   codigosRespaldo   CodigoRespaldoTotp[]
@@ -28,12 +30,13 @@ model Usuario {
   sesionesRefresco  SesionRefresco[]
   datosRegistrado   DatosRegistrado?
   /// Identificador fijo de la cuenta de Google. Solo cuentas MEMBER.
-  googleSub         String?              @unique
+  googleSub         String?                 @unique
   integrantes       Integrante[]
   listasGuardadas   ListaAsistencia[]
   asistencias       Asistencia[]
   verificacion      VerificacionIdentidad?  @relation("titular")
   verificaciones    VerificacionIdentidad[] @relation("decididaPor")
+  ajustesUniformes  AjustesUniformes[]
 
   @@index([stageSlug])
   @@map("usuarios")
@@ -128,6 +131,8 @@ model DatosRegistrado {
 /// Cada persona que va al batallón: un hijo o hija, o el propio titular de la cuenta.
 model Integrante {
   id                    Int          @id @default(autoincrement())
+  /// El único identificador que sale del servidor.
+  publicId              String       @unique @default(dbgenerated("gen_random_uuid()")) @map("idPublico") @db.Uuid
   userId                Int
   /// Igual a userId si es el propio titular; null si es un hijo. Único: uno solo por cuenta.
   titularId             Int?         @unique
@@ -207,6 +212,18 @@ model Asistencia {
   @@map("asistencias")
 }
 
+/// Fila única (id 1): lo que ven las familias en Uniformes. Sin fila = deshabilitada.
+model AjustesUniformes {
+  id             Int      @id @default(1)
+  enabled        Boolean  @default(false) @map("habilitada")
+  text           String   @default("") @map("texto")
+  updatedById    Int?     @map("actualizadoPorId")
+  updatedAt      DateTime @updatedAt @map("actualizadoEn")
+  actualizadoPor Usuario? @relation(fields: [updatedById], references: [id], onDelete: SetNull)
+
+  @@map("ajustes_uniformes")
+}
+
 model SesionRefresco {
   id        String    @id @default(cuid())
   userId    Int
@@ -234,6 +251,8 @@ model JtiAccesoRevocado {
 
 model Publicacion {
   id        Int                 @id @default(autoincrement())
+  /// El único identificador que sale del servidor.
+  publicId  String              @unique @default(dbgenerated("gen_random_uuid()")) @map("idPublico") @db.Uuid
   title     String              @map("titulo")
   content   String              @map("contenido")
   published Boolean             @default(true) @map("publicada")
@@ -268,6 +287,8 @@ model ImagenPublicacion {
 
 model ImagenGaleria {
   id        Int      @id @default(autoincrement())
+  /// El único identificador que sale del servidor.
+  publicId  String   @unique @default(dbgenerated("gen_random_uuid()")) @map("idPublico") @db.Uuid
   imageUrl  String
   caption   String?
   order     Int      @default(0)
@@ -279,6 +300,8 @@ model ImagenGaleria {
 
 model ImagenGaleriaEtapa {
   id        Int      @id @default(autoincrement())
+  /// El único identificador que sale del servidor.
+  publicId  String   @unique @default(dbgenerated("gen_random_uuid()")) @map("idPublico") @db.Uuid
   imageUrl  String
   caption   String?
   order     Int      @default(0)
@@ -291,6 +314,8 @@ model ImagenGaleriaEtapa {
 
 model Evento {
   id          Int      @id @default(autoincrement())
+  /// El único identificador que sale del servidor.
+  publicId    String   @unique @default(dbgenerated("gen_random_uuid()")) @map("idPublico") @db.Uuid
   title       String
   description String
   imageUrl    String?
@@ -344,4 +369,6 @@ enum Rol {
   EDITOR
   COORDINATOR
   MEMBER
+  /// Encargado de uniformes: solo ve su pantalla.
+  UNIFORMS
 }

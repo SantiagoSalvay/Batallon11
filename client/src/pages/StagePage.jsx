@@ -10,7 +10,7 @@ import StageContactSection from '../components/StageContactSection.jsx';
 import BackLink from '../components/BackLink.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import Seo from '../components/Seo.jsx';
-import StageStepIndicator from '../components/StageStepIndicator.jsx';
+import StageStepIndicator, { StageNeighbors } from '../components/StageStepIndicator.jsx';
 import { logoForStage, glowColorForStage } from '../lib/stageAssets.js';
 import { localStageBySlug } from '../lib/stages.js';
 import { SITE_URL } from '../lib/seo.js';
@@ -97,7 +97,7 @@ export default function StagePage() {
             initial={{ y: 24, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-            className="mt-6 flex items-center gap-4 sm:mt-10 sm:gap-10"
+            className="mt-4 flex flex-col items-start gap-4 sm:mt-8 sm:flex-row sm:items-center sm:gap-10"
           >
             {logo && (
               <img
@@ -114,12 +114,13 @@ export default function StagePage() {
                 {stage.name}
               </h1>
               {stage.motto && (
-                <p className="mt-2 text-base text-white/85 sm:text-xl">
+                <p className="mt-2 text-base text-white/90 sm:text-xl">
                   {stage.motto}
                 </p>
               )}
             </div>
           </motion.div>
+          <StageNeighbors slug={slug} />
         </div>
       </section>
 
@@ -133,7 +134,7 @@ export default function StagePage() {
           compact
           maxItems={4}
           viewAllLink={`/etapas/${slug}/publicaciones`}
-          viewAllThreshold={4}
+          viewAllThreshold={3}
           viewAllLabel="Ver más publicaciones"
           animate={false}
         />
@@ -143,9 +144,9 @@ export default function StagePage() {
         <Gallery
           title={`Galería de ${displayStage.name}`}
           images={gallery}
-          carousel
+          maxItems={8}
           viewAllLink={`/etapas/${slug}/galeria`}
-          viewAllThreshold={4}
+          viewAllThreshold={8}
           viewAllLabel="Ver más fotos"
           animate={false}
         />

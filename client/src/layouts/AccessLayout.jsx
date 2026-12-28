@@ -9,6 +9,7 @@ import {
   useTransform,
 } from 'framer-motion';
 import { BRAND_LOGO } from '../lib/stageAssets.js';
+import { useAccessCallback } from '../lib/useAccessCallback.js';
 import { DURATION, EASE_IN_OUT, fadeUp, stagger } from '../lib/motion.js';
 import Rio from '../components/Rio.jsx';
 import Login from '../pages/Login.jsx';
@@ -37,6 +38,13 @@ export default function AccessLayout() {
   const isDesktop = useIsDesktop();
   const reducedMotion = useReducedMotion();
   const formRef = useRef(null);
+
+  // Se pide acá y no en cada formulario: durante el cruce sigue siendo el mismo.
+  const { callback, renew } = useAccessCallback();
+  useEffect(() => {
+    // Si falla, el formulario lo vuelve a pedir al enviar.
+    if (!callback) renew().catch(() => {});
+  }, [callback, renew]);
 
   // Todo el cruce sale de un solo valor (0 = ingreso, 1 = registro): se puede dar vuelta en cualquier punto.
   const side = useMotionValue(isRegister ? 1 : 0);

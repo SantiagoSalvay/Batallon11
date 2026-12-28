@@ -19,7 +19,7 @@
         {
           "cookieTable": true
         },
-        "La cookie de seguridad y la preferencia de modo claro u oscuro se guardan desde la primera visita. Las de sesión aparecen solo si iniciás sesión, y se borran cuando la cerrás."
+        "La cookie de seguridad y la preferencia de modo claro u oscuro se guardan desde la primera visita. Al abrir \"Entrar\" o \"Registrarse\" se guarda b11_callback, que recuerda por 30 minutos a qué página volver después de entrar. Las de sesión aparecen solo si iniciás sesión, y se borran cuando la cerrás."
       ]
     },
     {
@@ -41,7 +41,7 @@
       "title": "Si entrás con Google",
       "blocks": [
         "El botón para entrar con Google no carga nada de Google. Recién cuando lo tocás, tu navegador va a la página de Google, que recibe tu dirección IP y datos de tu navegador, y usa sus propias cookies.",
-        "Para que esa ida y vuelta sea segura, este sitio guarda la cookie b11_google, que vence a los 10 minutos. Es necesaria para ese ingreso y no se crea si no tocás el botón. Por eso el aviso de cookies no pregunta por ella.",
+        "Para que esa ida y vuelta sea segura, este sitio guarda la cookie b11_google, que vence a los 10 minutos y puede recordar también a qué página volver. Es necesaria para ese ingreso y no se crea si no tocás el botón. Por eso el aviso de cookies no pregunta por ella.",
         "Aceptar o rechazar el mapa no cambia nada de esto. Si preferís no usar Google, podés registrarte y entrar con tu email.",
         "La planilla de Google que puede usar la administración es otra cosa: no guarda cookies ni conecta tu navegador con Google."
       ]

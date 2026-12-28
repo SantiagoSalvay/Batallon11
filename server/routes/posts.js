@@ -14,6 +14,9 @@ const { uploadLimiter } = require('../middleware/uploadLimiter');
 const { validateBody } = require('../middleware/validateRequest');
 const { postBodySchema, postBodyUpdateSchema } = require('../schemas/contentSchemas');
 const { MAX_POST_IMAGES } = require('../utils/publicacionApi');
+const { publicIdParam } = require('../utils/publicId');
+
+router.param('id', publicIdParam('Post no encontrado'));
 
 router.get('/', attachUserOptional, listPosts);
 router.get('/:id', attachUserOptional, getPost);

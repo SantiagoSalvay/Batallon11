@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
-import { Download, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import { Download, X, ZoomIn, ZoomOut } from 'lucide-react';
 import { useEscape } from '../lib/useEscape.js';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 
 const toolbarButtonClass =
-  'grid h-10 w-10 place-items-center rounded-md text-white/90 drop-shadow-[0_1px_4px_rgba(0,0,0,0.85)] transition hover:bg-black/25 hover:text-white focus:outline-none focus:ring-2 focus:ring-white/60';
+  'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-md text-xs font-semibold text-white transition-colors hover:bg-white/15 focus-visible:!outline-sol focus-visible:!outline-offset-[-3px]';
 
 function imageFileName(src) {
   try {
@@ -43,84 +43,16 @@ export default function ZoomableImage({
   alt = '',
   imageKey,
   className = '',
-  imageClassName = '',
   onClose,
   caption,
-  children,
 }) {
   useEscape(onClose);
-  const containerRef = useRef(null);
-  const imageRef = useRef(null);
-  const [imageBox, setImageBox] = useState(null);
+  const closeRef = useRef(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const downloadName = imageDownloadName(src, caption);
 
-  const measureImage = () => {
-    const container = containerRef.current;
-    const image = imageRef.current;
-    if (!container || !image) return;
-
-    const containerRect = container.getBoundingClientRect();
-    const imageRect = image.getBoundingClientRect();
-    if (!imageRect.width || !imageRect.height) return;
-
-    setImageBox({
-      left: imageRect.left - containerRect.left,
-      top: imageRect.top - containerRect.top,
-      width: imageRect.width,
-      height: imageRect.height,
-    });
-  };
-
-  const scheduleMeasure = () => {
-    measureImage();
-    window.requestAnimationFrame(() => {
-      measureImage();
-      window.requestAnimationFrame(measureImage);
-    });
-    window.setTimeout(measureImage, 120);
-  };
-
-  useEffect(() => {
-    setImageBox(null);
-
-    const container = containerRef.current;
-    const image = imageRef.current;
-    if (!container) return undefined;
-
-    let frameOne = 0;
-    let frameTwo = 0;
-    const runMeasure = () => {
-      measureImage();
-      frameOne = window.requestAnimationFrame(() => {
-        measureImage();
-        frameTwo = window.requestAnimationFrame(measureImage);
-      });
-    };
-    const timer = window.setTimeout(runMeasure, 120);
-
-    runMeasure();
-    const observer = new ResizeObserver(runMeasure);
-    observer.observe(container);
-    if (image) observer.observe(image);
-    window.addEventListener('resize', runMeasure);
-
-    return () => {
-      observer.disconnect();
-      window.cancelAnimationFrame(frameOne);
-      window.cancelAnimationFrame(frameTwo);
-      window.clearTimeout(timer);
-      window.removeEventListener('resize', runMeasure);
-    };
-  }, [src]);
-
-  const controlsStyle = imageBox
-    ? {
-        left: `${imageBox.left + 8}px`,
-        top: `${imageBox.top + 8}px`,
-        right: `calc(100% - ${imageBox.left + imageBox.width - 8}px)`,
-      }
-    : { left: 8, right: 8, top: 8 };
+  // No con autoFocus: al pasar de foto el visor se rehace y le sacaría el foco a "Siguiente".
+  useEffect(() => closeRef.current?.focus(), []);
 
   const handleDownload = async (event) => {
     event.stopPropagation();
@@ -148,20 +80,8 @@ export default function ZoomableImage({
     }
   };
 
-  const captionStyle = imageBox
-    ? {
-        left: `${imageBox.left}px`,
-        top: `${imageBox.top + imageBox.height}px`,
-        width: `${imageBox.width}px`,
-      }
-    : { left: 0, right: 0, bottom: 0 };
-
   return (
-    <div
-      ref={containerRef}
-      className={`relative overflow-visible bg-transparent ${className}`}
-      onClick={(event) => event.stopPropagation()}
-    >
+    <div className={`flex flex-col ${className}`} onClick={(event) => event.stopPropagation()}>
       <TransformWrapper
         key={imageKey || src}
         initialScale={1}
@@ -175,97 +95,48 @@ export default function ZoomableImage({
         doubleClick={{ mode: 'toggle', step: 1.4 }}
         panning={{ velocityDisabled: true }}
       >
-        {({ zoomIn, zoomOut, resetTransform }) => (
+        {({ zoomIn, zoomOut }) => (
           <>
-            <div
-              className="pointer-events-none absolute z-20 flex items-center justify-between"
-              style={controlsStyle}
-            >
-              {onClose ? (
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className={`${toolbarButtonClass} pointer-events-auto`}
-                  title="Cerrar"
-                  aria-label="Cerrar imagen"
-                >
-                  <X className="h-5 w-5" strokeWidth={2.1} />
-                </button>
-              ) : (
-                <div className="h-10 w-10" />
-              )}
-
-              <div className="pointer-events-auto flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => zoomOut(0.3)}
-                  className={toolbarButtonClass}
-                  title="Alejar"
-                  aria-label="Alejar imagen"
-                >
-                  <Minus className="h-5 w-5" strokeWidth={2.1} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => resetTransform()}
-                  className={toolbarButtonClass}
-                  title="Restablecer"
-                  aria-label="Restablecer zoom"
-                >
-                  <RotateCcw className="h-5 w-5" strokeWidth={2.1} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => zoomIn(0.3)}
-                  className={toolbarButtonClass}
-                  title="Acercar"
-                  aria-label="Acercar imagen"
-                >
-                  <Plus className="h-5 w-5" strokeWidth={2.1} />
-                </button>
-                <button
-                  type="button"
-                  onClick={handleDownload}
-                  disabled={isDownloading}
-                  className={`${toolbarButtonClass} disabled:cursor-wait disabled:opacity-60`}
-                  title="Descargar"
-                  aria-label="Descargar imagen"
-                >
-                  <Download className="h-5 w-5" strokeWidth={2.1} />
-                </button>
-              </div>
+            <div className="mb-2 grid w-full max-w-lg shrink-0 grid-cols-4 gap-1 self-center rounded-md bg-petrol-950 p-1">
+              <button ref={closeRef} type="button" onClick={onClose} className={toolbarButtonClass}>
+                <X className="h-6 w-6" aria-hidden="true" />
+                Cerrar
+              </button>
+              <button type="button" onClick={() => zoomIn(0.6)} className={toolbarButtonClass}>
+                <ZoomIn className="h-6 w-6" aria-hidden="true" />
+                Agrandar
+              </button>
+              <button type="button" onClick={() => zoomOut(0.6)} className={toolbarButtonClass}>
+                <ZoomOut className="h-6 w-6" aria-hidden="true" />
+                Achicar
+              </button>
+              <button
+                type="button"
+                onClick={handleDownload}
+                disabled={isDownloading}
+                className={`${toolbarButtonClass} disabled:cursor-wait disabled:opacity-60`}
+              >
+                <Download className="h-6 w-6" aria-hidden="true" />
+                Guardar
+              </button>
             </div>
 
-            <TransformComponent
-              wrapperStyle={{ width: '100%', height: '100%' }}
-              contentStyle={{
-                width: '100%',
-                height: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <img
-                ref={imageRef}
-                src={src}
-                alt={alt}
-                draggable={false}
-                onLoad={scheduleMeasure}
-                className={`max-h-full max-w-full select-none object-contain ${imageClassName}`}
-              />
-            </TransformComponent>
-
-            {imageBox && (typeof children === 'function' ? children(imageBox) : children)}
-
-            {caption && (
-              <div
-                className="pointer-events-none absolute z-20 -translate-y-full px-4 pb-2 pt-10 text-center text-sm font-semibold text-white drop-shadow-[0_1px_4px_rgba(0,0,0,0.9)]"
-                style={captionStyle}
+            <div className="min-h-0 flex-1">
+              <TransformComponent
+                wrapperStyle={{ width: '100%', height: '100%' }}
+                contentStyle={{
+                  width: '100%',
+                  height: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
               >
-                {caption}
-              </div>
-            )}
+                <img src={src} alt={alt} draggable={false} className="max-h-full max-w-full select-none object-contain" />
+              </TransformComponent>
+            </div>
+
+            {caption && <p className="shrink-0 px-2 pt-2 text-center font-semibold text-white">{caption}</p>}
           </>
         )}
       </TransformWrapper>

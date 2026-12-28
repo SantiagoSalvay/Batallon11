@@ -187,7 +187,16 @@ export default function VerificationDetail({ id, onClose, onDecided }) {
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
-                      decide('retry', { reason }, `Se le pidió otra foto a ${name}. La anterior se borró.`);
+                      if (busy) return;
+                      setToConfirm({
+                        title: `¿Pedirle otra foto a ${name}?`,
+                        text: 'La foto que mandó se borra y la familia ve que tiene que mandar otra.',
+                        confirmLabel: 'Sí, pedir otra',
+                        busyLabel: 'Guardando…',
+                        cancelLabel: 'Seguir mirando',
+                        safe: true,
+                        run: () => decide('retry', { reason }, `Se le pidió otra foto a ${name}. La anterior se borró.`),
+                      });
                     }}
                     className="mt-6 flex flex-col gap-3 border-t border-slate-200 pt-4 sm:flex-row sm:items-end"
                   >

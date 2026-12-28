@@ -10,7 +10,7 @@ import { pageSeo } from '../lib/seoPages.js';
 export default function GalleryPage() {
   const [images, setImages] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -19,7 +19,7 @@ export default function GalleryPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    setError(null);
+    setError(false);
 
     Promise.allSettled(
       LOCAL_STAGES.map((stage) => api.get(`/stages/${stage.slug}/gallery`))
@@ -30,7 +30,7 @@ export default function GalleryPage() {
           result.status === 'fulfilled' ? result.value.data : []
         );
         if (all.length === 0 && results.every((r) => r.status === 'rejected')) {
-          setError('No se pudieron cargar las fotos.');
+          setError(true);
         }
         setImages(all);
       })
@@ -47,7 +47,7 @@ export default function GalleryPage() {
 
   if (loading) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-papel pt-24 text-slate-500">
+      <div className="grid min-h-[60vh] place-items-center bg-papel pt-24 text-slate-700">
         {seo}
         <p role="status">Cargando…</p>
       </div>
@@ -59,7 +59,7 @@ export default function GalleryPage() {
       {seo}
       <PageBand back="/" backLabel="Volver al inicio" title="Galería de nuestro batallón" />
       {error ? (
-        <div className="container-app py-8 text-sm text-red-700">{error}</div>
+        <div className="container-app py-8"><p role="alert" className="panel-aviso panel-aviso-error">No se pudieron cargar las fotos. Revisá la conexión a internet y volvé a entrar en un rato.</p></div>
       ) : (
         <Gallery images={images} hideHeader />
       )}

@@ -42,7 +42,7 @@ export function PhotoConsent({ person, onChanged }) {
           type="button"
           onClick={toggle}
           aria-disabled={busy}
-          className="min-h-11 text-left font-bold text-petrol-900 underline underline-offset-4"
+          className="min-h-12 text-left font-bold text-petrol-900 underline underline-offset-4"
         >
           {granted ? 'Retirar la autorización' : 'Autorizar fotos'}
           <span className="sr-only"> de {person.firstName}</span>
@@ -99,7 +99,7 @@ export default function PersonCard({ person, onEdit, onHealth, onDeleteHealth, o
 
       {person.approved === false && (
         <p className="mt-4 text-sm text-slate-700">
-          Los coordinadores todavía no lo ven: falta que verifiquemos tu identidad.
+          Los coordinadores todavía no lo ven: falta que el batallón revise tu DNI.
         </p>
       )}
 
@@ -114,7 +114,7 @@ export default function PersonCard({ person, onEdit, onHealth, onDeleteHealth, o
               <button
                 type="button"
                 onClick={onHealth}
-                className="min-h-11 text-left font-bold text-petrol-900 underline underline-offset-4"
+                className="min-h-12 text-left font-bold text-petrol-900 underline underline-offset-4"
               >
                 Ver o corregir la ficha<span className="sr-only"> de {name}</span>
               </button>
@@ -122,7 +122,7 @@ export default function PersonCard({ person, onEdit, onHealth, onDeleteHealth, o
             <button
               type="button"
               onClick={onDeleteHealth}
-              className="min-h-11 text-left font-bold text-petrol-900 underline underline-offset-4"
+              className="min-h-12 text-left font-bold text-petrol-900 underline underline-offset-4"
             >
               Retirar el permiso y borrarla<span className="sr-only">: ficha de salud de {name}</span>
             </button>

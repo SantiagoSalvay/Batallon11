@@ -8,6 +8,8 @@ process.env.JWT_SECRET = 'x'.repeat(40);
 process.env.TOTP_ENCRYPTION_KEY = 'k'.repeat(40);
 process.env.CLIENT_URL = 'https://sitio.example.com/,https://otro.example.com';
 
+const { publicIdOf } = require('../testing/publicIds');
+
 let users;
 let used;
 const uniqueError = () => Object.assign(new Error('Unique constraint'), { code: 'P2002' });
@@ -17,7 +19,8 @@ globalThis.__batallonPrisma = {
     findUnique: vi.fn(async ({ where }) => users.find((u) => matches(u, where)) ?? null),
     create: vi.fn(async ({ data }) => {
       if (users.some((u) => u.email === data.email || u.googleSub === data.googleSub)) throw uniqueError();
-      const user = { id: 100 + users.length, tokenVersion: 0, totpEnabled: false, ...data };
+      const id = 100 + users.length;
+      const user = { id, publicId: publicIdOf(id), tokenVersion: 0, totpEnabled: false, ...data };
       users.push(user);
       return user;
     }),
@@ -30,7 +33,7 @@ globalThis.__batallonPrisma = {
   },
   sesionRefresco: { create: vi.fn(async () => {}), deleteMany: async () => {} },
   jtiAccesoRevocado: {
-    findUnique: async () => null,
+    findUnique: async ({ where }) => (used.has(where.jti) ? where : null),
     deleteMany: async () => {},
     create: async ({ data }) => {
       if (used.has(data.jti)) throw uniqueError();
@@ -51,9 +54,10 @@ const keyPair = () => crypto.generateKeyPairSync('rsa', { modulusLength: 2048 })
 const googleKey = keyPair();
 const otherKey = keyPair();
 
-const member = { id: 1, email: 'ana@example.com', name: 'Ana', role: 'MEMBER', tokenVersion: 0, totpEnabled: false, googleSub: null };
-const other = { ...member, id: 2, email: 'otra@example.com' };
-const admin = { ...member, id: 3, email: 'jefa@example.com', role: 'ADMIN' };
+const member = { id: 1, publicId: publicIdOf(1), email: 'ana@example.com', name: 'Ana', role: 'MEMBER', tokenVersion: 0, totpEnabled: false, googleSub: null };
+const other = { ...member, id: 2, publicId: publicIdOf(2), email: 'otra@example.com' };
+const admin = { ...member, id: 3, publicId: publicIdOf(3), email: 'jefa@example.com', role: 'ADMIN' };
+const uniforms = { ...member, id: 4, publicId: publicIdOf(4), email: 'ropa@example.com', role: 'UNIFORMS' };
 
 let server;
 let base;
@@ -118,8 +122,12 @@ function browser(user) {
   return {
     jar,
     send,
-    async start(intent = 'login') {
-      const res = await send('/google/start', { body: { intent } });
+    async open(to) {
+      const res = await send('/callback', { body: { to } });
+      return (await res.json()).callback;
+    },
+    async start(intent = 'login', callback) {
+      const res = await send('/google/start', { body: { intent, callback } });
       const query = new URL((await res.json()).url).searchParams;
       google.nonce = query.get('nonce');
       return query;
@@ -129,8 +137,8 @@ function browser(user) {
       expect(res.status).toBe(303);
       return res.headers.get('location');
     },
-    async run(intent) {
-      const query = await this.start(intent);
+    async run(intent, callback) {
+      const query = await this.start(intent, callback);
       return this.back({ state: query.get('state'), code: 'codigo' });
     },
   };
@@ -155,7 +163,7 @@ beforeEach(() => {
   google = { claims: {}, key: googleKey };
   tokenRequest = null;
   used = new Set();
-  users = [member, other, admin].map((u) => ({ ...u }));
+  users = [member, other, admin, uniforms].map((u) => ({ ...u }));
   logs = [];
   vi.stubGlobal('fetch', fakeGoogle);
   for (const m of ['log', 'warn', 'error']) {
@@ -209,7 +217,7 @@ test('ingreso: sesión Strict igual que la del login, sin datos personales en el
   users[0].googleSub = 'google-123';
   const b = browser();
   expect(await b.run()).toBe('/mi-familia');
-  expect(verifyAccessToken(b.jar.get('b11_access').value).sub).toBe(1);
+  expect(verifyAccessToken(b.jar.get('b11_access').value).sub).toBe(publicIdOf(1));
   for (const name of ['b11_access', 'b11_refresh', 'b11_csrf']) {
     expect(b.jar.get(name).line).toContain('SameSite=Strict');
   }
@@ -296,6 +304,45 @@ test('cuentas del equipo: rechazadas por sub, por email y por dominio', async ()
   expect(db.sesionRefresco.create).not.toHaveBeenCalled();
 });
 
+test('el encargado de uniformes no entra con Google', async () => {
+  google.claims = { email: 'ropa@example.com' };
+  expect(await browser().run()).toBe('/iniciar-sesion?google=equipo');
+  google = { key: googleKey, claims: { email: 'uniformes@batallon11.com' } };
+  expect(await browser().run()).toBe('/iniciar-sesion?google=equipo');
+  users[3].googleSub = 'google-123';
+  google = { key: googleKey, claims: {} };
+  const b = browser();
+  expect(await b.run('login', await b.open('/admin/uniformes'))).toBe('/iniciar-sesion?google=equipo');
+  expect(db.sesionRefresco.create).not.toHaveBeenCalled();
+});
+
+describe('vuelve a la página que se quería abrir', () => {
+  test.each([
+    ['/mi-familia/uniformes', '/mi-familia/uniformes'],
+    ['/admin/registrados', '/mi-familia'],
+    ['//malo.example.com', '/mi-familia'],
+  ])('%s termina en %s', async (to, expected) => {
+    users[0].googleSub = 'google-123';
+    const b = browser();
+    const callback = await b.open(to);
+    expect(await b.run('login', callback)).toBe(expected);
+    expect(logs.join('\n')).not.toContain(callback);
+  });
+
+  test('también en una cuenta nueva, y no con el identificador de otro navegador', async () => {
+    const b = browser();
+    expect(await b.run('login', await b.open('/mi-familia/campamentos'))).toBe('/mi-familia/campamentos');
+    const c = browser();
+    await c.open('/mi-familia/campamentos');
+    expect(await c.run('login', await browser().open('/mi-familia/campamentos'))).toBe('/mi-familia');
+  });
+
+  test('vincular no cambia: vuelve a Mi familia con el aviso', async () => {
+    const b = browser(users[0]);
+    expect(await b.run('link', await b.open('/mi-familia/uniformes'))).toBe('/mi-familia?google=vinculada');
+  });
+});
+
 test('email que ya tiene cuenta: no se une ni se entra', async () => {
   google.claims = { email: 'Ana@Example.com' };
   const b = browser();
@@ -376,7 +423,8 @@ describe('vincular', () => {
     const b = browser(users[0]);
     const query = await b.start('link');
     // Como en producción: la sesión nueva es Strict y no viaja en la vuelta.
-    const res = await b.send('/login', { body: { email: users[1].email, password: 'Clave-Inventada-77' } });
+    const credentials = { email: users[1].email, password: 'Clave-Inventada-77', callback: await b.open() };
+    const res = await b.send('/login', { body: credentials });
     expect(res.status).toBe(200);
     expect(b.jar.get('b11_access').strict).toBe(true);
     expect(await b.back({ state: query.get('state'), code: 'c' })).toBe('/iniciar-sesion?google=error');

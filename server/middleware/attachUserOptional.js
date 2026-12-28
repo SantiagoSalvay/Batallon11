@@ -15,8 +15,8 @@ async function attachUserOptional(req, res, next) {
     if (revoked) return next();
 
     const user = await prisma.usuario.findUnique({
-      where: { id: payload.sub },
-      select: { id: true, email: true, role: true, name: true, stageSlug: true, tokenVersion: true },
+      where: { publicId: payload.sub },
+      select: { id: true, publicId: true, email: true, role: true, name: true, stageSlug: true, tokenVersion: true },
     });
 
     if (user && user.tokenVersion === payload.tv) {

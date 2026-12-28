@@ -26,6 +26,13 @@ async function syncUsersFromEnv(env = process.env) {
     ...COORDINATORS.map(([email, stageSlug, name, key]) => ({
       email, name, role: 'COORDINATOR', stageSlug, key,
     })),
+    {
+      email: 'uniformes@batallon11.com',
+      name: 'Encargado de uniformes',
+      role: 'UNIFORMS',
+      stageSlug: null,
+      key: 'COORD_UNIFORMES_PASSWORD',
+    },
   ];
 
   for (const { key, email: rawEmail, ...data } of accounts) {

@@ -16,7 +16,7 @@ function MemberLink({ member, className = '' }) {
     <Link
       to={`?ficha=${member.id}`}
       data-ficha={member.id}
-      className={`inline-flex min-h-11 items-center font-bold text-petrol-600 underline underline-offset-4 [overflow-wrap:anywhere] ${className}`}
+      className={`inline-flex min-h-12 items-center font-bold text-petrol-600 underline underline-offset-4 [overflow-wrap:anywhere] ${className}`}
     >
       {member.firstName} {member.lastName}
     </Link>

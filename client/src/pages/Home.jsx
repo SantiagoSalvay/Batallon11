@@ -16,7 +16,8 @@ import { eventsLd, pageSeo } from '../lib/seoPages.js';
 
 export default function Home() {
   const location = useLocation();
-  const [events, setEvents] = useState([]);
+  const [events, setEvents] = useState(null);
+  const [eventsFailed, setEventsFailed] = useState(false);
   const [posts, setPosts] = useState([]);
   const [stageGalleryImages, setStageGalleryImages] = useState([]);
 
@@ -45,6 +46,7 @@ export default function Home() {
       if (cancelled) return;
       const [e, g, p] = results;
       if (e.status === 'fulfilled' && Array.isArray(e.value.data)) setEvents(e.value.data);
+      else setEventsFailed(true);
       if (g.status === 'fulfilled' && Array.isArray(g.value.data)) setStageGalleryImages(g.value.data);
       if (p.status === 'fulfilled' && Array.isArray(p.value.data)) setPosts(p.value.data);
     });
@@ -57,7 +59,7 @@ export default function Home() {
 
   return (
     <>
-      <Seo {...seo} jsonLd={[...seo.jsonLd, ...eventsLd(events, SITE_URL)]} />
+      <Seo {...seo} jsonLd={[...seo.jsonLd, ...eventsLd(events ?? [], SITE_URL)]} />
       <Hero />
       <AboutSection />
       <StagesGrid stages={LOCAL_STAGES} />
@@ -68,10 +70,10 @@ export default function Home() {
           compact
           maxItems={6}
           viewAllLink="/publicaciones"
-          viewAllThreshold={6}
+          viewAllThreshold={3}
         />
       )}
-      <EventsSection events={events} />
+      <EventsSection events={events} failed={eventsFailed} />
       {stageGalleryImages.length > 0 && (
         <Gallery
           title="Galería de nuestro batallón"

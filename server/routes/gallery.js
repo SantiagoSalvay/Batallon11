@@ -11,6 +11,9 @@ const { processUploadedImages, tagUploadKind } = require('../middleware/processI
 const { uploadLimiter } = require('../middleware/uploadLimiter');
 const { validateBody } = require('../middleware/validateRequest');
 const { galleryImageSchema } = require('../schemas/contentSchemas');
+const { publicIdParam } = require('../utils/publicId');
+
+router.param('id', publicIdParam('Imagen no encontrada'));
 
 router.get('/', listImages);
 router.post(

@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const { isValidStageSlug } = require('../lib/stages');
 const { today } = require('../utils/age');
+const { isPublicId } = require('../utils/publicId');
 
 const DATE_ERROR = 'La fecha no es válida.';
 const MONTH_ERROR = 'El mes no es válido.';
@@ -34,7 +35,7 @@ const attendanceSaveSchema = z.object({
   entries: z
     .array(
       z.object({
-        id: z.int(LIST_ERROR).min(1, LIST_ERROR).max(MAX_INT, LIST_ERROR),
+        id: z.custom(isPublicId, LIST_ERROR),
         // null = sin registro ese día; solo al corregir una lista ya tomada.
         present: z.boolean(MARK_ERROR).nullable(),
       }),

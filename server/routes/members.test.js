@@ -6,11 +6,13 @@ process.env.TOTP_ENCRYPTION_KEY = 'k'.repeat(40);
 
 const { encrypt } = require('../utils/cryptoAtRest');
 const { signAccessToken } = require('../utils/tokens');
+const { publicIdOf, numericIds } = require('../testing/publicIds');
 const sheets = require('../utils/sheets');
 
 const STAFF = { ADMIN: 1, EDITOR: 2, COORDINATOR: 3 };
 const account = (id, role) => ({
   id,
+  publicId: publicIdOf(id),
   role,
   email: `u${id}@example.com`,
   name: 'Lucía',
@@ -22,6 +24,7 @@ const account = (id, role) => ({
 });
 const child = {
   id: 70,
+  publicId: publicIdOf(70),
   titularId: null,
   firstName: 'Bruno',
   lastName: 'Pérez',
@@ -62,6 +65,7 @@ const memberRow = {
   },
 };
 let users;
+const MEMBER = `members/${publicIdOf(10)}`;
 
 // Como Prisma: devuelve solo lo pedido en select.
 function pick(row, select) {
@@ -72,9 +76,9 @@ function pick(row, select) {
   );
 }
 const usuario = {
-  findUnique: vi.fn(async ({ where, select }) => pick(users.find((u) => u.id === where.id), select)),
+  findUnique: vi.fn(async ({ where, select }) => pick(users.find((u) => u.publicId === where.publicId), select)),
   findFirst: vi.fn(async ({ where, select }) =>
-    pick(users.find((u) => u.id === where.id && u.role === where.role), select)
+    pick(users.find((u) => u.publicId === where.publicId && u.role === where.role), select)
   ),
   findMany: vi.fn(async ({ where, select }) =>
     users.filter((u) => u.role === where.role).map((u) => pick(u, select))
@@ -89,14 +93,14 @@ const usuario = {
 };
 const datosRegistrado = {
   updateMany: vi.fn(async ({ where, data }) => {
-    const user = users.find((u) => u.id === where.userId && u.role === where.usuario.role);
+    const user = users.find((u) => u.publicId === where.usuario.publicId && u.role === where.usuario.role);
     const d = user?.datosRegistrado;
     if (!d?.photoConsentAt || d.photoConsentRevokedAt) return { count: 0 };
     Object.assign(d, data);
     return { count: 1 };
   }),
 };
-const draft = { id: 1, published: false, stageSlug: null, imagenes: [] };
+const draft = { id: 1, publicId: publicIdOf(1), published: false, stageSlug: null, imagenes: [] };
 const publicacion = { findUnique: vi.fn(async () => draft), findMany: vi.fn(async () => [draft]) };
 // Los demás modelos no existen: si un rechazo llegara a un controlador, daría 500 y no 403.
 globalThis.__batallonPrisma = {
@@ -122,16 +126,18 @@ let server;
 let base;
 let logs;
 
-function call(method, path, role, body) {
+async function call(method, path, role, body) {
   const id = STAFF[role] ?? 10;
-  return fetch(`${base}/api/${path}`, {
+  const res = await fetch(`${base}/api/${path}`, {
     method,
     headers: {
       ...(body && { 'Content-Type': 'application/json' }),
-      ...(role && { Cookie: `b11_access=${signAccessToken({ id, tokenVersion: 0 }, `j${id}`)}` }),
+      ...(role && { Cookie: `b11_access=${signAccessToken({ publicId: publicIdOf(id), tokenVersion: 0 }, `j${id}`)}` }),
     },
     body: body && JSON.stringify(body),
   });
+  expect(numericIds(await res.clone().json())).toEqual([]);
+  return res;
 }
 
 beforeAll(async () => {
@@ -161,7 +167,7 @@ describe('un MEMBER no entra al panel', () => {
     router.stack.flatMap(({ route }) =>
       Object.keys(route.methods)
         .filter((m) => m !== 'get' || route.stack.some((l) => l.handle === authRequired))
-        .map((m) => [m.toUpperCase(), `${name}${route.path.replace(':id', '1')}`])
+        .map((m) => [m.toUpperCase(), `${name}${route.path.replace(':id', publicIdOf(1))}`])
     )
   );
 
@@ -176,8 +182,8 @@ describe('un MEMBER no entra al panel', () => {
 
   test('no ve borradores, y el equipo sí', async () => {
     expect((await call('GET', 'posts?drafts=1', 'MEMBER')).status).toBe(403);
-    expect((await call('GET', 'posts/1', 'MEMBER')).status).toBe(404);
-    expect((await call('GET', 'posts/1', 'EDITOR')).status).toBe(200);
+    expect((await call('GET', `posts/${publicIdOf(1)}`, 'MEMBER')).status).toBe(404);
+    expect((await call('GET', `posts/${publicIdOf(1)}`, 'EDITOR')).status).toBe(200);
     expect((await call('GET', 'stage-posts?stageSlug=soles', 'COORDINATOR')).status).toBe(200);
   });
 });
@@ -185,9 +191,9 @@ describe('un MEMBER no entra al panel', () => {
 describe('/api/members', () => {
   test.each([
     ['POST', 'members/search', {}],
-    ['GET', 'members/10'],
-    ['POST', 'members/10/revoke-photo-consent'],
-    ['DELETE', 'members/10'],
+    ['GET', MEMBER],
+    ['POST', `${MEMBER}/revoke-photo-consent`],
+    ['DELETE', MEMBER],
   ])('%s /api/%s es solo para ADMIN', async (method, path, body) => {
     expect((await call(method, path, undefined, body)).status).toBe(401);
     for (const role of ['EDITOR', 'COORDINATOR', 'MEMBER']) {
@@ -205,7 +211,7 @@ describe('/api/members', () => {
     expect(await res.json()).toEqual({
       items: [
         {
-          id: 10,
+          id: publicIdOf(10),
           firstName: 'Lucía',
           lastName: 'Pérez',
           age: expect.any(Number),
@@ -224,7 +230,7 @@ describe('/api/members', () => {
     });
     const query = usuario.findMany.mock.calls[0][0];
     expect(query.select).toEqual({
-      id: true,
+      publicId: true,
       email: true,
       createdAt: true,
       datosRegistrado: {
@@ -246,10 +252,10 @@ describe('/api/members', () => {
   );
 
   test('la ficha descifra el DNI, no trae secretos y audita solo ids', async () => {
-    const res = await call('GET', 'members/10', 'ADMIN');
+    const res = await call('GET', MEMBER, 'ADMIN');
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
-      id: 10,
+      id: publicIdOf(10),
       firstName: 'Lucía',
       lastName: 'Pérez',
       email: 'u10@example.com',
@@ -278,7 +284,7 @@ describe('/api/members', () => {
       },
       children: [
         {
-          id: 70,
+          id: publicIdOf(70),
           firstName: 'Bruno',
           lastName: 'Pérez',
           age: expect.any(Number),
@@ -299,7 +305,7 @@ describe('/api/members', () => {
     const { dniEncrypted } = d;
     memberRow.verificacion = null;
     d.dniEncrypted = 'a.b.c';
-    const res = await call('GET', 'members/10', 'ADMIN');
+    const res = await call('GET', MEMBER, 'ADMIN');
     memberRow.verificacion = verificacion;
     d.dniEncrypted = dniEncrypted;
     expect(res.status).toBe(200);
@@ -314,7 +320,7 @@ describe('/api/members', () => {
     const status = async (days) => {
       const submittedAt = new Date(Date.now() - days * 864e5);
       memberRow.verificacion = { ...verificacion, status: 'EN_REVISION', method: 'FOTO', submittedAt };
-      return (await (await call('GET', 'members/10', 'ADMIN')).json()).identity.status;
+      return (await (await call('GET', MEMBER, 'ADMIN')).json()).identity.status;
     };
     const seen = [await status(29), await status(31)];
     memberRow.verificacion = verificacion;
@@ -325,18 +331,33 @@ describe('/api/members', () => {
     const adult = memberRow.datosRegistrado.birthDate;
     memberRow.datosRegistrado.birthDate = new Date('2014-03-02');
     const list = await (await call('POST', 'members/search', 'ADMIN', {})).json();
-    const card = await (await call('GET', 'members/10', 'ADMIN')).json();
+    const card = await (await call('GET', MEMBER, 'ADMIN')).json();
     memberRow.datosRegistrado.birthDate = adult;
     expect(list.items[0].needsReview).toBe(true);
     expect(card.needsReview).toBe(true);
   });
 
-  test.each(['1', '999', 'abc', '99999999999', '-1'])('la ficha %s da 404', async (id) => {
-    expect((await call('GET', `members/${id}`, 'ADMIN')).status).toBe(404);
+  test.each([publicIdOf(1), publicIdOf(999)])('la cuenta %s, del equipo o inexistente, da 404', async (id) => {
+    for (const [method, path] of [['GET', ''], ['POST', '/revoke-photo-consent']]) {
+      const res = await call(method, `members/${id}${path}`, 'ADMIN');
+      expect([res.status, await res.json()]).toEqual([404, { message: 'Registrado no encontrado' }]);
+    }
+  });
+
+  test.each(['10', 'abc', '99999999999', '-1'])('el identificador %s da 404 sin ir a la base', async (id) => {
+    for (const [method, path] of [['GET', ''], ['POST', '/revoke-photo-consent'], ['DELETE', '']]) {
+      const res = await call(method, `members/${id}${path}`, 'ADMIN');
+      expect([res.status, await res.json()]).toEqual([404, { message: 'Registrado no encontrado' }]);
+    }
+    // La única búsqueda es la de la sesión de quien pide.
+    expect(usuario.findUnique).toHaveBeenCalledTimes(3);
+    expect(usuario.findFirst).not.toHaveBeenCalled();
+    expect(datosRegistrado.updateMany).not.toHaveBeenCalled();
+    expect(usuario.deleteMany).not.toHaveBeenCalled();
   });
 
   test('retirar el permiso de fotos: guarda la primera fecha y audita solo ids', async () => {
-    const path = 'members/10/revoke-photo-consent';
+    const path = `${MEMBER}/revoke-photo-consent`;
     memberRow.datosRegistrado.photoConsentAt = new Date('2026-01-02T03:04:05Z');
     const first = await call('POST', path, 'ADMIN');
     expect(first.status).toBe(200);
@@ -355,25 +376,21 @@ describe('/api/members', () => {
   });
 
   test('retirar un permiso que nunca se dio es 409', async () => {
-    const res = await call('POST', 'members/10/revoke-photo-consent', 'ADMIN');
+    const res = await call('POST', `${MEMBER}/revoke-photo-consent`, 'ADMIN');
     expect(res.status).toBe(409);
     expect((await res.json()).message).toBeTruthy();
     expect(memberRow.datosRegistrado.photoConsentRevokedAt).toBeNull();
   });
 
-  test.each(['1', '999', 'abc'])('retirar el permiso de %s da 404', async (id) => {
-    expect((await call('POST', `members/${id}/revoke-photo-consent`, 'ADMIN')).status).toBe(404);
-  });
-
   test('elimina a un registrado y nunca a una cuenta del equipo', async () => {
     for (const id of Object.values(STAFF)) {
-      expect((await call('DELETE', `members/${id}`, 'ADMIN')).status).toBe(403);
+      expect((await call('DELETE', `members/${publicIdOf(id)}`, 'ADMIN')).status).toBe(403);
     }
     expect(users).toHaveLength(4);
 
     const mark = vi.spyOn(sheets, 'markSheets').mockResolvedValue();
     vi.spyOn(sheets, 'flushSheets').mockRejectedValue(new Error('Google caído'));
-    const res = await call('DELETE', 'members/10', 'ADMIN');
+    const res = await call('DELETE', MEMBER, 'ADMIN');
     expect(mark.mock.calls[0][1]).toEqual(
       expect.arrayContaining(['horneros-pichones:chicos', 'resumen', 'soles:asistencia:2025'])
     );
@@ -382,7 +399,11 @@ describe('/api/members', () => {
     expect(usuario.deleteMany).toHaveBeenLastCalledWith({ where: { id: 10, role: 'MEMBER' } });
     expect(logs.join('\n')).toContain('"action":"member.delete"');
 
-    expect((await call('DELETE', 'members/10', 'ADMIN')).status).toBe(404);
-    expect((await call('DELETE', 'members/abc', 'ADMIN')).status).toBe(404);
+    expect((await call('DELETE', MEMBER, 'ADMIN')).status).toBe(404);
+  });
+
+  test('si otra pestaña la borró recién, eliminar es 404 y no "cuenta del equipo"', async () => {
+    usuario.deleteMany.mockResolvedValueOnce({ count: 0 });
+    expect((await call('DELETE', MEMBER, 'ADMIN')).status).toBe(404);
   });
 });

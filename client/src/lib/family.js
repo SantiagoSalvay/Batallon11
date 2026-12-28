@@ -28,8 +28,16 @@ export const HEALTH_EXTRAS = ['insurance', 'insuranceNumber', 'emergencyInstruct
 export const GOOGLE_LINK_MESSAGES = {
   vinculada: { type: 'ok', text: 'Listo: desde ahora también podés ingresar con Google.' },
   'en-uso': { type: 'error', text: 'Esa cuenta de Google ya está vinculada a otra cuenta del sitio. Probá con otra.' },
-  error: { type: 'error', text: 'No pudimos vincular Google. Probá de nuevo.' },
+  error: { type: 'error', text: 'No pudimos vincular Google. Probá de nuevo desde “Mis datos”.' },
 };
+
+/** El formulario que sigue para anotar al primer hijo o hija; null si no falta ninguno. */
+export function nextStep({ account, members }) {
+  if (!account.canEnroll) return null;
+  if (account.needsData) return 'account';
+  if (!account.canAdd) return 'identity';
+  return members.length === 0 ? 'child' : null;
+}
 
 const IDENTITY_STATUS = {
   FALTA: 'Falta tu DNI',
@@ -46,7 +54,7 @@ export const IDENTITY_REASONS = {
   CORTADA: 'En la foto no se ve el DNI completo.',
   REFLEJOS: 'La foto tiene reflejos que tapan los datos.',
   LADO: 'Es el otro lado del DNI: necesitamos el que tiene el código.',
-  DATOS: 'Los datos del DNI no son iguales a los que cargaste. Revisá “Tus datos” antes de mandar otra foto.',
+  DATOS: 'Los datos del DNI no son iguales a los que cargaste. Revisalos en “Mis datos” antes de mandar otra foto.',
   OTRO: 'No pudimos usar la foto. Probá con otra o mostranos el DNI en persona.',
   VENCIDA: 'Pasaron 30 días sin que llegáramos a revisar tu foto y la descartamos. Necesitamos que mandes otra.',
 };
@@ -144,12 +152,12 @@ export function familyErrorMessage(err) {
   const { status, data } = err.response ?? {};
   if (!status) return 'No hay conexión. Lo que escribiste sigue acá: revisá tu internet y tocá el botón otra vez.';
   if (status === 401) {
-    return 'Tu sesión se cerró. Iniciá sesión en otra pestaña y volvé a tocar el botón: lo que escribiste sigue acá.';
+    return 'Pasó mucho tiempo y hay que ingresar de nuevo. Abrí el sitio en otra pestaña, ingresá y volvé acá a tocar el botón: lo que escribiste no se borra.';
   }
   if (status === 404) return 'Esa persona ya no está activa en tu familia. Volvé a “Mi familia” y revisá la lista.';
   // El servidor explica estas fallas mejor que un mensaje general (503: hay muchas fotos en proceso).
   if ([400, 403, 409, 429, 503].includes(status) && data?.message) return data.message;
-  if (status === 403) return 'No pudimos validar el envío. Tocá el botón otra vez.';
+  if (status === 403) return 'No pudimos guardar los datos. Tocá el botón otra vez.';
   if (status === 400) return 'Hay datos que no pudimos aceptar. Revisalos y probá de nuevo.';
   if (status === 413) return 'La foto pesa demasiado. Probá con otra.';
   return loginErrorMessage(err);

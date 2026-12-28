@@ -96,7 +96,7 @@ export default function MemberDetail({ id, onClose, onDeleted }) {
       <button
         type="button"
         onClick={onClose}
-        className="mb-4 inline-flex min-h-11 items-center gap-2 font-semibold text-petrol-600 hover:underline"
+        className="mb-4 inline-flex min-h-12 items-center gap-2 font-semibold text-petrol-600 hover:underline"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Volver a Registrados

@@ -1,3 +1,4 @@
+import { Phone as PhoneIcon } from 'lucide-react';
 import { localStageBySlug } from '../../lib/stages.js';
 
 const RELATIONSHIPS = { MADRE: 'madre', PADRE: 'padre', TUTOR: 'tutor/a', OTRO: 'otro vínculo' };
@@ -13,10 +14,11 @@ export function Phone({ number, of }) {
   return (
     <a
       href={`tel:${number.replace(/[^\d+]/g, '')}`}
-      aria-label={`Llamar a ${of}: ${number}`}
-      className="relative z-10 inline-flex min-h-12 items-center font-bold text-petrol-600 underline underline-offset-4"
+      aria-label={`Llamar al ${number}, de ${of}`}
+      className="relative z-10 inline-flex min-h-12 items-center gap-2 font-bold text-petrol-600 underline underline-offset-4"
     >
-      {number}
+      <PhoneIcon className="h-5 w-5 shrink-0" aria-hidden="true" />
+      Llamar al {number}
     </a>
   );
 }

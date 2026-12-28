@@ -8,8 +8,10 @@ const {
 const { authRequired, requireRole } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validateRequest');
 const { memberSearchSchema } = require('../schemas/memberSchemas');
+const { publicIdParam } = require('../utils/publicId');
 
 router.use(authRequired, requireRole('ADMIN'));
+router.param('id', publicIdParam('Registrado no encontrado'));
 
 // POST y no GET: lo que se busca (nombres, emails) no queda en la URL ni en los logs.
 router.post('/search', validateBody(memberSearchSchema), searchMembers);

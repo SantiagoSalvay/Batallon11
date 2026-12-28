@@ -65,12 +65,12 @@ export default function Footer() {
     scrollToTarget(target);
   };
 
-  const linkClass = 'inline-block py-1.5 text-white/80 transition-colors hover:text-white';
+  const linkClass = 'inline-flex min-h-12 min-w-12 items-center gap-1.5 text-left text-white/90 transition-colors hover:text-white hover:underline';
 
   return (
     <footer className="on-petrol bg-petrol-950 text-white">
-      <div className="container-app grid grid-cols-[1fr_1.4fr] gap-x-6 gap-y-10 py-12 md:grid-cols-3 md:gap-10 md:py-16 lg:grid-cols-[1.4fr_0.7fr_1fr_1fr]">
-        <div className="col-span-2 md:col-span-3 lg:col-span-1">
+      <div className="container-app grid gap-y-10 py-12 md:grid-cols-3 md:gap-10 md:py-16 lg:grid-cols-[1.4fr_0.7fr_1fr_1fr]">
+        <div className="md:col-span-3 lg:col-span-1">
           <div className="flex items-center gap-4">
             <img src={BRAND_LOGO} alt="" width="128" height="128" loading="lazy" className="h-28 w-28 md:h-32 md:w-32" />
             <img
@@ -85,7 +85,7 @@ export default function Footer() {
             />
           </div>
           <p className="mt-5 font-serif text-xl font-bold">Batallón 11 Gral. José María Paz</p>
-          <p className="mt-2 max-w-md text-sm leading-6 text-white/75">
+          <p className="mt-2 max-w-md text-sm leading-6 text-white/90">
             Exploradores Argentinos de Don Bosco. Comunidad, formación, aventura
             y servicio.
           </p>
@@ -116,14 +116,14 @@ export default function Footer() {
             {SOCIAL_LINKS.map((social) => (
               <li key={social.href}>
                 <a href={social.href} target="_blank" rel="noopener noreferrer" className={linkClass}>
-                  {social.label} <span className="hidden text-white/60 sm:inline">{social.handle}</span>
+                  {social.label} <span className="text-white/75">{social.handle}</span>
                 </a>
               </li>
             ))}
           </ul>
         </div>
 
-        <nav aria-label="Legal" className="col-span-2 md:col-span-1">
+        <nav aria-label="Legal">
           <h2 className="font-serif font-bold">Legal</h2>
           <ul className="mt-2 text-sm">
             {LEGAL_LINKS.filter((l) => PAGES.some((p) => p.path === l.to)).map((l) => (
@@ -134,7 +134,7 @@ export default function Footer() {
               </li>
             ))}
             <li>
-              <button type="button" onClick={openPreferences} className={`${linkClass} text-left`}>
+              <button type="button" onClick={openPreferences} className={linkClass}>
                 Cambiar preferencias de cookies
               </button>
             </li>
@@ -142,7 +142,7 @@ export default function Footer() {
         </nav>
       </div>
 
-      <div className="container-app border-t border-white/10 py-5 text-sm text-white/65">
+      <div className="container-app border-t border-white/10 py-5 text-sm text-white/80">
         {new Date().getFullYear()} Batallón 11, Exploradores Argentinos de Don Bosco.
       </div>
     </footer>

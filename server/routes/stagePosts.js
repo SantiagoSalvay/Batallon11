@@ -15,12 +15,16 @@ const {
   stagePostBodyUpdateSchema,
 } = require('../schemas/contentSchemas');
 const { MAX_POST_IMAGES } = require('../utils/publicacionApi');
+const { publicIdParam } = require('../utils/publicId');
+
+router.param('id', publicIdParam('Post no encontrado'));
 
 // Sólo la usa el panel; el sitio lee /api/stages/:slug/posts.
 router.get(
   '/',
   authRequired,
   requireRole('ADMIN', 'EDITOR', 'COORDINATOR'),
+  requireStageScope,
   listStagePostsByStageSlug
 );
 router.post(
@@ -51,6 +55,7 @@ router.delete(
   '/:id',
   authRequired,
   requireRole('ADMIN', 'EDITOR', 'COORDINATOR'),
+  requireStageScope,
   deleteStagePost
 );
 

@@ -68,7 +68,7 @@ export default function Hero() {
         <motion.p variants={fadeUp} className="mt-2 font-serif text-xl font-bold text-sol sm:text-3xl">
           General José María Paz
         </motion.p>
-        <motion.p variants={fadeUp} className="mt-5 max-w-xl text-[0.95rem] leading-[1.45] sm:text-lg sm:leading-7">
+        <motion.p variants={fadeUp} className="mt-5 max-w-xl text-sm sm:text-lg sm:leading-7">
           Una comunidad de chicos, jóvenes y animadores que crece entre la vida
           de grupo, el servicio, la fe y las actividades al aire libre.
         </motion.p>

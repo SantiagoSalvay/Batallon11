@@ -42,7 +42,8 @@ function LeaderWhatsAppButton({ leader }) {
       <WhatsAppIcon className="h-7 w-7 shrink-0 text-sol" />
       <span>
         <span className="block font-serif text-lg font-bold">{leader.name}</span>
-        <span className="block text-sm text-white/80">{leader.role}</span>
+        <span className="block text-sm text-white/90">{leader.role}</span>
+        <span className="mt-1 block text-sm font-bold underline underline-offset-4">Escribir por WhatsApp</span>
       </span>
     </a>
   );

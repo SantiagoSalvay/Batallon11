@@ -3,8 +3,7 @@ const {
   listStagesMerged,
   getStageMergedBySlug,
 } = require('../lib/stages');
-const { postInclude, toPostApiList } = require('../utils/publicacionApi');
-const { withResolvedImageUrlList } = require('../utils/fileUrl');
+const { postInclude, toImageApi, toPostApiList } = require('../utils/publicacionApi');
 const { notFromDrafts } = require('../utils/imageRefs');
 
 async function listStages(_req, res, next) {
@@ -39,7 +38,7 @@ async function getStageBySlug(req, res, next) {
         }),
       ]);
       posts = toPostApiList(posts);
-      gallery = withResolvedImageUrlList(gallery);
+      gallery = gallery.map(toImageApi);
     } catch (err) {
       console.warn('[stages] No se pudieron leer posts/galería de la etapa:', err.message);
       return next(err);

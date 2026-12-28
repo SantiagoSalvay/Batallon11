@@ -1,11 +1,7 @@
 const fs = require('fs');
 const prisma = require('../config/prisma');
-const {
-  fileToStorageReference,
-  withResolvedImageUrl,
-  withResolvedImageUrlList,
-  deleteOldFileFromUrl,
-} = require('../utils/fileUrl');
+const { fileToStorageReference, deleteOldFileFromUrl } = require('../utils/fileUrl');
+const { toImageApi } = require('../utils/publicacionApi');
 const { uploadDir } = require('../middleware/upload');
 const { audit } = require('../utils/auditLog');
 
@@ -17,7 +13,7 @@ async function listEvents(req, res, next) {
       where,
       orderBy: { date: 'asc' },
     });
-    res.json(withResolvedImageUrlList(events));
+    res.json(events.map(toImageApi));
   } catch (err) {
     next(err);
   }
@@ -26,10 +22,10 @@ async function listEvents(req, res, next) {
 async function getEvent(req, res, next) {
   try {
     const event = await prisma.evento.findUnique({
-      where: { id: Number(req.params.id) },
+      where: { publicId: req.params.id },
     });
     if (!event) return res.status(404).json({ message: 'Evento no encontrado' });
-    res.json(withResolvedImageUrl(event));
+    res.json(toImageApi(event));
   } catch (err) {
     next(err);
   }
@@ -48,7 +44,7 @@ async function createEvent(req, res, next) {
 
     const event = await prisma.evento.create({ data });
     audit(req, 'event.create', { eventId: event.id });
-    res.status(201).json(withResolvedImageUrl(event));
+    res.status(201).json(toImageApi(event));
   } catch (err) {
     next(err);
   }
@@ -56,8 +52,7 @@ async function createEvent(req, res, next) {
 
 async function updateEvent(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    const current = await prisma.evento.findUnique({ where: { id } });
+    const current = await prisma.evento.findUnique({ where: { publicId: req.params.id } });
     if (!current) return res.status(404).json({ message: 'Evento no encontrado' });
 
     const { title, description, date, location } = req.body;
@@ -70,9 +65,9 @@ async function updateEvent(req, res, next) {
     if (req.file) {
       data.imageUrl = fileToStorageReference(req.file);
     }
-    const event = await prisma.evento.update({ where: { id }, data });
+    const event = await prisma.evento.update({ where: { id: current.id }, data });
     if (req.file) await deleteOldFileFromUrl(fs, current.imageUrl, uploadDir);
-    res.json(withResolvedImageUrl(event));
+    res.json(toImageApi(event));
   } catch (err) {
     next(err);
   }
@@ -80,12 +75,11 @@ async function updateEvent(req, res, next) {
 
 async function deleteEvent(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    const current = await prisma.evento.findUnique({ where: { id } });
+    const current = await prisma.evento.findUnique({ where: { publicId: req.params.id } });
     if (!current) return res.status(404).json({ message: 'Evento no encontrado' });
-    await prisma.evento.delete({ where: { id } });
+    await prisma.evento.delete({ where: { id: current.id } });
     await deleteOldFileFromUrl(fs, current.imageUrl, uploadDir);
-    audit(req, 'event.delete', { eventId: id });
+    audit(req, 'event.delete', { eventId: current.id });
     res.json({ ok: true });
   } catch (err) {
     next(err);

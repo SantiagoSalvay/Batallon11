@@ -26,11 +26,18 @@ const digits = (value) => value.replace(/\D/g, '').length;
 export const isPhone = (value) => /^[\d\s+()-]+$/.test(value) && digits(value) >= 10 && digits(value) <= 15;
 export const PHONE_MESSAGE = 'Escribí el celular con la característica: entre 10 y 15 números.';
 
+function emailFormatError(value) {
+  const email = value.trim();
+  return (
+    (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) &&
+    'Escribí un email válido, por ejemplo nombre@correo.com.'
+  );
+}
+
 function emailError(value) {
   const email = value.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255) {
-    return 'Escribí un email válido, por ejemplo nombre@correo.com.';
-  }
+  const format = emailFormatError(email);
+  if (format) return format;
   return /@batallon11\.com$/i.test(email) && 'Usá tu email personal: los de batallon11.com son del equipo.';
 }
 
@@ -80,6 +87,15 @@ export function validateRegister(data, { today = todayInCordoba() } = {}) {
       (!data.passwordConfirm && 'Repetí la contraseña.') ||
       (data.passwordConfirm !== data.password && 'Las contraseñas no coinciden.'),
     acceptTerms: termsError(data.acceptTerms),
+  });
+}
+
+/** Errores del ingreso. `withCode`: ya se pidió el código de verificación. */
+export function validateLogin({ email, password, totpCode }, withCode) {
+  return onlyErrors({
+    email: emailFormatError(email),
+    password: !password && 'Escribí tu contraseña.',
+    totpCode: withCode && !/^\d{6}$/.test(totpCode) && 'Escribí los 6 números del código.',
   });
 }
 

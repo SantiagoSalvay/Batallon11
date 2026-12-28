@@ -92,7 +92,7 @@ export default function StageContactSection({ stage }) {
               >
                 <div className="flex items-center gap-4">
                   <div
-                    className="flex h-11 w-11 items-center justify-center rounded-md text-white"
+                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-white"
                     style={{ backgroundColor: url ? '#047857' : color }}
                   >
                     <WhatsAppIcon className="h-5 w-5" />
@@ -102,7 +102,7 @@ export default function StageContactSection({ stage }) {
                       {person.name}
                     </div>
                     <div className="text-sm text-slate-600">
-                      {url ? 'WhatsApp' : 'Contacto próximamente'}
+                      {url ? 'Escribir por WhatsApp' : 'Contacto próximamente'}
                     </div>
                   </div>
                 </div>

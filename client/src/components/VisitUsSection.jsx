@@ -59,7 +59,7 @@ function MapPlaceholder({ onAccept }) {
         href={BATTALION_MAP_OPEN_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-sm font-semibold text-petrol-900 underline underline-offset-4"
+        className="inline-flex min-h-12 items-center text-sm font-semibold text-petrol-900 underline underline-offset-4"
       >
         Abrirlo aparte en Google Maps (pestaña nueva)
       </a>

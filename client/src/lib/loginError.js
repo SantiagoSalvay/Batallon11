@@ -10,10 +10,11 @@ export function loginErrorMessage(err, withCode = false) {
   if (status === 401) {
     return withCode
       ? 'El código no es válido o ya venció. Esperá el siguiente y revisá también la contraseña.'
-      : 'El email o la contraseña no son correctos.';
+      : 'El email o la contraseña no son correctos. Tocá "Mostrar" para ver lo que escribiste y corregilo.';
   }
   if (status === 400) return 'Revisá el email: no tiene un formato válido.';
   if (status === 403) return 'La página venció. Recargala y volvé a ingresar.';
+  if (status === 409) return 'No pudimos completar el envío. Tocá el botón otra vez.';
   return 'El servidor tuvo un problema. Probá de nuevo en un minuto.';
 }
 

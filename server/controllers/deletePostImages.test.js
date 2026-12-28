@@ -1,6 +1,7 @@
 const { mkdtempSync, writeFileSync, existsSync } = require('fs');
 const os = require('os');
 const path = require('path');
+const { publicIdOf } = require('../testing/publicIds');
 
 const dir = mkdtempSync(path.join(os.tmpdir(), 'b11-'));
 process.env.UPLOAD_DIR = dir;
@@ -9,9 +10,14 @@ delete process.env.BUCKET_NAME;
 // Doble en memoria de las tablas que toca el borrado.
 const tables = { publicacion: [], imagenPublicacion: [], imagenGaleria: [], imagenGaleriaEtapa: [] };
 const matches = (row, where) =>
-  Object.entries(where).every(([k, v]) => (v?.in ? v.in.includes(row[k]) : row[k] === v));
+  Object.entries(where).every(([k, v]) => {
+    if (v?.in) return v.in.includes(row[k]);
+    return v && typeof v === 'object' ? row[k] !== v.not : row[k] === v;
+  });
+const find = (name) => async ({ where }) => tables[name].find((row) => matches(row, where)) ?? null;
 const model = (name) => ({
-  findUnique: async ({ where }) => tables[name].find((row) => matches(row, where)) ?? null,
+  findUnique: find(name),
+  findFirst: find(name),
   findMany: async ({ where }) => tables[name].filter((row) => matches(row, where)),
   count: async ({ where }) => tables[name].filter((row) => matches(row, where)).length,
   deleteMany: async ({ where }) => {
@@ -35,12 +41,12 @@ test.each([
 ])('borrar una publicación %s saca su foto de la galería y no toca las demás', async (_n, handler, stageSlug, gallery) => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
   for (const name of ['propia.webp', 'suelta.webp']) writeFileSync(path.join(dir, name), 'x');
-  tables.publicacion = [{ id: 1, stageSlug }];
+  tables.publicacion = [{ id: 1, publicId: publicIdOf(1), stageSlug }];
   tables.imagenPublicacion = [{ publicacionId: 1, rutaOptimizada: '/uploads/propia.webp' }];
   tables[gallery] = [{ imageUrl: '/uploads/propia.webp' }, { imageUrl: '/uploads/suelta.webp' }];
 
   const res = { json: vi.fn() };
-  const req = { params: { id: '1' }, user: { id: 9, role: 'ADMIN' }, get: () => null, headers: {} };
+  const req = { params: { id: publicIdOf(1) }, user: { id: 9, role: 'ADMIN' }, get: () => null, headers: {} };
   await handler(req, res, (err) => {
     throw err;
   });

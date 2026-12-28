@@ -12,7 +12,7 @@ import {
 import { MIN_BIRTH_DATE, todayInCordoba } from '../../lib/register.js';
 import { Consent, Field, gridClass, legendClass, NewTabLink } from '../AccessFields.jsx';
 import { EmergencyFields, FamilyForm } from './FamilyForm.jsx';
-import { UNREADABLE_DNI } from './format.js';
+import { BIRTH_HINT, UNREADABLE_DNI } from './format.js';
 import { useForm } from './useForm.js';
 import { useSend } from './useSend.js';
 
@@ -38,8 +38,11 @@ function StagePreview({ birthDate, person }) {
 
 const emptyChild = { firstName: '', lastName: '', dni: '', birthDate: '', relationship: '' };
 
-/** Agrega o corrige a una persona. `isSelf`: es el titular y sus datos salen de la cuenta. */
-export default function PersonForm({ person, isSelf, account, onSaved, onCancel }) {
+/**
+ * Agrega o corrige a una persona. `isSelf`: es el titular y sus datos salen de la cuenta.
+ * `first`: es el último de los tres pasos para anotar al primer hijo o hija.
+ */
+export default function PersonForm({ person, isSelf, first, account, onSaved, onCancel }) {
   const sendIt = useSend();
   const form = useForm(
     {
@@ -79,7 +82,7 @@ export default function PersonForm({ person, isSelf, account, onSaved, onCancel 
     <FamilyForm
       form={form}
       title={title}
-      intro={!person && 'Es el paso 1 de 2. Después te pedimos la ficha de salud.'}
+      intro={!person && `${first ? 'Paso 3 de 3. ' : ''}Cuando guardes, te pedimos la ficha de salud y listo.`}
       saveLabel={person ? 'Guardar cambios' : 'Guardar y seguir'}
       onCancel={onCancel}
     >
@@ -87,7 +90,7 @@ export default function PersonForm({ person, isSelf, account, onSaved, onCancel 
         <div className="space-y-4">
           <p className="text-slate-700">
             Usamos los datos de tu cuenta: <strong>{account.firstName} {account.lastName}</strong>. Si hay algo mal,
-            corregilo en “Tus datos”.
+            corregilo en “Mis datos”.
           </p>
           <StagePreview birthDate={account.birthDate} person={person} />
         </div>
@@ -101,6 +104,7 @@ export default function PersonForm({ person, isSelf, account, onSaved, onCancel 
             <Field
               {...bind('birthDate')}
               label="Fecha de nacimiento"
+              hint={BIRTH_HINT}
               type="date"
               min={MIN_BIRTH_DATE}
               max={todayInCordoba()}

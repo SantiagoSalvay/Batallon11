@@ -196,12 +196,13 @@ export default function TakeAttendance({ stageSlug, guard, onDirty }) {
     if (status === 'failed') return 'No se guardó. Tus marcas siguen acá.';
     if (dirty) return 'Hay cambios sin guardar';
     if (!list.taken) return 'No se tomó lista ese día';
-    return `Guardado${list.savedAt ? ` el ${formatMoment(list.savedAt)}` : ''}${list.savedBy ? ` por ${list.savedBy}` : ''}`;
+    return `Lista guardada${list.savedAt ? ` el ${formatMoment(list.savedAt)}` : ''}${list.savedBy ? ` por ${list.savedBy}` : ''}`;
   };
 
   const saveLabel = () => {
     if (status === 'saving') return 'Guardando…';
-    if (status === 'failed') return 'Reintentar';
+    if (status === 'failed') return 'Probar de nuevo';
+    if (list.taken && !dirty) return 'Ya está guardada';
     return conflict && dirty ? 'Guardar con mis marcas' : 'Guardar asistencia';
   };
 
@@ -230,7 +231,7 @@ export default function TakeAttendance({ stageSlug, guard, onDirty }) {
           </select>
         </div>
         <div>
-          <label className="panel-label" htmlFor="asistencia-buscar">Buscar</label>
+          <label className="panel-label" htmlFor="asistencia-buscar">Buscar nombre</label>
           <input
             id="asistencia-buscar"
             type="search"
@@ -256,8 +257,8 @@ export default function TakeAttendance({ stageSlug, guard, onDirty }) {
         )}
         {list && !list.taken && list.items.length > 0 && (
           <p className="panel-vacio mb-4 !p-4 text-slate-700">
-            <strong className="text-petrol-900">No se tomó lista ese día.</strong> Todos empiezan sin marcar: un toque es
-            presente y otro, ausente.
+            <strong className="text-petrol-900">No se tomó lista ese día.</strong> Tocá el
+            nombre de cada uno que vino. Si te equivocás, tocalo otra vez y queda ausente.
           </p>
         )}
       </div>
@@ -285,16 +286,16 @@ export default function TakeAttendance({ stageSlug, guard, onDirty }) {
             </ul>
             <div className="panel-barra">
               {error && <Notice type="error">{error}</Notice>}
-              <div className="flex items-center justify-between gap-3">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <p role="status" className="min-w-0 leading-snug">
-                  <strong className="block text-lg text-petrol-900">
+                  <strong className="block text-petrol-900 sm:text-lg">
                     {counts.present} de {counts.total} presentes
                     {counts.unmarked > 0 && `, ${counts.unmarked} ${list.taken ? 'sin registro' : 'sin marcar'}`}
                   </strong>
                   <span className="text-sm font-semibold text-slate-700">{state()}</span>
                 </p>
                 {/* aria-disabled y no disabled: al terminar de guardar, el foco no se pierde. */}
-                <button type="button" onClick={save} aria-disabled={!idle} className="panel-guardar !w-auto min-w-32 max-w-44 !shrink !px-4 sm:max-w-none">
+                <button type="button" onClick={save} aria-disabled={!idle} className="panel-guardar">
                   {saveLabel()}
                 </button>
               </div>

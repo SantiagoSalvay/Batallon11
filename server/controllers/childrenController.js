@@ -1,7 +1,7 @@
 const prisma = require('../config/prisma');
 const { audit } = require('../utils/auditLog');
 const { lockMembers, changeMembers } = require('../utils/memberChanges');
-const { isoDay, ageFrom, parseId, readDni, readHealth, emergencyOf } = require('../utils/memberView');
+const { isoDay, ageFrom, readDni, readHealth, emergencyOf } = require('../utils/memberView');
 const { stageForAge } = require('../../shared/stages');
 
 const MAX_ROWS = 1000;
@@ -10,6 +10,7 @@ const withFamily = {
   fichaSalud: true,
   usuario: {
     select: {
+      publicId: true,
       email: true,
       datosRegistrado: { select: { firstName: true, lastName: true, phone: true } },
     },
@@ -71,7 +72,7 @@ async function findDuplicates(members) {
 /** duplicates es null si quien mira no es ADMIN: esos datos no viajan. */
 function childRow(m, health, duplicates) {
   return {
-    id: m.id,
+    id: m.publicId,
     firstName: m.firstName,
     lastName: m.lastName,
     age: ageFrom(m.birthDate),
@@ -80,7 +81,7 @@ function childRow(m, health, duplicates) {
     responsible: responsibleOf(m),
     flags: flagsOf(m, health),
     ...(duplicates && {
-      familyId: m.userId,
+      familyId: m.usuario.publicId,
       suggestedStageSlug: suggestedStage(m),
       possibleDuplicate: duplicates.has(m.id),
       deactivatedAt: m.deactivatedAt,
@@ -135,17 +136,15 @@ async function searchChildren(req, res, next) {
 
 async function getChild(req, res, next) {
   try {
-    const id = parseId(req.params.id);
-    if (id === null) return notFound(res);
     const m = await prisma.integrante.findFirst({
-      where: { id, ...visibleTo(req.user) },
+      where: { publicId: req.params.id, ...visibleTo(req.user) },
       include: withFamily,
     });
     if (!m) return notFound(res);
 
     const health = readHealth(m);
     const row = childRow(m, health, await duplicatesFor(req.user, [m]));
-    audit(req, 'child.view', { childId: id });
+    audit(req, 'child.view', { childId: m.id });
     res.json({
       ...row,
       responsible: { ...row.responsible, email: m.usuario.email },
@@ -179,7 +178,7 @@ async function printChildren(req, res, next) {
     audit(req, 'children.print', { stageSlug: stageSlug ?? null, count: members.length });
     res.json({
       items: members.sort(byName).map((m) => ({
-        id: m.id,
+        id: m.publicId,
         firstName: m.firstName,
         lastName: m.lastName,
         dni: readDni(m),
@@ -195,26 +194,26 @@ async function printChildren(req, res, next) {
 
 async function changeStage(req, res, next) {
   try {
-    const { ids, stageSlug } = req.body;
-    const updated = await changeMembers(async (tx, mark) => {
-      const where = { id: { in: ids }, deactivatedAt: null };
-      await lockMembers(tx, ids);
+    const { ids: publicIds, stageSlug } = req.body;
+    const ids = await changeMembers(async (tx, mark) => {
+      const locked = await lockMembers(tx, publicIds);
+      const where = { id: { in: locked }, deactivatedAt: null };
       const before = await tx.integrante.findMany({ where });
       const { count } = await tx.integrante.updateMany({
         where,
         data: { stageSlug },
       });
       // El error deshace la transacción: o cambian todos, o ninguno.
-      if (count !== ids.length) {
+      if (count !== publicIds.length) {
         throw Object.assign(new Error('Alguna de las personas ya no está. No se cambió ninguna etapa.'), {
           status: 404,
         });
       }
       await mark([...before, ...before.map((m) => ({ ...m, stageSlug }))], { attendance: true });
-      return count;
+      return locked;
     });
     audit(req, 'child.stage.change', { childIds: ids, stageSlug });
-    res.json({ updated });
+    res.json({ updated: ids.length });
   } catch (err) {
     next(err);
   }
@@ -222,18 +221,18 @@ async function changeStage(req, res, next) {
 
 async function deactivateChild(req, res, next) {
   try {
-    const id = parseId(req.params.id);
-    if (id === null) return notFound(res);
-    const done = await changeMembers(async (tx, mark) => {
+    const { id: publicId } = req.params;
+    const id = await changeMembers(async (tx, mark) => {
       const { count } = await tx.integrante.updateMany({
-        where: { id, deactivatedAt: null },
+        where: { publicId, deactivatedAt: null },
         data: { deactivatedAt: new Date() },
       });
-      if (count === 0) return false;
-      await mark(await tx.integrante.findMany({ where: { id } }), { attendance: true });
-      return true;
+      if (count === 0) return null;
+      const members = await tx.integrante.findMany({ where: { publicId } });
+      await mark(members, { attendance: true });
+      return members[0].id;
     });
-    if (!done) return notFound(res);
+    if (id === null) return notFound(res);
     audit(req, 'child.deactivate', { childId: id });
     res.json({ ok: true });
   } catch (err) {
@@ -243,17 +242,16 @@ async function deactivateChild(req, res, next) {
 
 async function deleteChild(req, res, next) {
   try {
-    const id = parseId(req.params.id);
-    if (id === null) return notFound(res);
-    const done = await changeMembers(async (tx, mark) => {
-      await lockMembers(tx, [id]);
+    const deletedId = await changeMembers(async (tx, mark) => {
+      const [id] = await lockMembers(tx, [req.params.id]);
+      if (id === undefined) return null;
       // Antes de borrar: después ya no se sabe en qué listas estaba.
       await mark(await tx.integrante.findMany({ where: { id } }), { attendance: true });
-      const { count } = await tx.integrante.deleteMany({ where: { id } });
-      return count > 0;
+      await tx.integrante.deleteMany({ where: { id } });
+      return id;
     });
-    if (!done) return notFound(res);
-    audit(req, 'child.delete', { childId: id });
+    if (deletedId === null) return notFound(res);
+    audit(req, 'child.delete', { childId: deletedId });
     res.json({ ok: true });
   } catch (err) {
     next(err);

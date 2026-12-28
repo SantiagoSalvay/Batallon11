@@ -1,12 +1,13 @@
 const router = require('express').Router();
 const rateLimit = require('express-rate-limit');
 const slowDown = require('express-slow-down');
-const { login, register, refresh, logout, prepare, me } = require('../controllers/authController');
+const { callback, login, register, refresh, logout, prepare, me } = require('../controllers/authController');
 const google = require('../controllers/googleController');
 const { authRequired } = require('../middleware/auth');
 const { attachUserOptional } = require('../middleware/attachUserOptional');
 const { validateBody } = require('../middleware/validateRequest');
 const {
+  callbackSchema,
   loginSchema,
   registerSchema,
   googleStartSchema,
@@ -52,6 +53,15 @@ const refreshLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Cada vez que se abre el formulario se pide uno: el margen es mayor que el de los intentos.
+const callbackLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { message: 'Demasiados intentos. Intentá más tarde.' },
+});
+
 // Por IP, con margen: un sábado puede haber muchas familias en la misma red.
 const googleLimiter = (options) =>
   rateLimit({
@@ -75,6 +85,7 @@ const googleCallbackLimiter = googleLimiter({
 
 router.get('/prepare', prepare);
 
+router.post('/callback', callbackLimiter, validateBody(callbackSchema), callback);
 router.post('/login', loginSlow, loginLimiter, validateBody(loginSchema), login);
 router.post('/register', registrationOpen, registerLimiter, validateBody(registerSchema), register);
 router.post('/refresh', refreshLimiter, refresh);

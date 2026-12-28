@@ -156,6 +156,7 @@ pnpm dev
 | `JWT_SECRET`, `COOKIE_SIGNING_SECRET`, `TOTP_ENCRYPTION_KEY` | servidor | Secretos distintos entre sí, de 32 caracteres o más. Con el último se cifran los DNI y las fichas de salud: si se pierde o cambia, los guardados no se recuperan. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | servidor | Crea o actualiza el administrador al arrancar. |
 | `COORD_HORNEROS_PASSWORD`, `COORD_CAMINANTES_PASSWORD`, `COORD_PIONEROS_PASSWORD`, `COORD_RASTREADORES_PASSWORD`, `COORD_BAQUEANOS_PASSWORD`, `COORD_SOLES_PASSWORD` | servidor | Lo mismo para cada coordinador. |
+| `COORD_UNIFORMES_PASSWORD` | servidor | Lo mismo para el encargado de uniformes (`uniformes@batallon11.com`), que solo entra a esa sección. |
 | `VITE_MAPS_EMBED_URL`, `VITE_MAPS_OPEN_URL` | cliente | Mapa de la sede. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | servidor | Opcionales: sin las dos no aparece "Continuar con Google". Pasos en [docs/guia-google.md](docs/guia-google.md). |
 | `CLIENT_URL` | servidor | Solo si hay dominio propio, junto con `VITE_SITE_URL`: Google devuelve a esa dirección. |

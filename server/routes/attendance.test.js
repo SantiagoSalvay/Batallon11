@@ -4,6 +4,7 @@ const cookieParser = require('cookie-parser');
 process.env.JWT_SECRET = 'x'.repeat(40);
 
 const { signAccessToken } = require('../utils/tokens');
+const { publicIdOf, numericIds } = require('../testing/publicIds');
 
 const USERS = {
   ADMIN: { id: 1, role: 'ADMIN', stageSlug: null },
@@ -12,7 +13,7 @@ const USERS = {
   OTHER: { id: 4, role: 'COORDINATOR', stageSlug: 'baqueanos' },
   MEMBER: { id: 10, role: 'MEMBER', stageSlug: 'rastreadores' },
 };
-const userById = (id) => Object.values(USERS).find((u) => u.id === id);
+const userById = (publicId) => Object.values(USERS).find((u) => publicIdOf(u.id) === publicId);
 
 let db;
 const same = (a, b) => a.getTime() === b.getTime();
@@ -34,9 +35,9 @@ const prisma = {
   jtiAccesoRevocado: { findUnique: async () => null },
   usuario: {
     findUnique: async ({ where }) => ({
-      ...userById(where.id),
+      ...userById(where.publicId),
       email: 'u@example.com',
-      name: `Cuenta ${where.id}`,
+      name: `Cuenta ${userById(where.publicId).id}`,
       tokenVersion: 0,
     }),
   },
@@ -117,6 +118,7 @@ globalThis.__batallonPrisma = prisma;
 
 const person = (id, extra) => ({
   id,
+  publicId: publicIdOf(id),
   firstName: 'Lucía',
   lastName: 'Pérez',
   birthDate: new Date('2011-01-10'),
@@ -137,14 +139,16 @@ async function call(method, path, who, body) {
     method,
     headers: {
       ...(body && { 'Content-Type': 'application/json' }),
-      ...(id && { Cookie: `b11_access=${signAccessToken({ id, tokenVersion: 0 }, `j${id}`)}` }),
+      ...(id && { Cookie: `b11_access=${signAccessToken({ publicId: publicIdOf(id), tokenVersion: 0 }, `j${id}`)}` }),
     },
     body: body && JSON.stringify(body),
   });
-  return { status: res.status, body: await res.json() };
+  const json = await res.json();
+  expect(numericIds(json)).toEqual([]);
+  return { status: res.status, body: json };
 }
 const save = (body, who = 'COORDINATOR') => call('PUT', '', who, body);
-const entries = (...marks) => marks.map(([id, present]) => ({ id, present }));
+const entries = (...marks) => marks.map(([id, present]) => ({ id: publicIdOf(id), present }));
 const setNow = (iso) => vi.setSystemTime(new Date(iso));
 
 beforeAll(async () => {
@@ -197,15 +201,15 @@ describe('permisos', () => {
   test('el coordinador no necesita mandar la etapa: es la de su sesión', async () => {
     const list = (await call('GET', '', 'OTHER')).body;
     expect(list.stageSlug).toBe('baqueanos');
-    expect(list.items.map((p) => p.id)).toEqual([3]);
+    expect(list.items.map((p) => p.id)).toEqual([3].map(publicIdOf));
     const history = (await call('GET', '/history?month=2026-06', 'OTHER')).body;
-    expect(history.items.map((p) => p.id)).toEqual([3]);
+    expect(history.items.map((p) => p.id)).toEqual([3].map(publicIdOf));
   });
 
   test('no puede guardar a alguien de otra etapa', async () => {
     const res = await save({ ...FIRST, entries: entries([1, true], [2, true], [3, true]) });
     expect(res.status).toBe(409);
-    expect(res.body.current.items.map((p) => p.id)).toEqual([1, 2]);
+    expect(res.body.current.items.map((p) => p.id)).toEqual([1, 2].map(publicIdOf));
     expect(db).toMatchObject({ lists: [], marks: [] });
   });
 
@@ -248,10 +252,10 @@ describe('fechas en hora de Córdoba', () => {
 
   test('quien espera la verificación de su cuenta no figura en la lista ni en el historial', async () => {
     db.people[1].approvedAt = null;
-    expect((await call('GET', '', 'COORDINATOR')).body.items.map((p) => p.id)).toEqual([1]);
+    expect((await call('GET', '', 'COORDINATOR')).body.items.map((p) => p.id)).toEqual([1].map(publicIdOf));
     expect((await save(FIRST)).status).toBe(409);
     const history = (await call('GET', '/history?month=2026-06', 'COORDINATOR')).body;
-    expect(history.items.map((p) => p.id)).toEqual([1]);
+    expect(history.items.map((p) => p.id)).toEqual([1].map(publicIdOf));
   });
 
   test('integra la lista quien se anotó hasta ese día', async () => {
@@ -260,7 +264,7 @@ describe('fechas en hora de Córdoba', () => {
       person(2, { createdAt: new Date('2026-06-07T03:00:00Z') }), // domingo 00:00
     ];
     const { body } = await call('GET', '?date=2026-06-06', 'COORDINATOR');
-    expect(body.items.map((p) => p.id)).toEqual([1]);
+    expect(body.items.map((p) => p.id)).toEqual([1].map(publicIdOf));
   });
 });
 
@@ -281,8 +285,8 @@ describe('guardar', () => {
       savedAt: '2026-06-10T15:00:00.000Z',
       savedBy: 'Cuenta 3',
       items: [
-        { id: 1, firstName: 'Lucía', lastName: 'Pérez', age: 15, present: true },
-        { id: 2, firstName: 'Lucía', lastName: 'Pérez', age: 15, present: false },
+        { id: publicIdOf(1), firstName: 'Lucía', lastName: 'Pérez', age: 15, present: true },
+        { id: publicIdOf(2), firstName: 'Lucía', lastName: 'Pérez', age: 15, present: false },
       ],
     });
     expect((await call('GET', '', 'COORDINATOR')).body).toEqual(body);
@@ -342,13 +346,26 @@ describe('guardar', () => {
   test.each([
     { entries: entries([1, true], [1, false]) },
     { entries: [] },
-    { entries: [{ id: 1 }] },
-    { entries: [{ id: 1, present: 'si' }] },
+    { entries: [{ id: publicIdOf(1) }] },
+    { entries: [{ id: publicIdOf(1), present: 'si' }] },
     { version: -1 },
     { version: undefined },
   ])('datos inválidos %#', async (change) => {
     expect((await save({ ...FIRST, ...change })).status).toBe(400);
     expect(prisma.$transaction).not.toHaveBeenCalled();
+  });
+
+  test.each([1, '1', 'abc', null, undefined])('un identificador %s es 404 antes de validar y sin ir a la base', async (id) => {
+    const res = await save({ date: 'ayer', entries: [{ id: publicIdOf(1), present: true }, { id, present: true }] });
+    expect([res.status, res.body]).toEqual([404, { message: 'Persona no encontrada' }]);
+    expect(prisma.$transaction).not.toHaveBeenCalled();
+    expect(prisma.integrante.findMany).not.toHaveBeenCalled();
+  });
+
+  test('guarda por número interno y en ese orden, sin importar cómo llegan', async () => {
+    await save({ ...FIRST, entries: entries([2, false], [1, true]) });
+    expect(prisma.asistencia.deleteMany.mock.calls[0][0].where.integranteId.in).toEqual([1, 2]);
+    expect(prisma.asistencia.createMany.mock.calls[0][0].data.map((m) => m.integranteId)).toEqual([1, 2]);
   });
 
   test('si cambió de etapa ese sábado, la nueva ve su marca y queda un solo registro', async () => {
@@ -357,7 +374,10 @@ describe('guardar', () => {
 
     const list = (await call('GET', '', 'OTHER')).body;
     expect(list.taken).toBe(false);
-    expect(list.items.map((p) => [p.id, p.present])).toEqual([[1, true], [3, null]]);
+    expect(list.items.map((p) => [p.id, p.present])).toEqual([
+      [publicIdOf(1), true],
+      [publicIdOf(3), null],
+    ]);
 
     // La etapa anterior corrige su lista: no borra a quien ya no la integra.
     expect((await save({ ...FIRST, version: 1, entries: entries([2, true]) })).status).toBe(200);
@@ -437,7 +457,7 @@ describe('historial', () => {
       taken: ['2026-06-06'],
       items: [
         {
-          id: 1,
+          id: publicIdOf(1),
           firstName: 'Lucía',
           lastName: 'Pérez',
           marks: { '2026-06-06': true },
@@ -445,7 +465,7 @@ describe('historial', () => {
           year: { present: 2, total: 3 },
         },
         {
-          id: 2,
+          id: publicIdOf(2),
           firstName: 'Lucía',
           lastName: 'Pérez',
           marks: { '2026-06-06': true },

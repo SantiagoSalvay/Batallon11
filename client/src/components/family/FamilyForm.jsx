@@ -4,7 +4,10 @@ import { DeleteDialog } from '../admin/AdminUi.jsx';
 import { useUnsavedGuard } from '../admin/useUnsavedGuard.js';
 import { Field, FormError, gridClass, legendClass } from '../AccessFields.jsx';
 
-/** Marco de los formularios de "Mi familia". `form` es lo que devuelve useForm. */
+/**
+ * Marco de los formularios de "Mi familia". `form` es lo que devuelve useForm; `confirm`, { target, onClose }
+ * de otra pregunta que hace la pantalla.
+ */
 export function FamilyForm({
   form,
   title,
@@ -13,6 +16,7 @@ export function FamilyForm({
   busyLabel = 'Guardando…',
   disabled = false,
   onCancel,
+  confirm,
   children,
 }) {
   const heading = useRef(null);
@@ -20,7 +24,7 @@ export function FamilyForm({
   const cancel = useRef(null);
   cancel.current = () => guard(onCancel);
 
-  // useUnsavedGuard no cubre los enlaces a esta misma página: "Mi familia", en el menú, también cierra el formulario.
+  // useUnsavedGuard no cubre los enlaces a esta misma página: su sección, en el menú, también cierra el formulario.
   useEffect(() => {
     const onClick = (e) => {
       const link = e.target.closest?.('a[href]');
@@ -45,7 +49,7 @@ export function FamilyForm({
       <button
         type="button"
         onClick={() => cancel.current()}
-        className="mb-3 inline-flex min-h-11 items-center gap-2 font-semibold text-slate-700 hover:underline"
+        className="mb-3 inline-flex min-h-12 items-center gap-2 font-semibold text-slate-700 hover:underline"
       >
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Volver sin guardar
@@ -68,7 +72,11 @@ export function FamilyForm({
           {form.sending ? busyLabel : saveLabel}
         </button>
       </form>
-      <DeleteDialog target={target} onClose={stay} />
+      <DeleteDialog
+        target={target ?? confirm?.target}
+        onClose={target ? stay : (confirm?.onClose ?? stay)}
+        onDeleted={target ? undefined : confirm?.target?.onDone}
+      />
     </section>
   );
 }

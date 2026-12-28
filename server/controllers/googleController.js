@@ -4,7 +4,8 @@ const jwt = require('jsonwebtoken');
 const prisma = require('../config/prisma');
 const { COOKIE_GOOGLE_FLOW, googleCookieOptions } = require('../config/cookies');
 const { safeCompare } = require('../middleware/csrf');
-const { encrypt, decrypt } = require('../utils/cryptoAtRest');
+const { destinationFor, matchCallback } = require('../utils/accessCallback');
+const { setSealedCookie, readSealedCookie } = require('../utils/sealedCookie');
 const { audit } = require('../utils/auditLog');
 const { isRegistrationOpen } = require('../utils/registration');
 const { usersReady } = require('../lib/syncUsers');
@@ -30,24 +31,6 @@ function googleConfig() {
     .trim()
     .replace(/\/+$/, '');
   return { clientId, clientSecret, redirectUri: `${site}/api/auth/google/callback` };
-}
-
-function setSealedCookie(res, name, data, maxAge) {
-  const value = encrypt(JSON.stringify({ ...data, name, expiresAt: Date.now() + maxAge }));
-  res.cookie(name, value, { ...googleCookieOptions(), maxAge });
-}
-
-/** null si la cookie falta, venció, es de otro uso o no la escribió este servidor. */
-function readSealedCookie(req, name) {
-  const value = req.cookies?.[name];
-  // decrypt() devuelve tal cual lo que no está cifrado: sin este control se podría inventar una.
-  if (!/^[\w-]{16}\.[\w-]{22}\.[\w-]+$/.test(value)) return null;
-  try {
-    const data = JSON.parse(decrypt(value));
-    return data.name === name && data.expiresAt > Date.now() ? data : null;
-  } catch {
-    return null;
-  }
 }
 
 const randomToken = () => crypto.randomBytes(32).toString('base64url');
@@ -119,9 +102,12 @@ async function start(req, res, next) {
       }
       // La sesión es Strict y no viaja al volver de Google: quién vincula queda acá.
       Object.assign(flow, { userId: user.id, tokenVersion: user.tokenVersion });
+    } else {
+      // b11_callback es Strict y tampoco viaja en la vuelta: el destino va en esta cookie.
+      flow.to = matchCallback(req, req.body.callback)?.to;
     }
 
-    setSealedCookie(res, COOKIE_GOOGLE_FLOW, flow, FLOW_MS);
+    setSealedCookie(res, COOKIE_GOOGLE_FLOW, flow, { ...googleCookieOptions(), maxAge: FLOW_MS });
     const query = new URLSearchParams({
       client_id: config.clientId,
       redirect_uri: config.redirectUri,
@@ -166,10 +152,10 @@ async function createMember({ sub, email, firstName }) {
   }
 }
 
-async function finishLogin(req, res, { profile, bySub, byEmail }) {
+async function finishLogin(req, res, flow, { profile, bySub, byEmail }) {
   if (bySub) {
     await startSession(req, res, bySub, 'google');
-    return '/mi-familia';
+    return destinationFor(bySub.role, flow.to);
   }
   // Nunca se unen solas: el registro no verifica emails y alguien pudo usar uno ajeno.
   if (byEmail) return '/iniciar-sesion?google=cuenta-existente';
@@ -178,7 +164,7 @@ async function finishLogin(req, res, { profile, bySub, byEmail }) {
   if (!user) throw new GoogleRejection('duplicate');
   audit(req, 'auth.register', { newUserId: user.id, method: 'google' });
   await startSession(req, res, user, 'google');
-  return '/mi-familia';
+  return destinationFor(user.role, flow.to);
 }
 
 async function finishLink(req, flow, { profile, bySub }) {
@@ -236,7 +222,7 @@ async function callback(req, res) {
     } else if (isLink) {
       target = await finishLink(req, flow, { profile, bySub });
     } else {
-      target = await finishLogin(req, res, { profile, bySub, byEmail });
+      target = await finishLogin(req, res, flow, { profile, bySub, byEmail });
     }
   } catch (err) {
     // Solo el tipo de error: el mensaje podría traer datos de la persona.

@@ -5,7 +5,7 @@ import { useCookieConsent } from '../context/CookieConsentContext.jsx';
 import { fadeUp } from '../lib/motion.js';
 import { useEscape } from '../lib/useEscape.js';
 
-const buttonClass = 'public-button-outline min-h-11 !w-full !px-2';
+const buttonClass = 'public-button-outline !w-full !px-1';
 const linkClass = 'font-semibold text-petrol-900 underline underline-offset-4';
 
 function Preferences({ headingRef }) {
@@ -27,12 +27,12 @@ function Preferences({ headingRef }) {
           <strong className="block text-petrol-950">Necesarias: siempre activas</strong>
           Mantienen la sesión, la seguridad y tus preferencias.
         </p>
-        <label className="flex cursor-pointer gap-3">
+        <label className="flex min-h-12 cursor-pointer gap-3">
           <input
             type="checkbox"
             checked={checked}
             onChange={(e) => setChecked(e.target.checked)}
-            className="mt-0.5 h-5 w-5 shrink-0 accent-petrol-600"
+            className="mt-0.5 h-6 w-6 shrink-0 accent-petrol-600"
           />
           <span>
             <strong className="block text-petrol-950">Contenido externo</strong>

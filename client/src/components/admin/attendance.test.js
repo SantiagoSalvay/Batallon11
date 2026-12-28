@@ -13,6 +13,7 @@ import {
   toggle,
 } from './attendance.js';
 
+// Los identificadores son texto opaco: acá, letras; en TakeAttendance.test.js, UUID.
 const make = (marks, extra) => ({
   taken: false,
   version: 0,

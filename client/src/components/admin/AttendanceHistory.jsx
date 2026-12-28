@@ -91,19 +91,22 @@ export default function AttendanceHistory({ stageSlug }) {
 
   return (
     <>
-      <div className="mb-4 flex items-center justify-between gap-2 sm:justify-start">
-        <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} aria-label="Mes anterior" className="panel-accion !min-h-12 !flex-none">
-          <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+      <div className="mb-4 grid grid-cols-2 items-center gap-3 sm:flex">
+        <p role="status" className="col-span-2 font-serif text-xl font-bold text-petrol-900 first-letter:uppercase sm:order-2 sm:min-w-56 sm:text-center">
+          {monthName(month)}
+        </p>
+        <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} className="panel-accion !px-2 sm:order-1 sm:!px-4">
+          <ChevronLeft className="h-5 w-5 shrink-0" aria-hidden="true" />
+          Mes anterior
         </button>
-        <p role="status" className="min-w-40 text-center font-serif text-xl font-bold text-petrol-900">{monthName(month)}</p>
         <button
           type="button"
           onClick={() => !isLast && setMonth(shiftMonth(month, 1))}
           aria-disabled={isLast}
-          aria-label="Mes siguiente"
-          className="panel-accion !min-h-12 !flex-none aria-disabled:opacity-50"
+          className="panel-accion !px-2 aria-disabled:opacity-50 sm:order-3 sm:!px-4"
         >
-          <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          Mes siguiente
+          <ChevronRight className="h-5 w-5 shrink-0" aria-hidden="true" />
         </button>
       </div>
       <ListState
@@ -120,6 +123,7 @@ export default function AttendanceHistory({ stageSlug }) {
               P: presente. A: ausente. Un punto: no se tomó lista ese día. —: todavía no tiene registro. Los porcentajes
               cuentan solo los sábados en que se tomó lista y el chico ya estaba anotado.
             </p>
+            <p className="mb-3 font-bold text-petrol-900 sm:hidden">Deslizá la tabla hacia la izquierda para ver los demás sábados y los totales.</p>
             <HistoryTable data={data} />
           </>
         )}

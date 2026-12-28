@@ -11,6 +11,15 @@ const {
   getPostImageUrls,
 } = require('../utils/publicacionApi');
 
+/** La publicación de etapa pedida; para un coordinador, la de otra etapa no existe. */
+const findStagePost = ({ params, user }) =>
+  prisma.publicacion.findFirst({
+    where: {
+      publicId: params.id,
+      stageSlug: user.role === 'COORDINATOR' ? user.stageSlug : { not: null },
+    },
+  });
+
 function uploadedPostFiles(req) {
   if (Array.isArray(req.files)) return req.files;
   return req.file ? [req.file] : [];
@@ -101,15 +110,9 @@ async function createStagePost(req, res, next) {
 
 async function updateStagePost(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    const current = await prisma.publicacion.findUnique({ where: { id } });
-    if (!current || !current.stageSlug) {
-      return res.status(404).json({ message: 'Post no encontrado' });
-    }
-
-    if (req.user?.role === 'COORDINATOR' && current.stageSlug !== req.user.stageSlug) {
-      return res.status(403).json({ message: 'No autorizado para esta etapa' });
-    }
+    const current = await findStagePost(req);
+    if (!current) return res.status(404).json({ message: 'Post no encontrado' });
+    const { id } = current;
 
     const { title, content, published, stageSlug } = req.body;
     const data = {
@@ -146,14 +149,9 @@ async function updateStagePost(req, res, next) {
 
 async function deleteStagePost(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    const current = await prisma.publicacion.findUnique({ where: { id } });
-    if (!current || !current.stageSlug) {
-      return res.status(404).json({ message: 'Post no encontrado' });
-    }
-    if (req.user?.role === 'COORDINATOR' && current.stageSlug !== req.user.stageSlug) {
-      return res.status(403).json({ message: 'No autorizado para esta etapa' });
-    }
+    const current = await findStagePost(req);
+    if (!current) return res.status(404).json({ message: 'Post no encontrado' });
+    const { id } = current;
 
     const imageUrls = await getPostImageUrls(id);
     await prisma.$transaction([

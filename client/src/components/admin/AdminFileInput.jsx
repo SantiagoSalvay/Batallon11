@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { X } from 'lucide-react';
 import { shrinkImage } from '../../lib/shrinkImage.js';
 
 export default function AdminFileInput({
@@ -93,10 +94,10 @@ export default function AdminFileInput({
   const statusText = (() => {
     if (busy) return 'Preparando fotos…';
     if (count === 0) {
-      return currentImageUrl ? 'Se mantiene la actual' : 'Ninguna elegida';
+      return currentImageUrl ? 'Queda la foto actual' : 'Ninguna elegida';
     }
     if (!multiple) return selectedFiles[0].name;
-    return `${count} foto${count > 1 ? 's' : ''} seleccionada${count > 1 ? 's' : ''}`;
+    return `${count} ${count > 1 ? 'fotos elegidas' : 'foto elegida'}`;
   })();
 
   return (
@@ -127,7 +128,7 @@ export default function AdminFileInput({
       </div>
       {multiple && (
         <div className="mt-2 text-sm text-slate-600">
-          Hasta {maxFiles} fotos{reachedMax ? ' (máximo alcanzado)' : ''}
+          Hasta {maxFiles} fotos{reachedMax ? '. Ya elegiste todas: para cambiar una, quitala primero.' : ''}
         </div>
       )}
 
@@ -140,29 +141,18 @@ export default function AdminFileInput({
       )}
 
       {previews.length > 0 && (
-        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-4">
+        <ul className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {previews.map((p, index) => (
-            <div
-              key={p.key}
-              className="relative aspect-square overflow-hidden rounded border border-slate-300"
-            >
-              <img src={p.url} alt={p.name} className="h-full w-full object-cover" />
-              {multiple && (
-                <span className="absolute left-1 top-1 rounded bg-black/70 px-1.5 py-0.5 text-[0.65rem] font-bold text-white">
-                  {index + 1}
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => removeAt(index)}
-                className="absolute right-1 top-1 grid h-11 w-11 place-items-center rounded-full bg-black/80 text-lg font-bold text-white hover:bg-red-700"
-                aria-label="Quitar foto"
-              >
-                ×
+            <li key={p.key} className="relative flex flex-col gap-2">
+              <img src={p.url} alt="" className="aspect-square w-full rounded border border-slate-300 object-cover" />
+              <span className="absolute left-1 top-1 rounded bg-black/80 px-2 py-0.5 text-xs font-bold text-white">{index + 1}</span>
+              <button type="button" onClick={() => removeAt(index)} className="panel-accion panel-accion-borrar !flex-none">
+                <X className="h-5 w-5" aria-hidden="true" />
+                Quitar<span className="sr-only"> la foto {index + 1}</span>
               </button>
-            </div>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

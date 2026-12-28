@@ -36,7 +36,7 @@ function Section({ title, to, linkLabel, children }) {
     <section>
       <div className="mb-3 flex items-baseline justify-between gap-4">
         <h2 className="font-serif text-xl font-bold text-petrol-900">{title}</h2>
-        <Link to={to} className="inline-flex min-h-11 items-center text-sm font-bold text-petrol-600 hover:underline">
+        <Link to={to} className="inline-flex min-h-12 shrink-0 items-center text-sm font-bold text-petrol-600 hover:underline">
           {linkLabel}
         </Link>
       </div>
@@ -65,8 +65,8 @@ function RecentPosts({ url, params, to }) {
               <Link to={`${to}?editar=${p.id}`} className="flex items-center gap-3 px-3 py-3 hover:underline">
                 <Thumb image={p.imageUrl} />
                 <span className="min-w-0">
-                  <span className="line-clamp-1 font-bold text-petrol-900">{p.title}</span>
-                  <span className="mt-1 flex items-center gap-2 text-sm text-slate-600">
+                  <span className="line-clamp-2 font-bold leading-snug text-petrol-900">{p.title}</span>
+                  <span className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
                     <StatusPill published={p.published} />
                     {formatDate(p.createdAt)}
                   </span>
@@ -108,8 +108,8 @@ function NextEvents() {
               <Link to={`/admin/eventos?editar=${ev.id}`} className="flex items-center gap-3 px-3 py-3 hover:underline">
                 <Thumb image={ev.imageUrl} />
                 <span className="min-w-0">
-                  <span className="line-clamp-1 font-bold text-petrol-900">{ev.title}</span>
-                  <span className="line-clamp-1 text-sm text-slate-600">
+                  <span className="line-clamp-2 font-bold leading-snug text-petrol-900">{ev.title}</span>
+                  <span className="line-clamp-2 text-sm text-slate-600">
                     {formatDate(ev.date)}
                     {ev.location ? `, ${ev.location}` : ''}
                   </span>
@@ -149,10 +149,10 @@ function AdminHome({ isAdmin }) {
               <div className="min-w-0">
                 <h3 className="font-bold text-petrol-900">{stage.name}</h3>
                 <p className="flex gap-4 text-sm font-bold text-petrol-600">
-                  <Link to={`/admin/publicaciones-etapa?etapa=${stage.slug}`} aria-label={`Publicaciones de ${stage.name}`} className="inline-flex min-h-11 items-center hover:underline">
+                  <Link to={`/admin/publicaciones-etapa?etapa=${stage.slug}`} aria-label={`Publicaciones de ${stage.name}`} className="inline-flex min-h-12 min-w-12 items-center hover:underline">
                     Publicaciones
                   </Link>
-                  <Link to={`/admin/galeria-etapa?etapa=${stage.slug}`} aria-label={`Fotos de ${stage.name}`} className="inline-flex min-h-11 items-center hover:underline">
+                  <Link to={`/admin/galeria-etapa?etapa=${stage.slug}`} aria-label={`Fotos de ${stage.name}`} className="inline-flex min-h-12 min-w-12 items-center hover:underline">
                     Fotos
                   </Link>
                 </p>

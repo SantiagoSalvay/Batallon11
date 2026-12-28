@@ -8,6 +8,8 @@ export const labelClass = 'mb-1.5 block text-sm font-semibold text-petrol-950';
 export const legendClass = 'mb-4 w-full border-b border-slate-200 pb-2 font-serif text-lg font-bold text-petrol-900';
 export const gridClass = 'grid gap-5 sm:grid-cols-2';
 export const linkClass = 'font-bold text-petrol-600 underline underline-offset-4 hover:text-petrol-900 [.page-dark_&]:text-petrol-300';
+/** Para un enlace suelto: que se pueda tocar con comodidad. */
+export const tapLinkClass = `inline-block py-3 ${linkClass}`;
 
 export function PasswordInput({ id, ...props }) {
   const [visible, setVisible] = useState(false);
@@ -22,19 +24,20 @@ export function PasswordInput({ id, ...props }) {
         autoCorrect="off"
         spellCheck="false"
         {...props}
-        className={`${fieldClass} pr-14`}
+        className={`${fieldClass} !pr-32`}
       />
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
         aria-label={visible ? 'Ocultar contraseña' : 'Mostrar contraseña'}
-        className="absolute inset-y-0 right-0 grid w-12 place-items-center rounded-md text-slate-600 hover:text-petrol-900"
+        className="absolute inset-y-0 right-0 flex min-w-12 items-center gap-1.5 rounded-md px-3 text-sm font-bold text-petrol-600 hover:text-petrol-900 [.page-dark_&]:text-petrol-300"
       >
         {visible ? (
           <EyeOff className="h-5 w-5" aria-hidden="true" />
         ) : (
           <Eye className="h-5 w-5" aria-hidden="true" />
         )}
+        {visible ? 'Ocultar' : 'Mostrar'}
       </button>
     </div>
   );
@@ -78,7 +81,7 @@ export function Field({ id, label, hint, error, wide = false, as: Input = 'input
 /** Pestaña nueva: salir de la página haría perder lo escrito. */
 export function NewTabLink({ to, children }) {
   return (
-    <a href={to} target="_blank" rel="noopener" className={linkClass}>
+    <a href={to} target="_blank" rel="noopener" className={tapLinkClass}>
       {children} (se abre en otra pestaña)
     </a>
   );
@@ -87,22 +90,22 @@ export function NewTabLink({ to, children }) {
 export function Consent({ id, label, error, children, ...props }) {
   return (
     <div className="mt-5">
-      <label className="flex cursor-pointer gap-3 font-semibold text-petrol-950">
+      <label className="flex min-h-12 cursor-pointer gap-3 py-2 font-semibold text-petrol-950">
         <input
           id={id}
           name={id}
           type="checkbox"
           aria-invalid={error ? true : undefined}
           aria-describedby={`${id}-ayuda${error ? ` ${id}-error` : ''}`}
-          className="mt-0.5 h-5 w-5 shrink-0 accent-petrol-600 [.page-dark_&]:accent-sol"
+          className="h-7 w-7 shrink-0 accent-petrol-600 [.page-dark_&]:accent-sol"
           {...props}
         />
         {label}
       </label>
-      <div id={`${id}-ayuda`} className="ml-8 mt-1 text-sm leading-6 text-slate-700">
+      <div id={`${id}-ayuda`} className="ml-10 text-sm leading-6 text-slate-700">
         {children}
       </div>
-      <FieldError id={id} className="ml-8">
+      <FieldError id={id} className="ml-10">
         {error}
       </FieldError>
     </div>

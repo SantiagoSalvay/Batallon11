@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { IdCard } from 'lucide-react';
 import { familyErrorMessage, validateIdentity } from '../../lib/family.js';
 import { shrinkDniPhoto } from '../../lib/shrinkImage.js';
 import { Consent, FieldError, legendClass, NewTabLink } from '../AccessFields.jsx';
@@ -28,7 +29,8 @@ function Preview({ file }) {
   );
 }
 
-export default function IdentityForm({ onSaved, onCancel }) {
+/** `first`: es el segundo de los tres pasos. Sin `onInPerson`, ya había elegido mostrarlo en persona. */
+export default function IdentityForm({ first, onInPerson, confirm, onSaved, onCancel }) {
   const send = useSend();
   const [preparing, setPreparing] = useState(false);
   const form = useForm(
@@ -79,13 +81,23 @@ export default function IdentityForm({ onSaved, onCancel }) {
   return (
     <FamilyForm
       form={form}
-      title="Verificá tu identidad"
-      intro="Necesitamos una foto de tu DNI. Solo del tuyo: nunca mandes el DNI de un chico o una chica."
+      title="Mostranos tu DNI"
+      intro={`${first ? 'Paso 2 de 3. ' : ''}Necesitamos una foto de tu DNI. Solo del tuyo: nunca mandes el DNI de un chico o una chica.`}
       saveLabel="Enviar la foto"
       busyLabel="Enviando la foto…"
       disabled={preparing}
       onCancel={onCancel}
+      confirm={confirm}
     >
+      {onInPerson && (
+        <div className="rounded-md bg-papel p-4">
+          <p className="text-slate-700">¿No podés o no querés mandar la foto? No hay problema.</p>
+          <button type="button" onClick={onInPerson} className="public-button-outline mt-3 !w-full sm:!w-fit">
+            <IdCard className="h-5 w-5" aria-hidden="true" />
+            Prefiero mostrarlo en persona
+          </button>
+        </div>
+      )}
       <fieldset>
         <legend className={legendClass}>La foto</legend>
         <ul id="consejos" className="list-disc space-y-1 pl-5 leading-7 text-slate-700">
@@ -96,7 +108,7 @@ export default function IdentityForm({ onSaved, onCancel }) {
           <li>Que se vea el DNI completo, con sus cuatro puntas.</li>
           <li>Sin reflejos ni sombras: probá cerca de una ventana y sin flash.</li>
           <li>Enfocada: el código se tiene que distinguir bien.</li>
-          <li>Si todavía tenés la libreta vieja, volvé y elegí “Prefiero mostrarlo en persona”.</li>
+          <li>Si todavía tenés la libreta vieja, no mandes foto: mostrala en persona.</li>
         </ul>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           {/* Con pantalla táctil van los dos: algunos celulares, si no se pide la cámara, solo ofrecen la galería. */}
@@ -140,7 +152,7 @@ export default function IdentityForm({ onSaved, onCancel }) {
           </p>
         </div>
         <Consent {...bindCheck('consent')} required label="Acepto que el batallón use la foto de mi DNI para verificar mi identidad.">
-          Si preferís no mandarla, volvé y elegí “Prefiero mostrarlo en persona”.
+          Si preferís no mandarla, podés mostrar tu DNI en persona.
         </Consent>
       </fieldset>
     </FamilyForm>

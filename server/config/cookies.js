@@ -3,6 +3,8 @@ const COOKIE_REFRESH = 'b11_refresh';
 const COOKIE_CSRF = 'b11_csrf';
 // Temporal: la ida y vuelta con Google.
 const COOKIE_GOOGLE_FLOW = 'b11_google';
+// Temporal: el formulario de ingreso o de registro que está abierto.
+const COOKIE_CALLBACK = 'b11_callback';
 
 function parseSameSite(val) {
   const v = (val || 'lax').toLowerCase();
@@ -68,6 +70,16 @@ function googleCookieOptions() {
   };
 }
 
+/** Strict siempre, también en desarrollo: solo la usan los formularios del propio sitio. */
+function callbackCookieOptions() {
+  return {
+    ...baseCookieOptions(),
+    sameSite: 'strict',
+    httpOnly: true,
+    path: '/api/auth',
+  };
+}
+
 function clearCookieOptions() {
   return {
     ...baseCookieOptions(),
@@ -79,9 +91,11 @@ module.exports = {
   COOKIE_REFRESH,
   COOKIE_CSRF,
   COOKIE_GOOGLE_FLOW,
+  COOKIE_CALLBACK,
   accessCookieOptions,
   refreshCookieOptions,
   csrfCookieOptions,
   googleCookieOptions,
+  callbackCookieOptions,
   clearCookieOptions,
 };

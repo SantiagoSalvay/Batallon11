@@ -6,11 +6,6 @@ const isoDay = (date) => date.toISOString().slice(0, 10);
 
 const ageFrom = (birthDate) => ageOf(isoDay(birthDate));
 
-/** null si no puede ser un id: así un valor raro es un 404 y no un error de la base. */
-function parseId(value) {
-  return /^\d{1,9}$/.test(value) ? Number(value) : null;
-}
-
 /** null si no se puede descifrar: un dato roto no tira abajo la lista entera. */
 function readOrNull(row, what, read) {
   try {
@@ -38,4 +33,4 @@ function emergencyOf(m) {
   };
 }
 
-module.exports = { isoDay, ageFrom, parseId, readDni, readHealth, emergencyOf };
+module.exports = { isoDay, ageFrom, readDni, readHealth, emergencyOf };

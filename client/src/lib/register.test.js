@@ -75,6 +75,7 @@ describe('validateRegister', () => {
 it('las fallas generales no piden recargar la página', () => {
   expect(registerErrorMessage({})).toContain('conexión');
   expect(registerErrorMessage({ response: { status: 403 } })).not.toContain('Recargala');
+  expect(registerErrorMessage({ response: { status: 409 } })).toContain('otra vez');
   expect(registerErrorMessage({ response: { status: 429, headers: { 'retry-after': '600' } } })).toContain(
     '10 minutos'
   );

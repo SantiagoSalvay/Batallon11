@@ -6,6 +6,7 @@ Para la administración y para quienes coordinan una etapa. Los nombres entre co
 | --- | --- |
 | Familia | Anotar a sus hijas e hijos, corregir sus datos, completar la ficha de salud y dar de baja |
 | Coordinación | Ver a los chicos de su etapa, imprimir la lista y tomar asistencia |
+| Encargado de uniformes | Escribir y mostrar el texto de Uniformes. No ve a los chicos ni a las familias |
 | Administración | Todo lo anterior en todas las etapas. Además, verifica las cuentas, cambia de etapa, da de baja y elimina |
 
 ## Cómo se anota una familia
@@ -14,7 +15,7 @@ Lo hace la mamá, el papá o el tutor, con más de 18 años.
 
 1. En el sitio, toca "Registrarse", completa sus datos y toca "Registrarme". Si toca "Continuar con Google", entra enseguida y sin contraseña.
 2. Inicia sesión. Llega a "Mi familia". Si entró con Google, llega directo: al tocar "Agregar hijo o hija" por primera vez carga sus propios datos.
-3. Verifica su identidad: toca "Subir la foto de mi DNI" o "Prefiero mostrarlo en persona". Es solo el DNI del adulto, nunca el de un chico.
+3. Muestra su DNI: toca "Mostrar mi DNI" y manda la foto o elige "Prefiero mostrarlo en persona". Es solo el DNI del adulto, nunca el de un chico.
 4. Toca "Agregar hijo o hija" y completa los datos. Al poner la fecha de nacimiento ve la etapa que le corresponde.
 5. Toca "Guardar y seguir" y completa la ficha de salud. Para guardarla tiene que marcar el permiso y tocar "Guardar ficha de salud".
 6. Repite los pasos 4 y 5 por cada hijo.
@@ -23,11 +24,24 @@ Los chicos aparecen en las listas de su etapa recién cuando la administración 
 
 Quien es mayor de 18 y va al batallón usa "Anotarme a mí".
 
-**Si ya tiene cuenta y quiere entrar con Google:** primero entra con su contraseña y, en "Mi familia", toca "Continuar con Google" para vincularlo.
+**Si ya tiene cuenta y quiere entrar con Google:** primero entra con su contraseña y, en "Mi familia", abre "Mis datos" y toca "Continuar con Google" para vincularlo.
 
 **Si olvidó la contraseña:** el sitio no tiene cómo recuperarla, y el panel tampoco permite cambiarla. Consultá a quien mantiene el sitio. No elimines la cuenta para que se registre de nuevo: se borraría todo, también la asistencia.
 
 Con menos de 8 años queda "Sin etapa". La administración lo ve en "Chicos", tocando "Sin etapa", y se contacta con la familia.
+
+## Las cuatro secciones de "Mi familia"
+
+Son cuatro botones grandes con dibujo y nombre. En el celular están arriba; en la computadora, al costado.
+
+| Botón | Para qué sirve | Qué se puede tocar |
+| --- | --- | --- |
+| Mis hijos e hijas | Ver y anotar a las personas | "Agregar hijo o hija", "Anotarme a mí", "Completar la ficha", "Ver o corregir la ficha", "Corregir datos", "Autorizar fotos" y "Dar de baja" |
+| Mis datos | Ver los datos del adulto y mostrar su DNI | "Corregir mis datos", "Subir la foto de mi DNI", "Prefiero mostrarlo en persona" y "Continuar con Google" |
+| Uniformes | Leer cómo se piden y se pagan | Nada: es para leer. Si todavía no está lista, dice "Próximamente" |
+| Campamentos | Más adelante, pagar los campamentos | Nada: por ahora dice "Próximamente" |
+
+Algunos botones aparecen solo cuando hacen falta. Por ejemplo, "Subir la foto de mi DNI" no está si la cuenta ya fue verificada.
 
 ## Ver a los chicos
 
@@ -47,7 +61,7 @@ Lo que ves es privado. No lo compartas ni le saques capturas, y cerrá la sesió
 3. Tocá "Guardar asistencia". Si quedó alguien sin marcar, el sitio avisa que lo va a guardar como ausente.
 4. Esperá a que diga "Guardado". Recién ahí está guardado.
 
-- **Si falla por mala señal:** dice "No se guardó. Tus marcas siguen acá." No cierres la página y tocá "Reintentar".
+- **Si falla por mala señal:** dice "No se guardó. Tus marcas siguen acá." No cierres la página y tocá "Probar de nuevo".
 - **Si otra persona guardó la misma lista:** el sitio te muestra las diferencias. Elegí "Guardar con mis marcas" o "Descartar las mías y dejar lo guardado".
 - **Para corregir otro sábado:** elegilo en "Sábado". No se pueden elegir días futuros.
 - **Para ver el mes:** tocá "Historial". El porcentaje cuenta solo los sábados en que se tomó lista y el chico ya estaba anotado.
@@ -57,6 +71,25 @@ Lo que ves es privado. No lo compartas ni le saques capturas, y cerrá la sesió
 En "Mis chicos" o "Chicos", tocá "Imprimir lista". Sale con nombre, DNI, edad y contactos, sin datos de salud. La administración puede tocar antes la ventana de una etapa.
 
 La hoja tiene datos personales: no la dejes a la vista y rompela cuando ya no sirva.
+
+## Uniformes
+
+Para el encargado de uniformes. La administración también puede hacerlo: en el celular, entra por "Personas" y toca "Uniformes".
+
+**Para entrar:** en el sitio, tocá "Entrar" y escribí el email y la contraseña que te dieron. Se abre directo la pantalla "Uniformes".
+
+**Para mostrar el texto a las familias:**
+
+1. En "Texto para las familias", escribí cómo se piden y se pagan los uniformes. Entran hasta 1000 letras.
+2. Si el botón de arriba dice "Deshabilitada", tocalo: pasa a decir "Habilitada".
+3. Mirá abajo "Así lo van a ver las familias".
+4. Tocá "Guardar cambios". Esperá a que diga "Listo, se guardó. Las familias ya ven tu texto."
+
+**Para dejar de mostrarlo:** tocá el botón "Habilitada", que pasa a "Deshabilitada", y tocá "Guardar cambios". Tu texto queda guardado para la próxima, y las familias ven un aviso de "Próximamente".
+
+- Mientras no toques "Guardar cambios", las familias no ven nada de lo que cambiaste.
+- Sin texto no se puede habilitar.
+- Cuando termines, tocá "Salir" o "Cerrar sesión" si el celular no es tuyo.
 
 ## Solo la administración
 
@@ -90,7 +123,7 @@ En los dos casos la foto se borra apenas decidís. No le saques capturas ni la g
 
 En "Inicio" está la tarjeta "Planilla de Google". Si dice "Planilla sin conectar", el sitio funciona igual; para conectarla está la [guía](../guia-planilla.md).
 
-- Se actualiza sola. Si queda algo pendiente, tocá "Actualizar planilla".
+- Se actualiza sola. Si quedó algo pendiente, se completa al abrir "Inicio": no hace falta tocar nada. Si avisa que no pudo, tocá "Actualizar planilla".
 - **Lo que escribas a mano en las hojas del sitio se pierde**, y los filtros también. Para tus notas, creá otra hoja.
 - Tiene que estar siempre en "Restringido" y compartida solo con la administración. No la compartas con coordinadores: verían a los chicos de todas las etapas.
 - No lleva la dirección, los detalles de salud ni la foto del DNI. "Ver ficha en el sitio" avisa que hay algo para leer.

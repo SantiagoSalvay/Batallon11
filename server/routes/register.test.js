@@ -6,12 +6,16 @@ process.env.TOTP_ENCRYPTION_KEY = 'k'.repeat(40);
 process.env.ADMIN_EMAIL = 'jefa@example.com';
 process.env.ADMIN_PASSWORD = 'mate-fogon-carpa-rio-82';
 
+const { publicIdOf, numericIds } = require('../testing/publicIds');
+
 let users = [];
+const used = new Set();
 const create = vi.fn(async ({ data }) => {
   if (users.some((u) => u.email === data.email)) {
     throw Object.assign(new Error('Unique constraint'), { code: 'P2002' });
   }
-  const user = { id: users.length + 1, tokenVersion: 0, ...data };
+  const id = users.length + 1;
+  const user = { id, publicId: publicIdOf(id), tokenVersion: 0, ...data };
   users.push(user);
   return user;
 });
@@ -19,7 +23,14 @@ const findUnique = vi.fn(async ({ where }) => users.find((u) => u.email === wher
 globalThis.__batallonPrisma = {
   usuario: { findUnique, create, upsert: async ({ create: data }) => create({ data }) },
   sesionRefresco: { create: async () => {}, deleteMany: async () => {} },
-  jtiAccesoRevocado: { deleteMany: async () => {} },
+  jtiAccesoRevocado: {
+    findUnique: async ({ where }) => (used.has(where.jti) ? where : null),
+    deleteMany: async () => {},
+    create: async ({ data }) => {
+      if (used.has(data.jti)) throw Object.assign(new Error('Unique constraint'), { code: 'P2002' });
+      used.add(data.jti);
+    },
+  },
 };
 
 const { requireCsrf } = require('../middleware/csrf');
@@ -54,13 +65,25 @@ let logs;
 let ip = 0;
 const newIp = () => `10.0.0.${(ip += 1)}`;
 
-function post(path, body, { from = newIp(), csrf = CSRF } = {}) {
+/** Abre el formulario, como hace la página: el identificador y su cookie. */
+async function openForm() {
+  const res = await send('callback', {});
+  return { ...(await res.json()), cookie: res.headers.getSetCookie()[0].split(';')[0] };
+}
+
+async function post(path, body, options) {
+  if (typeof body === 'string') return send(path, body, options);
+  const { callback, cookie } = await openForm();
+  return send(path, { callback, ...body }, { ...options, cookie });
+}
+
+function send(path, body, { from = newIp(), csrf = CSRF, cookie = '' } = {}) {
   return fetch(`${base}/api/auth/${path}`, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'X-Forwarded-For': from,
-      Cookie: `b11_csrf=${CSRF}`,
+      Cookie: `b11_csrf=${CSRF}; ${cookie}`,
       ...(csrf && { 'X-CSRF-Token': csrf }),
     },
     body: typeof body === 'string' ? body : JSON.stringify(body),
@@ -126,7 +149,8 @@ test('registro correcto: MEMBER aunque pida ADMIN, DNI cifrado, sin sesión y si
   });
   expect(res.status).toBe(201);
   expect(await res.json()).toEqual({ ok: true });
-  expect(res.headers.get('set-cookie')).toBeNull();
+  // Solo se borra la del formulario: no queda ninguna sesión.
+  expect(res.headers.getSetCookie()).toEqual([expect.stringMatching(/^b11_callback=;/)]);
 
   const { data } = create.mock.calls[0][0];
   const { password, datosRegistrado, ...account } = data;
@@ -170,6 +194,29 @@ test('email repetido: misma respuesta, tiempo parecido y no se escribe nada', as
   expect(create).not.toHaveBeenCalled();
   expect(users).toEqual(before);
   expect(Math.min(fresh.ms, repeated.ms)).toBeGreaterThan(550);
+});
+
+test('el identificador del formulario se consume igual exista o no el email, y sin él no hay registro', async () => {
+  const expired = { code: 'CALLBACK_INVALID', message: expect.stringContaining('Recargala') };
+  for (const firstName of ['Primera', 'Repetida']) {
+    const { callback, cookie } = await openForm();
+    const body = { ...adult, email: 'consumo@example.com', firstName, callback };
+    expect((await send('register', body, { cookie })).status).toBe(201);
+    const again = await send('register', body, { cookie });
+    expect(again.status).toBe(409);
+    expect(await again.json()).toEqual(expired);
+  }
+  findUnique.mockClear();
+  expect((await send('register', adult)).status).toBe(409);
+  expect(findUnique).not.toHaveBeenCalled();
+});
+
+test('doble toque en "Registrarme": un solo registro', async () => {
+  const { callback, cookie } = await openForm();
+  const body = { ...adult, email: 'doble@example.com', callback };
+  const both = await Promise.all([send('register', body, { cookie }), send('register', body, { cookie })]);
+  expect(both.map((r) => r.status).sort()).toEqual([201, 409]);
+  expect(create).toHaveBeenCalledTimes(1);
 });
 
 test('dos registros a la vez con el mismo email: los dos reciben 201 y queda uno', async () => {
@@ -262,10 +309,13 @@ test('el login de un registrado no devuelve sus datos personales', async () => {
   await post('register', { ...adult, email: 'login@example.com' });
   const res = await post('login', { email: 'login@example.com', password: PASSWORD });
   expect(res.status).toBe(200);
-  expect(await res.json()).toEqual({
+  const body = await res.json();
+  expect(numericIds(body)).toEqual([]);
+  expect(body).toEqual({
     ok: true,
+    redirectTo: '/mi-familia',
     user: {
-      id: expect.any(Number),
+      id: users.at(-1).publicId,
       email: 'login@example.com',
       name: 'Lucía',
       role: 'MEMBER',

@@ -13,7 +13,7 @@ export default function StagePublicationsPage() {
   const stage = localStageBySlug(slug);
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(false);
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'instant' });
@@ -22,14 +22,14 @@ export default function StagePublicationsPage() {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    setError(null);
+    setError(false);
     api
       .get(`/stages/${slug}/posts`)
       .then((r) => {
         if (!cancelled) setPosts(r.data);
       })
-      .catch((err) => {
-        if (!cancelled) setError(err.response?.data?.message || err.message);
+      .catch(() => {
+        if (!cancelled) setError(true);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -56,7 +56,7 @@ export default function StagePublicationsPage() {
 
   if (loading) {
     return (
-      <div className="grid min-h-[60vh] place-items-center bg-papel pt-24 text-slate-500">
+      <div className="grid min-h-[60vh] place-items-center bg-papel pt-24 text-slate-700">
         {seo}
         <p role="status">Cargando…</p>
       </div>
@@ -68,7 +68,7 @@ export default function StagePublicationsPage() {
       {seo}
       <PageBand back={`/etapas/${slug}`} backLabel={`Volver a ${stage.name}`} title={`Publicaciones de ${stage.name}`} />
       {error ? (
-        <div className="container-app py-8 text-sm text-red-700">{error}</div>
+        <div className="container-app py-8"><p role="alert" className="panel-aviso panel-aviso-error">No se pudieron cargar las publicaciones. Revisá la conexión a internet y volvé a entrar en un rato.</p></div>
       ) : (
         <PostsList
           hideHeader

@@ -45,7 +45,7 @@ it('vincular: con la misma cuenta sigue a Google', async () => {
 });
 
 it('ingresar: no pregunta por la sesión', async () => {
-  await press({ intent: 'login' });
-  expect(api.post).toHaveBeenCalledWith('/auth/google/start', { intent: 'login' });
+  await press({ intent: 'login', callback: 'uno' });
+  expect(api.post).toHaveBeenCalledWith('/auth/google/start', { intent: 'login', callback: 'uno' });
   expect(api.get).not.toHaveBeenCalledWith('/auth/me');
 });

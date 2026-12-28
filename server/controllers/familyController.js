@@ -4,7 +4,7 @@ const { dniHash } = require('../utils/dniHash');
 const { audit } = require('../utils/auditLog');
 const { canAddMembers, identityView, isVerified, resetIdentity } = require('../utils/identity');
 const { lockAccount, changeMembers } = require('../utils/memberChanges');
-const { isoDay, ageFrom, parseId, readDni, readHealth, emergencyOf } = require('../utils/memberView');
+const { isoDay, ageFrom, readDni, readHealth, emergencyOf } = require('../utils/memberView');
 const { newPersonalData } = require('./authController');
 const { stageForAge } = require('../../shared/stages');
 const { version: textsVersion } = require('../../shared/legal.json');
@@ -16,7 +16,7 @@ const isAdult = (account) => ageFrom(account.birthDate) >= 18;
 
 function familyMember(m) {
   return {
-    id: m.id,
+    id: m.publicId,
     isSelf: m.titularId !== null,
     relationship: m.relationship,
     firstName: m.firstName,
@@ -86,9 +86,12 @@ function ownDni(res) {
  */
 const loadOwnMember = (isWithdrawal) => async (req, res, next) => {
   try {
-    const id = parseId(req.params.id);
-    const where = { id, userId: req.user.id, ...(!isWithdrawal(req) && { deactivatedAt: null }) };
-    const member = id !== null && (await prisma.integrante.findFirst({ where }));
+    const where = {
+      publicId: req.params.id,
+      userId: req.user.id,
+      ...(!isWithdrawal(req) && { deactivatedAt: null }),
+    };
+    const member = await prisma.integrante.findFirst({ where });
     if (!member) return res.status(404).json({ message: 'Persona no encontrada' });
     req.member = member;
     req.memberWhere = where;

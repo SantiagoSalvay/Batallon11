@@ -60,7 +60,7 @@ async function listPosts(req, res, next) {
 async function getPost(req, res, next) {
   try {
     const post = await prisma.publicacion.findUnique({
-      where: { id: Number(req.params.id) },
+      where: { publicId: req.params.id },
       include: postInclude,
     });
     if (!post) return res.status(404).json({ message: 'Post no encontrado' });
@@ -102,9 +102,9 @@ async function createPost(req, res, next) {
 
 async function updatePost(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    const current = await prisma.publicacion.findUnique({ where: { id } });
+    const current = await prisma.publicacion.findUnique({ where: { publicId: req.params.id } });
     if (!current) return res.status(404).json({ message: 'Post no encontrado' });
+    const { id } = current;
 
     const { title, content, published } = req.body;
     const data = {
@@ -135,9 +135,9 @@ async function updatePost(req, res, next) {
 
 async function deletePost(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    const current = await prisma.publicacion.findUnique({ where: { id } });
+    const current = await prisma.publicacion.findUnique({ where: { publicId: req.params.id } });
     if (!current) return res.status(404).json({ message: 'Post no encontrado' });
+    const { id } = current;
 
     const imageUrls = await getPostImageUrls(id);
     await prisma.$transaction([

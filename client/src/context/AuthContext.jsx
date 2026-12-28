@@ -25,18 +25,12 @@ export function AuthProvider({ children }) {
     loadMe();
   }, [loadMe]);
 
-  const login = async (email, password, totpCode, turnstileToken) => {
-    // Garantiza que la cookie CSRF exista antes de un POST que la exige.
-    await api.get('/auth/prepare').catch(() => {});
-    const { data } = await api.post('/auth/login', {
-      email,
-      password,
-      totpCode,
-      turnstileToken,
-    });
+  /** `credentials`: { email, password, totpCode, callback }. Devuelve { user, redirectTo }. */
+  const login = async (credentials) => {
+    const { data } = await api.post('/auth/login', credentials);
     markSession(true);
     setUser(data.user);
-    return data.user;
+    return data;
   };
 
   const logout = async () => {

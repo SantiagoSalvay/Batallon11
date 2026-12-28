@@ -64,10 +64,11 @@ export default function StagesGrid({ stages = [] }) {
 
                 <p className="mt-3 hidden leading-7 text-white/85 sm:block">{leadSentence(stage.description)}</p>
 
-                <div className="mt-auto hidden pt-4 sm:block">
+                <div className="col-start-2 mt-auto flex items-center gap-2 pt-2 text-sm font-bold text-sol sm:pt-4">
+                  Conocer la etapa
                   <ArrowRight
                     aria-hidden="true"
-                    className="h-6 w-6 transition-transform duration-300 group-hover:translate-x-2 group-focus-visible:translate-x-2"
+                    className="h-5 w-5 shrink-0 transition-transform duration-300 group-hover:translate-x-2 group-focus-visible:translate-x-2"
                   />
                 </div>
 

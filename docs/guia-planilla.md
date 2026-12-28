@@ -82,7 +82,7 @@ Cuando funcione, borrá el archivo de **Descargas** y vaciá la papelera. No hac
 
 - El sitio escribe solo en las hojas que creó. No toca "Hoja 1" ni las tuyas, y nunca lee lo que dicen las celdas.
 - **Lo que escribas a mano en las hojas del sitio se pierde**, y también los filtros que pongas ahí. Para tus notas, usá otra hoja.
-- Si Google falla, los datos igual quedan guardados en el sitio. La hoja queda pendiente hasta el próximo cambio o la limpieza diaria.
+- Si Google falla, los datos igual quedan guardados en el sitio. La hoja queda pendiente y se completa sola al abrir el Inicio del panel, con el próximo cambio o en la limpieza diaria.
 - Las edades son las del día que figura arriba de cada hoja.
 - Al empezar el año, la asistencia anterior queda en una hoja con el año en el nombre. Muestra a quienes estuvieron en esa etapa.
 - Al eliminar a alguien del sitio, sale de la planilla. **El historial de versiones de Google puede conservarlo.** Con una cuenta de Google personal, [el dueño de la planilla puede borrar versiones anteriores](https://support.google.com/docs/answer/190843?hl=es). También puede quedar en copias que alguien haya hecho.

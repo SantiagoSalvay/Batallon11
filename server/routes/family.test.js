@@ -8,6 +8,7 @@ process.env.LEGAL_DATOS_DE_PRUEBA = '1';
 const { encrypt, decrypt } = require('../utils/cryptoAtRest');
 const { dniHash } = require('../utils/dniHash');
 const { signAccessToken } = require('../utils/tokens');
+const { publicIdOf, numericIds } = require('../testing/publicIds');
 const legal = require('../../shared/legal.json');
 const sheets = require('../utils/sheets');
 
@@ -34,6 +35,7 @@ let lists;
 
 const account = (id, role, stageSlug = null) => ({
   id,
+  publicId: publicIdOf(id),
   role,
   stageSlug,
   email: `u${id}@example.com`,
@@ -98,8 +100,10 @@ const integrante = {
     }));
   }),
   create: vi.fn(async ({ data }) => {
+    const id = nextId++;
     const row = {
-      id: nextId++,
+      id,
+      publicId: publicIdOf(id),
       photoConsentAt: null,
       photoConsentRevokedAt: null,
       deactivatedAt: null,
@@ -159,7 +163,7 @@ const db = {
   },
   usuario: {
     findUnique: vi.fn(async ({ where }) => {
-      const user = users.find((u) => u.id === where.id);
+      const user = users.find((u) => u.id === where.id || u.publicId === where.publicId);
       return user
         ? { ...user, verificacion: identityOf(user.id), integrantes: people.filter((p) => p.userId === user.id) }
         : null;
@@ -187,7 +191,8 @@ db.$transaction = vi.fn(async (fn) => {
   let release = () => {};
   const tx = {
     ...db,
-    $queryRaw: ([query]) => {
+    $queryRaw: ([query], ids) => {
+      if (query.includes('"integrantes"')) return people.filter((p) => ids.includes(p.publicId));
       if (!query.includes('"usuarios"')) return [];
       const previous = locked;
       locked = new Promise((r) => (release = r));
@@ -215,13 +220,15 @@ async function call(method, path, userId, body) {
     headers: {
       ...(body && { 'Content-Type': 'application/json' }),
       ...(userId && {
-        Cookie: `b11_access=${signAccessToken({ id: userId, tokenVersion: 0 }, `j${userId}`)}`,
+        Cookie: `b11_access=${signAccessToken({ publicId: publicIdOf(userId), tokenVersion: 0 }, `j${userId}`)}`,
       }),
     },
     body: body && JSON.stringify(body),
   });
   const text = await res.text();
-  return { status: res.status, text, body: JSON.parse(text) };
+  const json = JSON.parse(text);
+  expect(numericIds(json)).toEqual([]);
+  return { status: res.status, text, body: json };
 }
 
 const child = (over = {}) => ({
@@ -244,7 +251,7 @@ const health = (over = {}) => ({
   ...over,
 });
 const add = async (over, userId = FAMILY) => (await call('POST', 'family/members', userId, child(over))).body;
-const row = (id) => people.find((p) => p.id === id);
+const row = (id) => people.find((p) => p.id === id || p.publicId === id);
 
 beforeAll(async () => {
   const app = express();
@@ -291,11 +298,11 @@ describe('permisos', () => {
     ['GET', 'family'],
     ['PUT', 'family/account', {}],
     ['POST', 'family/members', {}],
-    ['PUT', 'family/members/100', {}],
-    ['PUT', 'family/members/100/photo-consent', {}],
-    ['PUT', 'family/members/100/health', {}],
-    ['DELETE', 'family/members/100/health'],
-    ['POST', 'family/members/100/deactivate'],
+    ['PUT', `family/members/${publicIdOf(100)}`, {}],
+    ['PUT', `family/members/${publicIdOf(100)}/photo-consent`, {}],
+    ['PUT', `family/members/${publicIdOf(100)}/health`, {}],
+    ['DELETE', `family/members/${publicIdOf(100)}/health`],
+    ['POST', `family/members/${publicIdOf(100)}/deactivate`],
   ])('%s /api/%s es solo para MEMBER', async (method, path, body) => {
     expect((await call(method, path, undefined, body)).status).toBe(401);
     for (const id of [ADMIN, EDITOR, HORNEROS]) {
@@ -306,10 +313,10 @@ describe('permisos', () => {
   test.each([
     ['POST', 'children/search', {}, [EDITOR, FAMILY, NO_STAGE]],
     ['POST', 'children/print', {}, [EDITOR, FAMILY, NO_STAGE]],
-    ['GET', 'children/100', undefined, [EDITOR, FAMILY, NO_STAGE]],
-    ['PUT', 'children/stage', { ids: [100], stageSlug: 'soles' }, [EDITOR, FAMILY, HORNEROS]],
-    ['POST', 'children/100/deactivate', undefined, [EDITOR, FAMILY, HORNEROS]],
-    ['DELETE', 'children/100', undefined, [EDITOR, FAMILY, HORNEROS]],
+    ['GET', `children/${publicIdOf(100)}`, undefined, [EDITOR, FAMILY, NO_STAGE]],
+    ['PUT', 'children/stage', { ids: [publicIdOf(100)], stageSlug: 'soles' }, [EDITOR, FAMILY, HORNEROS]],
+    ['POST', `children/${publicIdOf(100)}/deactivate`, undefined, [EDITOR, FAMILY, HORNEROS]],
+    ['DELETE', `children/${publicIdOf(100)}`, undefined, [EDITOR, FAMILY, HORNEROS]],
   ])('%s /api/%s rechaza a quien no corresponde', async (method, path, body, rejected) => {
     await add();
     const before = people;
@@ -378,7 +385,7 @@ describe('una familia', () => {
   test('no ve ni toca a una persona ajena: 404 igual que si no existiera', async () => {
     const { id } = await add();
     const before = people;
-    for (const target of [id, 999, 'abc']) {
+    for (const target of [id, publicIdOf(999)]) {
       for (const [method, path, body] of [
         ['PUT', '', child()],
         ['PUT', '', {}],
@@ -395,6 +402,31 @@ describe('una familia', () => {
     expect((await call('GET', 'family', OTHER)).body.members).toEqual([]);
   });
 
+  test.each(['100', 'abc'])('el identificador %s es 404 sin buscar a nadie en la base', async (id) => {
+    await add();
+    vi.clearAllMocks();
+    for (const [method, path, who, body] of [
+      ['PUT', `family/members/${id}`, FAMILY, child()],
+      ['PUT', `family/members/${id}/photo-consent`, FAMILY, { granted: true }],
+      ['PUT', `family/members/${id}/health`, FAMILY, { health: health(), consent: true }],
+      ['DELETE', `family/members/${id}/health`, FAMILY],
+      ['POST', `family/members/${id}/deactivate`, FAMILY],
+      ['GET', `children/${id}`, ADMIN],
+      ['GET', `children/${id}`, HORNEROS],
+      ['POST', `children/${id}/deactivate`, ADMIN],
+      ['DELETE', `children/${id}`, ADMIN],
+      // Antes de validar el resto: la etapa tampoco sirve.
+      ['PUT', 'children/stage', ADMIN, { ids: [publicIdOf(100), id], stageSlug: 'x' }],
+      ['PUT', 'children/stage', ADMIN, { ids: [Number(id)], stageSlug: 'soles' }],
+    ]) {
+      const res = await call(method, path, who, body);
+      expect([res.status, res.body]).toEqual([404, { message: 'Persona no encontrada' }]);
+    }
+    for (const fn of Object.values(integrante)) expect(fn).not.toHaveBeenCalled();
+    expect(db.$transaction).not.toHaveBeenCalled();
+    expect(people).toHaveLength(1);
+  });
+
   test('agrega a un hijo: la etapa la pone el servidor y el DNI queda cifrado', async () => {
     const res = await call(
       'POST',
@@ -404,7 +436,7 @@ describe('una familia', () => {
     );
     expect(res.status).toBe(201);
     expect(res.body).toEqual({
-      id: 100,
+      id: publicIdOf(100),
       isSelf: false,
       relationship: 'MADRE',
       firstName: 'Bruno',
@@ -661,7 +693,7 @@ describe('una familia', () => {
     expect(results.filter((r) => r.status === 409)).toHaveLength(3);
     expect(people).toHaveLength(10);
 
-    await call('POST', `family/members/${people[0].id}/deactivate`, FAMILY);
+    await call('POST', `family/members/${people[0].publicId}/deactivate`, FAMILY);
     expect((await call('POST', 'family/members', FAMILY, child())).status).toBe(409);
     const dni = decrypt(people[0].dniEncrypted);
     expect((await call('POST', 'family/members', FAMILY, child({ dni }))).status).toBe(201);
@@ -701,7 +733,7 @@ describe('ficha de salud', () => {
 
     const { dataEncrypted, ...rest } = row(id).fichaSalud;
     expect(rest).toEqual({
-      integranteId: id,
+      integranteId: row(id).id,
       consentAt: NOW,
       textsVersion: version,
       consentBy: 'ADULTO',
@@ -788,7 +820,7 @@ describe('panel', () => {
       expect((await call('POST', 'children/search', HORNEROS, { stageSlug })).status).toBe(403);
       expect((await call('POST', 'children/print', HORNEROS, { stageSlug })).status).toBe(403);
     }
-    for (const id of [rastreador.id, small.id, 999, 'abc']) {
+    for (const id of [rastreador.id, small.id, publicIdOf(999)]) {
       const other = await call('GET', `children/${id}`, HORNEROS);
       expect([other.status, other.body]).toEqual([404, { message: 'Persona no encontrada' }]);
     }
@@ -813,7 +845,7 @@ describe('panel', () => {
     expect(res.text).not.toContain(row(hornero.id).dniHash);
     const out = logs.join('\n');
     expect(out).toContain('"action":"child.view"');
-    expect(out).toContain(`"childId":${hornero.id}`);
+    expect(out).toContain(`"childId":${row(hornero.id).id}`);
     expect(out).not.toMatch(/Bruno|Pérez|50111222|Maní|@example/);
   });
 
@@ -834,7 +866,7 @@ describe('panel', () => {
     const res = await call('POST', 'children/print', HORNEROS, {});
     expect(res.body.items).toEqual([
       {
-        id: 100,
+        id: publicIdOf(100),
         firstName: 'Bruno',
         lastName: 'Pérez',
         dni: '50111222',
@@ -894,9 +926,9 @@ describe('panel', () => {
 
     const admin = await call('POST', 'children/search', ADMIN, {});
     expect(admin.body.items.map((c) => [c.familyId, c.possibleDuplicate])).toEqual([
-      [FAMILY, true],
-      [OTHER, true],
-      [FAMILY, false],
+      [publicIdOf(FAMILY), true],
+      [publicIdOf(OTHER), true],
+      [publicIdOf(FAMILY), false],
     ]);
     expect(admin.text).not.toContain(row(mine.id).dniHash);
     expect((await call('POST', 'children/search', HORNEROS, {})).text).not.toContain('possibleDuplicate');
@@ -920,7 +952,7 @@ describe('panel', () => {
     const b = await add({ birthDate: '2008-01-01', dni: '48000002' });
     const move = (ids) => call('PUT', 'children/stage', ADMIN, { ids, stageSlug: 'soles' });
 
-    expect((await move([a.id, 999])).status).toBe(404);
+    expect((await move([a.id, publicIdOf(999)])).status).toBe(404);
     await call('POST', `children/${b.id}/deactivate`, ADMIN);
     expect((await move([a.id, b.id])).status).toBe(404);
     expect(row(a.id).stageSlug).toBe('baqueanos');
@@ -1171,7 +1203,7 @@ describe('identidad verificada', () => {
     test('marca las hojas que toca cada cambio', async () => {
       const all = [ATTENDANCE, ...HOJAS];
       expect(await marked(() => call('POST', 'family/members', FAMILY, child()))).toEqual(all);
-      const url = 'family/members/100';
+      const url = `family/members/${publicIdOf(100)}`;
       lists = [{ ids: [100], stageSlug: 'rastreadores', date: new Date('2025-05-10') }];
       const past = 'rastreadores:asistencia:2025';
       expect(await marked(() => call('PUT', url, FAMILY, child()))).toEqual([...all, past].sort());
@@ -1185,14 +1217,14 @@ describe('identidad verificada', () => {
       expect(await marked(() => saveAccount({ address: 'Otra Calle 456' }))).toBeNull();
       expect(await marked(() => saveAccount({ phone: '3515550107' }))).toEqual(HOJAS);
 
-      const stage = { ids: [100], stageSlug: null };
+      const stage = { ids: [publicIdOf(100)], stageSlug: null };
       expect(await marked(() => call('PUT', 'children/stage', ADMIN, stage))).toEqual(
         [...all, past, 'sin-etapa'].sort()
       );
       expect(await marked(() => call('POST', `${url}/deactivate`, FAMILY))).toEqual(
         [past, 'resumen', 'sin-etapa'].sort()
       );
-      expect(await marked(() => call('DELETE', 'children/100', ADMIN))).toEqual(
+      expect(await marked(() => call('DELETE', `children/${publicIdOf(100)}`, ADMIN))).toEqual(
         [past, 'resumen', 'sin-etapa'].sort()
       );
     });
@@ -1200,7 +1232,7 @@ describe('identidad verificada', () => {
     test('la baja del ADMIN marca; un cambio que se deshace no llega a Google', async () => {
       const { id } = await add();
       sheets.flushSheets.mockClear();
-      const stage = { ids: [id, 999], stageSlug: 'soles' };
+      const stage = { ids: [id, publicIdOf(999)], stageSlug: 'soles' };
       expect((await call('PUT', 'children/stage', ADMIN, stage)).status).toBe(404);
       expect(sheets.flushSheets).not.toHaveBeenCalled();
       expect(await marked(() => call('POST', `children/${id}/deactivate`, ADMIN))).toContain(ATTENDANCE);

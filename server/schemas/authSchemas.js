@@ -3,11 +3,22 @@ const { isStrongPassword } = require('../lib/syncUsers');
 const { ageOf, today } = require('../utils/age');
 const { text, personName, phone, dni, birthDate } = require('./fields');
 
+// Con otra forma se trata como ausente: el controlador responde lo mismo que ante uno vencido.
+const callback = z.string().max(64).optional().catch(undefined);
+const callbackSchema = z.object({ to: z.string().max(200).optional().catch(undefined) });
+
+const PASSWORD_LENGTH = 'Escribí tu contraseña (hasta 256 caracteres).';
 const loginSchema = z.object({
+  callback,
   // El teclado del celular suele poner mayúscula inicial.
-  email: z.string().trim().toLowerCase().email().max(255),
-  password: z.string().min(1).max(256),
-  totpCode: z.string().regex(/^[0-9]{6}$/).optional(),
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .email('Escribí un email válido, por ejemplo nombre@correo.com.')
+    .max(255, 'El email es demasiado largo.'),
+  password: z.string().min(1, PASSWORD_LENGTH).max(256, PASSWORD_LENGTH),
+  totpCode: z.string().regex(/^[0-9]{6}$/, 'El código tiene 6 números.').optional(),
   turnstileToken: z.string().max(4000).optional(),
 });
 
@@ -30,6 +41,7 @@ const consentFields = {
 const PASSWORD_ERROR = 'Usá una contraseña de 12 a 256 caracteres que no sea fácil de adivinar.';
 const registerSchema = z
   .object({
+    callback,
     ...personFields,
     email: z
       .string('Ingresá un email válido.')
@@ -61,6 +73,6 @@ const completeAccountSchema = z
   .object({ ...personFields, ...consentFields })
   .transform(({ acceptTerms: _terms, ...data }) => data);
 
-const googleStartSchema = z.object({ intent: z.enum(['login', 'link']) });
+const googleStartSchema = z.object({ intent: z.enum(['login', 'link']), callback });
 
-module.exports = { loginSchema, registerSchema, completeAccountSchema, googleStartSchema };
+module.exports = { callbackSchema, loginSchema, registerSchema, completeAccountSchema, googleStartSchema };

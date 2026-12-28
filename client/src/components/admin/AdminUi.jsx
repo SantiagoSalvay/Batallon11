@@ -24,7 +24,7 @@ export function ListState({ items, failed, load, emptyTitle, emptyText, emptyAct
         <p className="font-serif text-xl font-bold text-petrol-900">No se pudo cargar</p>
         <p className="mt-1 text-slate-700">Revisá la conexión a internet y volvé a intentar.</p>
         <button type="button" onClick={load} className="public-button-outline mt-4">
-          Reintentar
+          Probar de nuevo
         </button>
       </div>
     );
@@ -176,11 +176,22 @@ export function DeleteDialog({ target, onClose, onDeleted }) {
 export function AdminForm({ title, onSave, onSaved, onCancel, saveLabel, failText, children }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
+  const [changed, setChanged] = useState(false);
+  const [leaving, setLeaving] = useState(null);
   const heading = useRef(null);
 
   useEffect(() => {
     heading.current.focus({ preventScroll: true });
   }, []);
+
+  const askLeave = () =>
+    setLeaving({
+      title: '¿Volver sin guardar?',
+      text: 'Lo que escribiste o elegiste se pierde.',
+      confirmLabel: 'Sí, volver sin guardar',
+      cancelLabel: 'Seguir acá',
+      run: onCancel,
+    });
 
   const submit = async (e) => {
     e.preventDefault();
@@ -202,14 +213,14 @@ export function AdminForm({ title, onSave, onSaved, onCancel, saveLabel, failTex
       {onCancel && (
         <button
           type="button"
-          onClick={onCancel}
-          className="mb-4 inline-flex min-h-11 items-center gap-2 font-semibold text-petrol-600 hover:underline"
+          onClick={() => (changed ? askLeave() : onCancel())}
+          className="mb-4 inline-flex min-h-12 items-center gap-2 font-semibold text-petrol-600 hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
           Volver sin guardar
         </button>
       )}
-      <form onSubmit={submit} className="public-card max-w-3xl space-y-6 rounded-lg p-4 sm:p-7">
+      <form onSubmit={submit} onChange={() => setChanged(true)} className="public-card max-w-3xl space-y-6 rounded-lg p-4 sm:p-7">
         <h1 ref={heading} tabIndex={-1} className="font-serif text-2xl font-bold text-petrol-900 !outline-none">{title}</h1>
         {children}
         {error && <Notice type="error">{error}</Notice>}
@@ -217,6 +228,7 @@ export function AdminForm({ title, onSave, onSaved, onCancel, saveLabel, failTex
           {saving ? 'Guardando…' : saveLabel}
         </button>
       </form>
+      <DeleteDialog target={leaving} onClose={() => setLeaving(null)} />
     </section>
   );
 }

@@ -3,7 +3,7 @@ import { MIN_BIRTH_DATE, todayInCordoba } from '../../lib/register.js';
 import { Field, gridClass } from '../AccessFields.jsx';
 import DataConsent from '../DataConsent.jsx';
 import { FamilyForm } from './FamilyForm.jsx';
-import { UNREADABLE_DNI } from './format.js';
+import { BIRTH_HINT, UNREADABLE_DNI } from './format.js';
 import { useForm } from './useForm.js';
 import { useSend } from './useSend.js';
 
@@ -25,7 +25,7 @@ export default function AccountForm({ account, identity, onSaved, onCancel }) {
   return (
     <FamilyForm
       form={form}
-      title={isNew ? 'Primero, tus datos' : 'Tus datos'}
+      title={isNew ? 'Primero, tus datos' : 'Corregir mis datos'}
       intro={
         isNew &&
         'Paso 1 de 3. Son los de la persona adulta responsable, y se cargan una sola vez. Después sigue tu DNI y, al final, los datos de tu hijo o hija.'
@@ -36,7 +36,7 @@ export default function AccountForm({ account, identity, onSaved, onCancel }) {
       {identity.status !== 'FALTA' && (
         <p className="rounded-md border-l-4 border-petrol-600 bg-papel px-4 py-3 font-semibold text-petrol-950">
           Si cambiás tu nombre, tu apellido, tu DNI o tu fecha de nacimiento, aunque sea una tilde, vas a tener que
-          verificar tu identidad de nuevo. El celular y la dirección los podés cambiar sin problema.
+          mostrar tu DNI de nuevo. El celular y la dirección los podés cambiar sin problema.
         </p>
       )}
       <div className={gridClass}>
@@ -46,6 +46,7 @@ export default function AccountForm({ account, identity, onSaved, onCancel }) {
         <Field
           {...bind('birthDate')}
           label="Fecha de nacimiento"
+          hint={BIRTH_HINT}
           type="date"
           min={MIN_BIRTH_DATE}
           max={todayInCordoba()}

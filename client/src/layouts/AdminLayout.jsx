@@ -12,6 +12,7 @@ import {
   LayoutDashboard,
   LogOut,
   Moon,
+  Shirt,
   Sun,
   Users,
   UsersRound,
@@ -21,7 +22,7 @@ import { usePageBackground } from '../context/PageBackgroundContext.jsx';
 import { BRAND_LOGO, logoForStage } from '../lib/stageAssets.js';
 import { EASE_OUT } from '../lib/motion.js';
 import { localStageBySlug } from '../lib/stages.js';
-import { roleInfo } from '../lib/roles.js';
+import { panelHome, roleInfo } from '../lib/roles.js';
 import { api } from '../services/api.js';
 import Seo from '../components/Seo.jsx';
 
@@ -48,6 +49,7 @@ const EDITOR_GROUPS = [
 
 const MEMBERS = { to: '/admin/registrados', label: 'Registrados', Icon: Users };
 const ATTENDANCE = { to: '/admin/asistencia', label: 'Asistencia', Icon: ClipboardCheck };
+const UNIFORMS = { to: '/admin/uniformes', label: 'Uniformes', Icon: Shirt };
 const ADMIN_GROUPS = [
   ...EDITOR_GROUPS,
   {
@@ -57,6 +59,7 @@ const ADMIN_GROUPS = [
       MEMBERS,
       { to: '/admin/chicos', label: 'Chicos', Icon: UsersRound },
       ATTENDANCE,
+      UNIFORMS,
     ],
   },
 ];
@@ -82,7 +85,7 @@ const EDITOR_TABS = [
 const PEOPLE_TAB = {
   ...MEMBERS,
   label: 'Personas',
-  also: ['/admin/verificar', '/admin/chicos', '/admin/asistencia'],
+  also: ['/admin/verificar', '/admin/chicos', '/admin/asistencia', '/admin/uniformes'],
   counts: true,
 };
 
@@ -90,6 +93,7 @@ const MENUS = {
   ADMIN: { groups: ADMIN_GROUPS, tabs: [...EDITOR_TABS, PEOPLE_TAB] },
   EDITOR: { groups: EDITOR_GROUPS, tabs: EDITOR_TABS },
   COORDINATOR: { groups: COORDINATOR_GROUPS, tabs: COORDINATOR_GROUPS.flatMap((g) => g.items) },
+  UNIFORMS: { groups: [{ items: [UNIFORMS] }], tabs: [UNIFORMS] },
 };
 
 function PendingBadge({ count, className }) {
@@ -154,7 +158,7 @@ export default function AdminLayout() {
 
       {/* Escritorio: todas las opciones a la vista */}
       <aside className="on-petrol sticky top-0 hidden h-screen flex-col overflow-y-auto bg-petrol-950 p-5 text-white lg:flex">
-        <Link to="/admin" className="flex items-center gap-3 rounded-md">
+        <Link to={panelHome(user)} className="flex items-center gap-3 rounded-md">
           <img src={emblem} alt="" className="h-12 w-12 shrink-0 object-contain" />
           <span className="leading-tight">
             <span className="block font-serif text-lg font-bold">
@@ -213,11 +217,11 @@ export default function AdminLayout() {
       <header className="on-petrol sticky top-0 z-30 flex h-16 items-center gap-2 bg-petrol-950 px-3 text-white lg:hidden">
         <img src={emblem} alt="" className="h-10 w-10 shrink-0 object-contain" />
         <p className="min-w-0 flex-1 leading-tight">
-          <span className="block truncate font-serif font-bold">
+          <span className="line-clamp-2 font-serif font-bold leading-tight">
             {stage ? stage.name : 'Batallón 11'}
           </span>
           <span className="block truncate text-xs text-petrol-300">
-            {role}, {user?.email}
+            {role}
           </span>
         </p>
         <Link to={stage ? `/etapas/${stage.slug}` : '/'} className="panel-mini">

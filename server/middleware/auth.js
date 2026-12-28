@@ -1,6 +1,7 @@
 const { verifyAccessToken } = require('../utils/tokens');
 const prisma = require('../config/prisma');
 const { COOKIE_ACCESS } = require('../config/cookies');
+const { isPublicId } = require('../utils/publicId');
 
 function readAccessToken(req) {
   const fromCookie = req.cookies?.[COOKIE_ACCESS];
@@ -21,6 +22,10 @@ async function authRequired(req, res, next) {
     }
 
     const payload = verifyAccessToken(token);
+    // Una sesión de la versión anterior trae el número interno: el navegador la renueva solo.
+    if (!isPublicId(payload.sub)) {
+      return res.status(401).json({ message: 'Sesión vencida' });
+    }
 
     const revoked = await prisma.jtiAccesoRevocado.findUnique({
       where: { jti: payload.jti },
@@ -30,8 +35,8 @@ async function authRequired(req, res, next) {
     }
 
     const user = await prisma.usuario.findUnique({
-      where: { id: payload.sub },
-      select: { id: true, email: true, role: true, name: true, stageSlug: true, tokenVersion: true },
+      where: { publicId: payload.sub },
+      select: { id: true, publicId: true, email: true, role: true, name: true, stageSlug: true, tokenVersion: true },
     });
 
     if (!user) {

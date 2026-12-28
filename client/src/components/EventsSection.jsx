@@ -40,7 +40,7 @@ function EventList({ events }) {
             <div className="font-serif text-5xl font-extrabold leading-none text-petrol-900 sm:text-6xl">
               {new Date(e.date).getDate()}
             </div>
-            <div className="mt-1 font-semibold text-slate-600">
+            <div className="mt-1 font-semibold text-slate-700">
               {new Date(e.date).toLocaleDateString('es-AR', { month: 'short' })}
             </div>
           </div>
@@ -56,7 +56,7 @@ function EventList({ events }) {
 
           <div className="min-w-0">
             <h3 className="break-words font-serif text-xl font-bold text-petrol-900 sm:text-2xl">{safeText(e.title)}</h3>
-            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm text-slate-600">
+            <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-sm font-semibold text-slate-700">
               <span>{formatDate(e.date)}</span>
               {e.location && <span>{safeText(e.location)}</span>}
             </div>
@@ -70,12 +70,12 @@ function EventList({ events }) {
   );
 }
 
-/** `events` llega de la API ordenado por fecha, del más viejo al más nuevo. */
-export default function EventsSection({ events = [] }) {
+/** `events` llega de la API ordenado por fecha, del más viejo al más nuevo; es null mientras carga. */
+export default function EventsSection({ events, failed = false }) {
   // Lo de hoy sigue siendo próximo hasta que termina el día.
   const today = new Date().setHours(0, 0, 0, 0);
-  const upcoming = events.filter((e) => new Date(e.date) >= today);
-  const past = events.filter((e) => new Date(e.date) < today).reverse();
+  const upcoming = (events ?? []).filter((e) => new Date(e.date) >= today);
+  const past = (events ?? []).filter((e) => new Date(e.date) < today).reverse();
 
   return (
     <section id="eventos" className="public-section py-16 sm:py-24">
@@ -86,7 +86,13 @@ export default function EventsSection({ events = [] }) {
           lead="Campamentos, encuentros, salidas y momentos importantes de la vida del batallón."
         />
 
-        {upcoming.length === 0 ? (
+        {failed ? (
+          <p role="alert" className="panel-aviso panel-aviso-error mt-8">
+            No se pudieron cargar las actividades. Revisá la conexión a internet y volvé a entrar en un rato.
+          </p>
+        ) : !events ? (
+          <p role="status" className="mt-8 text-slate-700">Cargando…</p>
+        ) : upcoming.length === 0 ? (
           <EmptyState
             title="Todavía no hay fechas publicadas"
             text="Cuando se confirme la próxima actividad, la vas a encontrar acá con día y lugar."
@@ -99,8 +105,8 @@ export default function EventsSection({ events = [] }) {
 
         {past.length > 0 && (
           <details className="mt-8">
-            <summary className="flex min-h-11 w-fit cursor-pointer items-center font-bold text-petrol-900 hover:underline">
-              Actividades anteriores ({past.length})
+            <summary className="flex min-h-12 w-fit cursor-pointer items-center font-bold text-petrol-900 underline underline-offset-4">
+              Ver actividades anteriores ({past.length})
             </summary>
             <EventList events={past} />
           </details>

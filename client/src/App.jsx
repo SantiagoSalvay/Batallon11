@@ -17,6 +17,10 @@ const StageGalleryPage = lazy(() => import('./pages/StageGalleryPage.jsx'));
 const GalleryPage = lazy(() => import('./pages/GalleryPage.jsx'));
 const LegalPage = lazy(() => import('./pages/LegalPage.jsx'));
 const FamilyPage = lazy(() => import('./pages/FamilyPage.jsx'));
+const MyDataPage = lazy(() => import('./pages/family/MyDataPage.jsx'));
+const FamilyUniformsPage = lazy(() => import('./pages/family/FamilyUniformsPage.jsx'));
+const CampsPage = lazy(() => import('./pages/family/CampsPage.jsx'));
+const FamilyLayout = lazy(() => import('./layouts/FamilyLayout.jsx'));
 const NotFound = lazy(() => import('./pages/NotFound.jsx'));
 const AccessLayout = lazy(() => import('./layouts/AccessLayout.jsx'));
 const AdminLayout = lazy(() => import('./layouts/AdminLayout.jsx'));
@@ -30,6 +34,10 @@ const MembersAdmin = lazy(() => import('./pages/admin/MembersAdmin.jsx'));
 const ChildrenAdmin = lazy(() => import('./pages/admin/ChildrenAdmin.jsx'));
 const VerificationsAdmin = lazy(() => import('./pages/admin/VerificationsAdmin.jsx'));
 const AttendanceAdmin = lazy(() => import('./pages/admin/AttendanceAdmin.jsx'));
+const UniformsAdmin = lazy(() => import('./pages/admin/UniformsAdmin.jsx'));
+
+const CONTENT = ['ADMIN', 'EDITOR'];
+const STAGE_CONTENT = ['ADMIN', 'EDITOR', 'COORDINATOR'];
 
 export default function App() {
   return (
@@ -45,7 +53,12 @@ export default function App() {
               <Route path="/etapas/:slug/galeria" element={<StageGalleryPage />} />
               <Route path="/etapas/:slug" element={<StagePage />} />
               <Route path="/cookies" element={<LegalPage doc="cookies" />} />
-              <Route path="/mi-familia" element={<MemberRoute><FamilyPage /></MemberRoute>} />
+              <Route path="/mi-familia" element={<MemberRoute><FamilyLayout /></MemberRoute>}>
+                <Route index element={<FamilyPage />} />
+                <Route path="mis-datos" element={<MyDataPage />} />
+                <Route path="uniformes" element={<FamilyUniformsPage />} />
+                <Route path="campamentos" element={<CampsPage />} />
+              </Route>
               {LEGAL.registroAbierto && (
                 <>
                   <Route path="/privacidad" element={<LegalPage doc="privacidad" />} />
@@ -71,16 +84,17 @@ export default function App() {
                 </ProtectedRoute>
               }
             >
-              <Route index element={<Dashboard />} />
-              <Route path="publicaciones" element={<RoleRoute allow={['ADMIN', 'EDITOR']}><PostsAdmin /></RoleRoute>} />
-              <Route path="publicaciones-etapa" element={<StagePostsAdmin />} />
-              <Route path="galeria" element={<RoleRoute allow={['ADMIN', 'EDITOR']}><GalleryAdmin /></RoleRoute>} />
-              <Route path="galeria-etapa" element={<StageGalleryAdmin />} />
-              <Route path="eventos" element={<RoleRoute allow={['ADMIN', 'EDITOR']}><EventsAdmin /></RoleRoute>} />
+              <Route index element={<RoleRoute allow={STAGE_CONTENT}><Dashboard /></RoleRoute>} />
+              <Route path="publicaciones" element={<RoleRoute allow={CONTENT}><PostsAdmin /></RoleRoute>} />
+              <Route path="publicaciones-etapa" element={<RoleRoute allow={STAGE_CONTENT}><StagePostsAdmin /></RoleRoute>} />
+              <Route path="galeria" element={<RoleRoute allow={CONTENT}><GalleryAdmin /></RoleRoute>} />
+              <Route path="galeria-etapa" element={<RoleRoute allow={STAGE_CONTENT}><StageGalleryAdmin /></RoleRoute>} />
+              <Route path="eventos" element={<RoleRoute allow={CONTENT}><EventsAdmin /></RoleRoute>} />
               <Route path="registrados" element={<RoleRoute allow={['ADMIN']}><MembersAdmin /></RoleRoute>} />
               <Route path="verificar" element={<RoleRoute allow={['ADMIN']}><VerificationsAdmin /></RoleRoute>} />
               <Route path="chicos" element={<RoleRoute allow={['ADMIN', 'COORDINATOR']}><ChildrenAdmin /></RoleRoute>} />
               <Route path="asistencia" element={<RoleRoute allow={['ADMIN', 'COORDINATOR']}><AttendanceAdmin /></RoleRoute>} />
+              <Route path="uniformes" element={<RoleRoute allow={['ADMIN', 'UNIFORMS']}><UniformsAdmin /></RoleRoute>} />
             </Route>
 
             <Route path="/admin/*" element={<Navigate to="/admin" replace />} />

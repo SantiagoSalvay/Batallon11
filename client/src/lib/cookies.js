@@ -27,10 +27,18 @@ export const COOKIES = [
     duration: '24 horas',
   },
   {
+    name: 'b11_callback',
+    kind: 'Cookie',
+    owner: OWN,
+    purpose: 'Recordar a qué página volver después de entrar. Aparece al abrir "Entrar" o "Registrarse".',
+    duration: 'Hasta 30 minutos. Se borra antes si entrás con tu contraseña o te registrás',
+  },
+  {
     name: 'b11_google',
     kind: 'Cookie',
     owner: OWN,
-    purpose: 'Que la ida y vuelta con Google sea segura. Solo aparece si tocás el botón de Google.',
+    purpose:
+      'Que la ida y vuelta con Google sea segura y recordar a qué página volver. Solo aparece si tocás el botón de Google.',
     duration: '10 minutos, o hasta que volvés de Google',
   },
   {

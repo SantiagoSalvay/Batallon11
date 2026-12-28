@@ -22,16 +22,12 @@ export default function NotFound() {
             className="mx-auto h-24 w-24"
           />
 
-          <p className="mt-8 font-serif text-8xl font-extrabold leading-none text-sol sm:text-9xl">
-            404
-          </p>
-
-          <h1 className="mt-4 font-serif text-2xl font-bold sm:text-3xl">
-            Página no encontrada
+          <h1 className="mt-8 font-serif text-3xl font-bold sm:text-4xl">
+            No encontramos esta página
           </h1>
 
           <p className="mt-4 text-base leading-7 text-white/85 sm:text-lg">
-            La dirección que buscás no existe, fue movida o ya no está disponible.
+            Puede que la dirección esté mal escrita o que la página ya no esté. Desde el inicio podés llegar a todo.
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-3">

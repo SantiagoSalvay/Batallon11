@@ -26,8 +26,10 @@ const {
   photoConsentSchema,
   healthSchema,
 } = require('../schemas/familySchemas');
+const { publicIdParam } = require('../utils/publicId');
 
 router.use(authRequired, requireRole('MEMBER'));
+router.param('id', publicIdParam('Persona no encontrada'));
 
 // Con el registro cerrado los textos legales no están publicados: no se reciben datos nuevos.
 function requireOpenRegistration(_req, res, next) {

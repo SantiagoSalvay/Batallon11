@@ -2,7 +2,7 @@ const prisma = require('../config/prisma');
 const { audit } = require('../utils/auditLog');
 const { decryptBytes } = require('../utils/cryptoAtRest');
 const { currentIdentity, expiryLimit, identityView, isVerified } = require('../utils/identity');
-const { isoDay, ageFrom, parseId, readDni } = require('../utils/memberView');
+const { isoDay, ageFrom, readDni } = require('../utils/memberView');
 const { lockAccount, changeMembers } = require('../utils/memberChanges');
 
 const isMember = { role: 'MEMBER', datosRegistrado: { isNot: null } };
@@ -34,6 +34,7 @@ async function listVerifications(_req, res, next) {
       include: {
         usuario: {
           select: {
+            publicId: true,
             datosRegistrado: { select: { firstName: true, lastName: true } },
             _count: { select: { integrantes: { where: { titularId: null, deactivatedAt: null } } } },
           },
@@ -43,7 +44,7 @@ async function listVerifications(_req, res, next) {
     });
     res.json({
       items: rows.map(currentIdentity).map((row) => ({
-        userId: row.userId,
+        userId: row.usuario.publicId,
         firstName: row.usuario.datosRegistrado.firstName,
         lastName: row.usuario.datosRegistrado.lastName,
         status: row.status,
@@ -61,31 +62,30 @@ async function listVerifications(_req, res, next) {
 
 async function getVerification(req, res, next) {
   try {
-    const id = parseId(req.params.userId);
-    const user =
-      id !== null &&
-      (await prisma.usuario.findFirst({
-        where: { id, ...isMember },
-        select: {
-          datosRegistrado: true,
-          verificacion: {
-            include: { foto: { select: { userId: true } }, decididaPor: { select: { name: true } } },
-          },
-          integrantes: { where: { deactivatedAt: null }, orderBy: { id: 'asc' } },
+    const user = await prisma.usuario.findFirst({
+      where: { publicId: req.params.userId, ...isMember },
+      select: {
+        id: true,
+        publicId: true,
+        datosRegistrado: true,
+        verificacion: {
+          include: { foto: { select: { userId: true } }, decididaPor: { select: { name: true } } },
         },
-      }));
+        integrantes: { where: { deactivatedAt: null }, orderBy: { id: 'asc' } },
+      },
+    });
     if (!user) return notFound(res);
 
     const d = user.datosRegistrado;
     const row = currentIdentity(user.verificacion);
     const { status, method, reason, submittedAt, expiresAt, decidedAt } = identityView(row);
-    audit(req, 'identity.view', { memberId: id });
+    audit(req, 'identity.view', { memberId: user.id });
     res.json({
-      userId: id,
+      userId: user.publicId,
       account: {
         firstName: d.firstName,
         lastName: d.lastName,
-        dni: readDni({ id, dniEncrypted: d.dniEncrypted }),
+        dni: readDni({ id: user.id, dniEncrypted: d.dniEncrypted }),
         birthDate: isoDay(d.birthDate),
         age: ageFrom(d.birthDate),
       },
@@ -102,7 +102,7 @@ async function getVerification(req, res, next) {
       decidedAt,
       decidedBy: row?.decididaPor?.name ?? null,
       children: user.integrantes.map((m) => ({
-        id: m.id,
+        id: m.publicId,
         firstName: m.firstName,
         lastName: m.lastName,
         age: ageFrom(m.birthDate),
@@ -116,16 +116,16 @@ async function getVerification(req, res, next) {
 
 async function getPhoto(req, res, next) {
   try {
-    const userId = parseId(req.params.userId);
-    const photo =
-      userId !== null &&
-      (await prisma.fotoDni.findFirst({
-        where: { userId, createdAt: { gt: expiryLimit() }, verificacion: { status: 'EN_REVISION' } },
-      }));
+    const photo = await prisma.fotoDni.findFirst({
+      where: {
+        createdAt: { gt: expiryLimit() },
+        verificacion: { status: 'EN_REVISION', usuario: { publicId: req.params.userId } },
+      },
+    });
     if (!photo) return res.status(404).json({ message: 'No hay una foto para revisar.' });
 
     const image = decryptBytes(photo.dataEncrypted);
-    audit(req, 'identity.photo.view', { memberId: userId });
+    audit(req, 'identity.photo.view', { memberId: photo.userId });
     res.set({
       'Content-Type': 'image/jpeg',
       'Content-Length': image.length,
@@ -154,28 +154,32 @@ async function approveMembers(tx, userId, approvedAt, mark) {
  */
 const decide = (action, check, fields) => async (req, res, next) => {
   try {
-    const userId = parseId(req.params.userId);
-    if (userId === null) return notFound(res);
-
-    const failure = await changeMembers(async (tx, mark) => {
+    const { failure, userId } = await changeMembers(async (tx, mark) => {
+      const missing = { failure: { status: 404, body: { message: 'Verificación no encontrada' } } };
+      const found = await tx.usuario.findUnique({
+        where: { publicId: req.params.userId },
+        select: { id: true },
+      });
+      if (!found) return missing;
+      const userId = found.id;
       await lockAccount(tx, userId);
       const user = await tx.usuario.findFirst({
         where: { id: userId, ...isMember },
         select: { datosRegistrado: true, verificacion: { include: { foto: { select: { userId: true } } } } },
       });
-      if (!user) return { status: 404, body: { message: 'Verificación no encontrada' } };
+      if (!user) return missing;
 
       const row = currentIdentity(user.verificacion);
-      if ((row?.version ?? 0) !== req.body.version) return conflict(CHANGED);
+      if ((row?.version ?? 0) !== req.body.version) return { failure: conflict(CHANGED) };
       const problem = check(row);
-      if (problem) return conflict(problem);
+      if (problem) return { failure: conflict(problem) };
 
       const now = new Date();
       const data = { ...fields(req.body), decidedAt: now, decidedById: req.user.id };
       if (isVerified(data)) {
         if (ageFrom(user.datosRegistrado.birthDate) < 18) {
           const message = 'Según los datos cargados, esta persona todavía no cumplió 18 años.';
-          return { status: 409, body: { code: 'UNDERAGE', message } };
+          return { failure: { status: 409, body: { code: 'UNDERAGE', message } } };
         }
         Object.assign(data, { reason: null, changedAt: null });
       }
@@ -186,7 +190,7 @@ const decide = (action, check, fields) => async (req, res, next) => {
       });
       await tx.fotoDni.deleteMany({ where: { userId } });
       if (isVerified(data)) await approveMembers(tx, userId, now, mark);
-      return null;
+      return { userId };
     });
     if (failure) return res.status(failure.status).json(failure.body);
 

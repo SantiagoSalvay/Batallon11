@@ -17,11 +17,11 @@ export default function IdentityCard({ identity, onPhoto, onInPerson }) {
   const inPerson = waiting && method === 'EN_PERSONA';
 
   return (
-    <section aria-labelledby="identidad" className="public-card mb-8 rounded-lg p-4 sm:p-6">
+    <section aria-labelledby="identidad" className="public-card rounded-lg p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        <h2 id="identidad" className="font-serif text-2xl font-bold text-petrol-900">
-          Tu identidad
-        </h2>
+        <h3 id="identidad" className="font-serif text-xl font-bold text-petrol-900">
+          Tu DNI
+        </h3>
         <span className={`panel-estado !text-sm ${PILLS[status]}`}>{identityStatus(identity)}</span>
       </div>
 
@@ -29,8 +29,8 @@ export default function IdentityCard({ identity, onPhoto, onInPerson }) {
         {!waiting && reason && <p className="font-semibold text-petrol-950">{IDENTITY_REASONS[reason]}</p>}
         {status === 'FALTA' && (
           <p>
-            Es el primer paso: comprobamos que quien anota a los chicos es una persona adulta. Después vas a poder
-            agregar a tus hijos e hijas.
+            Lo pedimos para comprobar que quien anota a los chicos es una persona adulta. Podés mandar una foto o
+            mostrarlo en persona.
           </p>
         )}
         {inPerson && <p>Mostrale tu DNI a la administración del batallón cuando te acerques. No hace falta que subas nada.</p>}
@@ -43,7 +43,7 @@ export default function IdentityCard({ identity, onPhoto, onInPerson }) {
         {waiting && (
           <p>
             <strong>Mientras tanto ya podés agregar a tus hijos e hijas.</strong> Los coordinadores los van a ver cuando
-            tu identidad esté verificada.
+            hayamos visto tu DNI.
           </p>
         )}
         {verified && <p>Ya está todo listo. Si cambiás tu nombre, tu DNI o tu fecha de nacimiento, te lo pedimos otra vez.</p>}

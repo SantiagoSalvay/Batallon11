@@ -37,6 +37,7 @@ const attendanceRoutes = require('./routes/attendance');
 const identityRoutes = require('./routes/identity');
 const verificationRoutes = require('./routes/verifications');
 const sheetRoutes = require('./routes/sheet');
+const uniformRoutes = require('./routes/uniforms');
 
 const app = express();
 app.disable('x-powered-by');
@@ -213,6 +214,7 @@ app.use('/api/attendance', attendanceRoutes);
 app.use('/api/identity', identityRoutes);
 app.use('/api/verifications', verificationRoutes);
 app.use('/api/sheet', sheetRoutes);
+app.use('/api/uniforms', uniformRoutes);
 
 app.use((req, res, _next) => {
   res.status(404).json({

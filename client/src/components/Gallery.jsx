@@ -49,23 +49,6 @@ function GalleryGrid({ images, animate, onSelect }) {
   );
 }
 
-function GalleryCarouselArrow({ direction, onClick }) {
-  const isPrev = direction === 'prev';
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`absolute ${
-        isPrev ? 'left-2 sm:left-4' : 'right-2 sm:right-4'
-      } top-1/2 z-10 grid h-12 w-11 -translate-y-1/2 place-items-center rounded-md bg-petrol-950/70 text-white transition-colors hover:bg-petrol-950`}
-      aria-label={isPrev ? 'Foto anterior' : 'Foto siguiente'}
-    >
-      {isPrev ? <ChevronLeft className="h-7 w-7" strokeWidth={2.2} /> : <ChevronRight className="h-7 w-7" strokeWidth={2.2} />}
-    </button>
-  );
-}
-
 function GalleryCarousel({ images, onSelect }) {
   const trackRef = useRef(null);
   const itemRef = useRef(null);
@@ -170,14 +153,7 @@ function GalleryCarousel({ images, onSelect }) {
   };
 
   return (
-    <div className="relative mt-8 overflow-hidden">
-      {shouldLoop && (
-        <>
-          <GalleryCarouselArrow direction="prev" onClick={() => move(-1)} />
-          <GalleryCarouselArrow direction="next" onClick={() => move(1)} />
-        </>
-      )}
-
+    <div className="mt-8 overflow-hidden">
       <div
         ref={trackRef}
         onTransitionEnd={handleTransitionEnd}
@@ -217,6 +193,18 @@ function GalleryCarousel({ images, onSelect }) {
           </button>
         ))}
       </div>
+      {shouldLoop && (
+        <div className="mt-4 flex justify-center gap-3 p-1">
+          <button type="button" onClick={() => move(-1)} className="public-button-outline">
+            <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+            Anterior
+          </button>
+          <button type="button" onClick={() => move(1)} className="public-button-outline">
+            Siguiente
+            <ChevronRight className="h-5 w-5" aria-hidden="true" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -247,7 +235,6 @@ function GalleryRow({ images, onSelect }) {
 export default function Gallery({
   title = 'Galería',
   images = [],
-  carousel = false,
   layout = 'grid',
   maxItems,
   viewAllLink,
@@ -272,9 +259,7 @@ export default function Gallery({
               showMoreLink ? (
                 <Link
                   to={viewAllLink}
-                  className={`public-button-outline ${
-                    carousel && !showSlider ? 'hidden lg:inline-flex' : 'inline-flex'
-                  }`}
+                  className="public-button-outline"
                 >
                   {viewAllLabel}
                 </Link>
@@ -288,43 +273,7 @@ export default function Gallery({
             title="Todavía no hay fotos publicadas"
             text="Las fotos de actividades y campamentos van a aparecer acá."
           />
-        ) : showSlider ? null : carousel ? (
-          <>
-            <div className="stage-gallery-carousel mt-6 lg:hidden">
-              <div className="flex gap-3 overflow-x-auto overscroll-x-contain pb-3 pt-1 snap-x snap-mandatory scroll-smooth [-webkit-overflow-scrolling:touch]">
-                {visibleImages.map((img) => (
-                  <button
-                    key={img.id}
-                    type="button"
-                    onClick={() => setActive(img)}
-                    className="group relative h-32 w-32 shrink-0 snap-start overflow-hidden rounded-md border border-slate-200 bg-slate-100"
-                  >
-                    <img
-                      src={asset(img.imageUrl)}
-                      alt={photoLabel(img)}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition group-hover:scale-105"
-                    />
-                  </button>
-                ))}
-              </div>
-              {showMoreLink && (
-                <div className="mt-4 flex justify-center">
-                  <Link
-                    to={viewAllLink}
-                    className="public-button-primary px-6 py-2.5 text-sm"
-                  >
-                    {viewAllLabel}
-                  </Link>
-                </div>
-              )}
-            </div>
-
-            <div className="hidden lg:block">
-              <GalleryGrid images={visibleImages} animate={animate} onSelect={setActive} />
-            </div>
-          </>
-        ) : (
+        ) : showSlider ? null : (
           <GalleryGrid images={visibleImages} animate={animate} onSelect={setActive} />
         )}
       </div>
@@ -346,14 +295,14 @@ export default function Gallery({
             role="dialog"
             aria-modal="true"
             aria-label="Foto ampliada"
-            className="fixed inset-0 z-50 grid place-items-center bg-black/90 p-6"
+            className="fixed inset-0 z-50 grid place-items-center bg-black/90 p-2 sm:p-6"
             onClick={() => setActive(null)}
           >
             <motion.div
               key={active.id}
               initial={{ scale: 0.98 }}
               animate={{ scale: 1 }}
-              className="relative h-[86vh] w-[94vw] max-w-6xl"
+              className="h-[92svh] w-full max-w-6xl sm:h-[86vh]"
               onClick={(event) => event.stopPropagation()}
             >
               <Suspense fallback={null}>

@@ -1,6 +1,7 @@
 const crypto = require('crypto');
 const prisma = require('../config/prisma');
 const { resolveStorageUrl } = require('./storage');
+const { withResolvedImageUrl } = require('./fileUrl');
 
 const MAX_POST_IMAGES = 6;
 
@@ -8,16 +9,19 @@ const postInclude = {
   imagenes: { orderBy: { order: 'asc' }, take: MAX_POST_IMAGES },
 };
 
+/** Una foto de galería o un evento como sale de la API: con el identificador público en `id`. */
+const toImageApi = ({ publicId, ...row }) => withResolvedImageUrl({ ...row, id: publicId });
+
 function toPostApi(row) {
   if (!row) return row;
-  const { imagenes, ...rest } = row;
+  const { imagenes, publicId, ...rest } = row;
   const images = (imagenes || []).map((img) => ({
     id: img.id,
     imageUrl: resolveStorageUrl(img.rutaOptimizada),
     caption: img.caption,
     order: img.order,
   }));
-  return { ...rest, imageUrl: images[0]?.imageUrl ?? null, images };
+  return { ...rest, id: publicId, imageUrl: images[0]?.imageUrl ?? null, images };
 }
 
 function toPostApiList(rows) {
@@ -70,6 +74,7 @@ async function getPostImageUrl(publicacionId) {
 module.exports = {
   MAX_POST_IMAGES,
   postInclude,
+  toImageApi,
   toPostApi,
   toPostApiList,
   setPostImage,

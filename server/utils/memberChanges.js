@@ -11,9 +11,16 @@ async function lockAccount(tx, userId) {
   await tx.$queryRaw`SELECT "userId" FROM "verificaciones_identidad" WHERE "userId" = ${userId} FOR UPDATE`;
 }
 
-/** Bloquea a estas personas para que la etapa que se lee sea la que se cambia. */
-const lockMembers = (tx, ids) =>
-  tx.$queryRaw`SELECT "id" FROM "integrantes" WHERE "id" = ANY(${ids}) ORDER BY "id" FOR UPDATE`;
+/**
+ * Bloquea a estas personas para que la etapa que se lee sea la que se cambia. Recibe los
+ * identificadores públicos y devuelve los internos de las que existen.
+ */
+async function lockMembers(tx, publicIds) {
+  const rows = await tx.$queryRaw`
+    SELECT "id" FROM "integrantes" WHERE "idPublico" = ANY(${publicIds}::text[]::uuid[])
+    ORDER BY "id" FOR UPDATE`;
+  return rows.map((row) => row.id);
+}
 
 /** Las hojas de asistencia donde figuran: la de este año y las de las listas que ya tienen. */
 async function attendanceSheets(tx, members) {

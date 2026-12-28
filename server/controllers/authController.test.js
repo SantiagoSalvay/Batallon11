@@ -1,4 +1,5 @@
-const { hashRefresh } = require('../utils/tokens');
+const { hashRefresh, verifyAccessToken } = require('../utils/tokens');
+const { publicIdOf, numericIds } = require('../testing/publicIds');
 
 process.env.JWT_SECRET = 'x'.repeat(40);
 
@@ -80,7 +81,7 @@ async function callRefresh(raw) {
 
 beforeEach(() => {
   vi.spyOn(console, 'log').mockImplementation(() => {});
-  user = { id: 1, email: 'a@b.com', role: 'ADMIN', tokenVersion: 0, password: 'x' };
+  user = { id: 1, publicId: publicIdOf(1), email: 'a@b.com', role: 'ADMIN', tokenVersion: 0, password: 'x' };
   sessions = [session('uno'), session('otro')];
 });
 
@@ -88,6 +89,9 @@ describe('refresh', () => {
   test('rota el token y revoca el anterior', async () => {
     const out = await callRefresh('uno');
     expect(out.status).toBe(200);
+    expect(out.body.user.id).toBe(publicIdOf(1));
+    expect(numericIds(out.body)).toEqual([]);
+    expect(verifyAccessToken(out.set.b11_access).sub).toBe(publicIdOf(1));
     expect(sessions.find((s) => s.id === 'uno').revokedAt).toBeInstanceOf(Date);
     expect((await callRefresh(out.set.b11_refresh)).status).toBe(200);
   });

@@ -15,7 +15,7 @@ const links = [
   { target: 'contacto', label: 'Contacto' },
 ];
 
-const LOGIN = { to: '/iniciar-sesion', label: 'Iniciar sesión' };
+const LOGIN = { to: '/iniciar-sesion', label: 'Entrar' };
 const REGISTER = { to: '/registro', label: 'Registrarse' };
 const FAMILY = { to: '/mi-familia', label: 'Mi familia' };
 
@@ -38,8 +38,7 @@ function DarkModeToggle({ scrolled, darkMode }) {
       type="button"
       onClick={toggleDarkMode}
       aria-label={darkMode ? 'Modo claro' : 'Modo oscuro'}
-      title={darkMode ? 'Modo claro' : 'Modo oscuro'}
-      className={`rounded-md p-2.5 transition-colors ${scrolled ? scrolledClass : idleClass}`}
+      className={`flex min-h-12 items-center gap-1.5 rounded-md px-2 text-sm font-semibold transition-colors ${scrolled ? scrolledClass : idleClass}`}
     >
       {darkMode ? (
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -51,6 +50,7 @@ function DarkModeToggle({ scrolled, darkMode }) {
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
       )}
+      {darkMode ? 'Claro' : 'Oscuro'}
     </button>
   );
 }
@@ -182,10 +182,9 @@ export default function Navbar() {
           <button
             ref={toggleRef}
             type="button"
-            aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
             aria-expanded={open}
             aria-controls="menu-movil"
-            className="rounded-md p-2.5 lg:hidden"
+            className="flex min-h-12 items-center gap-1.5 rounded-md px-2 text-sm font-bold lg:hidden"
             onClick={() => setOpen((v) => !v)}
           >
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
@@ -195,6 +194,7 @@ export default function Navbar() {
                 d={open ? 'M6 6l12 12M6 18L18 6' : 'M4 7h16M4 12h16M4 17h16'}
               />
             </svg>
+            {open ? 'Cerrar' : 'Menú'}
           </button>
         </div>
       </div>
@@ -207,7 +207,7 @@ export default function Navbar() {
                 key={l.target}
                 href={`#${l.target}`}
                 onClick={(e) => handleNav(e, l.target)}
-                className={`rounded-md px-3 py-3 font-semibold ${mobileLinkClass}`}
+                className={`flex min-h-12 items-center rounded-md px-3 font-semibold ${mobileLinkClass}`}
               >
                 {l.label}
               </a>

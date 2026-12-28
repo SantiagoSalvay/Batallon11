@@ -1,9 +1,6 @@
 const prisma = require('../config/prisma');
-const {
-  fileToStorageReference,
-  withResolvedImageUrl,
-  withResolvedImageUrlList,
-} = require('../utils/fileUrl');
+const { fileToStorageReference } = require('../utils/fileUrl');
+const { toImageApi } = require('../utils/publicacionApi');
 const { deleteImageIfUnused, notFromDrafts } = require('../utils/imageRefs');
 const { audit } = require('../utils/auditLog');
 
@@ -13,7 +10,7 @@ async function listImages(_req, res, next) {
       where: await notFromDrafts(),
       orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
     });
-    res.json(withResolvedImageUrlList(images));
+    res.json(images.map(toImageApi));
   } catch (err) {
     next(err);
   }
@@ -30,7 +27,7 @@ async function createImage(req, res, next) {
         order: order !== undefined ? Number(order) : 0,
       },
     });
-    res.status(201).json(withResolvedImageUrl(image));
+    res.status(201).json(toImageApi(image));
   } catch (err) {
     next(err);
   }
@@ -38,8 +35,7 @@ async function createImage(req, res, next) {
 
 async function updateImage(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    const current = await prisma.imagenGaleria.findUnique({ where: { id } });
+    const current = await prisma.imagenGaleria.findUnique({ where: { publicId: req.params.id } });
     if (!current) return res.status(404).json({ message: 'Imagen no encontrada' });
 
     const { caption, order } = req.body;
@@ -50,11 +46,11 @@ async function updateImage(req, res, next) {
     if (req.file) {
       data.imageUrl = fileToStorageReference(req.file);
     }
-    const image = await prisma.imagenGaleria.update({ where: { id }, data });
+    const image = await prisma.imagenGaleria.update({ where: { id: current.id }, data });
     if (req.file && data.imageUrl !== current.imageUrl) {
       await deleteImageIfUnused(current.imageUrl);
     }
-    res.json(withResolvedImageUrl(image));
+    res.json(toImageApi(image));
   } catch (err) {
     next(err);
   }
@@ -62,12 +58,11 @@ async function updateImage(req, res, next) {
 
 async function deleteImage(req, res, next) {
   try {
-    const id = Number(req.params.id);
-    const current = await prisma.imagenGaleria.findUnique({ where: { id } });
+    const current = await prisma.imagenGaleria.findUnique({ where: { publicId: req.params.id } });
     if (!current) return res.status(404).json({ message: 'Imagen no encontrada' });
-    await prisma.imagenGaleria.delete({ where: { id } });
+    await prisma.imagenGaleria.delete({ where: { id: current.id } });
     await deleteImageIfUnused(current.imageUrl);
-    audit(req, 'gallery.delete', { imageId: id });
+    audit(req, 'gallery.delete', { imageId: current.id });
     res.json({ ok: true });
   } catch (err) {
     next(err);

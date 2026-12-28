@@ -46,11 +46,12 @@ it('manda el registro con una sola casilla; si falla no pierde lo escrito y si s
 
   api.post.mockRejectedValueOnce(new Error('sin conexión'));
   await submit();
+  expect(document.querySelector('[role=alert]').textContent).toContain('conexión');
   expect(document.getElementById('dni').value).toBe('30123456');
   expect(path).toBe('/registro');
 
-  api.post.mockResolvedValueOnce({ data: { ok: true } });
+  api.post.mockResolvedValueOnce({ data: { callback: 'uno' } }).mockResolvedValueOnce({ data: { ok: true } });
   await submit();
-  expect(api.post).toHaveBeenLastCalledWith('/auth/register', { ...values, acceptTerms: true });
+  expect(api.post).toHaveBeenLastCalledWith('/auth/register', { ...values, acceptTerms: true, callback: 'uno' });
   expect(path).toBe('/iniciar-sesion');
 });
