@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const prisma = require('../config/prisma');
 const { syncUsersFromEnv } = require('../lib/syncUsers');

@@ -6,7 +6,7 @@
  *
  * Imprime la URL otpauth y el secreto base32. Guardalo en un gestor de contraseñas.
  */
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 const { generateSecret, generateURI } = require('otplib');
 const prisma = require('../config/prisma');
 const { encrypt } = require('../utils/cryptoAtRest');

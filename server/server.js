@@ -1,5 +1,6 @@
 require('dotenv').config({
-  path: require('path').resolve(__dirname, '.env')
+  path: require('path').resolve(__dirname, '.env'),
+  quiet: true
 });
 // Una NODE_ENV=development suelta en Amplify apagaría CSP, HSTS y cookies seguras.
 if (process.env.AMPLIFY_DATABASE_HOST) process.env.NODE_ENV = 'production';

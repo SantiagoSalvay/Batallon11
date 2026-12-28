@@ -1,5 +1,5 @@
 // MIGRATION: Ejecutar UNA VEZ tras desplegar cifrado TOTP, luego eliminar este script.
-require('dotenv').config();
+require('dotenv').config({ quiet: true });
 
 const { PrismaClient } = require('@prisma/client');
 const { encrypt } = require('../utils/cryptoAtRest');
