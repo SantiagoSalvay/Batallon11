@@ -84,7 +84,7 @@ async function deleteStorageObject(key) {
 }
 
 async function serveMedia(req, res, next) {
-  const key = req.params[0];
+  const key = req.params.key.join('/');
   if (!isStorageConfigured() || !isStorageKey(key)) return res.status(404).end();
   try {
     const object = await getS3Client().send(

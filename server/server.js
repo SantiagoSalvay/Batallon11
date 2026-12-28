@@ -133,6 +133,11 @@ app.use(
 app.use(cookieParser(process.env.COOKIE_SIGNING_SECRET || undefined));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: false, limit: '1mb' }));
+// Express 5 deja body sin definir cuando el pedido no trae uno; los controladores esperan un objeto.
+app.use((req, _res, next) => {
+  req.body ??= {};
+  next();
+});
 
 const uploadDir = path.resolve(__dirname, process.env.UPLOAD_DIR || 'uploads');
 
@@ -164,7 +169,7 @@ app.use(
   })
 );
 
-app.get('/media/*', serveMedia);
+app.get('/media/*key', serveMedia);
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -227,7 +232,8 @@ app.use(errorHandler);
 
 const HOST = process.env.HOST || '0.0.0.0';
 
-const server = app.listen(PORT, HOST, () => {
+const server = app.listen(PORT, HOST, (err) => {
+  if (err) throw err;
   // eslint-disable-next-line no-console
   console.log(`API Batallón 11 escuchando en http://localhost:${PORT}`);
   if (!isProd) {

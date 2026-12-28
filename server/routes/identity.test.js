@@ -247,7 +247,7 @@ beforeAll(async () => {
   app.use(cookieParser(), express.json());
   app.use('/api/identity', require('./identity'));
   app.use('/api/verifications', require('./verifications'));
-  app.get('/media/*', require('../utils/storage').serveMedia);
+  app.get('/media/*key', require('../utils/storage').serveMedia);
   app.use(require('../middleware/errorHandler'));
   await new Promise((resolve) => (server = app.listen(0, '127.0.0.1', resolve)));
   base = `http://127.0.0.1:${server.address().port}`;

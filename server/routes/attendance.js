@@ -15,7 +15,10 @@ const { isPublicId } = require('../utils/publicId');
 
 /** requireStageScope completa el body; en los GET la etapa de la sesión va en la query. */
 function useSessionStage(req, _res, next) {
-  if (req.user.role === 'COORDINATOR') req.query.stageSlug = req.user.stageSlug;
+  if (req.user.role === 'COORDINATOR') {
+    // En Express 5 req.query se recalcula en cada lectura: hay que reemplazarla entera.
+    Object.defineProperty(req, 'query', { value: { ...req.query, stageSlug: req.user.stageSlug } });
+  }
   next();
 }
 
