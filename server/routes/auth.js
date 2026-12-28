@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 const slowDown = require('express-slow-down');
 const { callback, login, register, refresh, logout, prepare, me } = require('../controllers/authController');
 const google = require('../controllers/googleController');
@@ -21,7 +21,8 @@ const loginLimiter = rateLimit({
   legacyHeaders: false,
   keyGenerator: (req) => {
     const email = req.body?.email ? String(req.body.email).trim().toLowerCase().slice(0, 255) : '';
-    return email ? `${req.ip}:${email}` : req.ip;
+    const ip = ipKeyGenerator(req.ip);
+    return email ? `${ip}:${email}` : ip;
   },
   message: { message: 'Demasiados intentos. Intentá más tarde.' },
 });

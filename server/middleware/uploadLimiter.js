@@ -1,4 +1,4 @@
-const rateLimit = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator } = require('express-rate-limit');
 
 const uploadLimiter = rateLimit({
   windowMs: 60 * 60 * 1000,
@@ -6,7 +6,7 @@ const uploadLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: (req) =>
-    req.user?.id ? `upload:u:${req.user.id}` : `upload:ip:${req.ip}`,
+    req.user?.id ? `upload:u:${req.user.id}` : `upload:ip:${ipKeyGenerator(req.ip)}`,
   skip: (req) => !req.user,
   message: { message: 'Demasiadas subidas. Intentá más tarde.' },
 });
