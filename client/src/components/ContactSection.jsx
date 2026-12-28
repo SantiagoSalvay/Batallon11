@@ -37,7 +37,7 @@ function LeaderWhatsAppButton({ leader }) {
       href={buildWhatsAppUrl(leader.phone)}
       target="_blank"
       rel="noopener noreferrer"
-      className="flex h-full items-center gap-3 rounded-md border border-white/40 bg-petrol-900 p-4 transition-colors hover:border-sol hover:bg-petrol-950"
+      className="flex h-full items-center gap-3 rounded-md border border-white/40 bg-petrol-900 p-[min(1rem,5vw)] letra:flex-col letra:items-start transition-colors hover:border-sol hover:bg-petrol-950"
     >
       <WhatsAppIcon className="h-7 w-7 shrink-0 text-sol" />
       <span>

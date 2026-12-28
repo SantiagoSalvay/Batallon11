@@ -63,11 +63,23 @@
   img, svg, video {
     max-width: 100%;
   }
+  /* El ícono de un botón no se achica: si no entra, pasa de renglón el botón. */
+  :is(a, button) > svg {
+    flex-shrink: 0;
+    max-width: none;
+  }
+  /* Sin esto no se achica más que su palabra más larga y se sale de la pantalla. */
+  fieldset {
+    min-width: 0;
+  }
 }
 
 @layer components {
+  .mide-ancho {
+    container-type: inline-size;
+  }
   .container-app {
-    @apply mx-auto max-w-7xl w-full px-4 sm:px-6 lg:px-8;
+    @apply mide-ancho mx-auto max-w-7xl w-full px-[min(1rem,5vw)] sm:px-6 lg:px-8;
   }
   .public-section {
     @apply bg-papel text-petrol-950;
@@ -92,19 +104,22 @@
     background-color: rgb(0 58 84 / 0.06);
   }
   .public-button-primary {
-    @apply inline-flex items-center justify-center min-h-12 rounded-md bg-petrol-900 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-petrol-600;
+    @apply inline-flex items-center justify-center min-h-12 rounded-md bg-petrol-900 px-[min(1.25rem,6.25vw)] py-3 text-sm font-bold text-white transition-colors hover:bg-petrol-600;
   }
   .public-button-sol {
-    @apply inline-flex items-center justify-center min-h-12 rounded-md bg-sol px-5 py-3 text-sm font-bold transition-colors hover:bg-white;
+    @apply inline-flex items-center justify-center min-h-12 rounded-md bg-sol px-[min(1.25rem,6.25vw)] py-3 text-sm font-bold transition-colors hover:bg-white;
     color: theme('colors.petrol.950');
   }
   .public-button-secondary {
-    @apply inline-flex items-center justify-center min-h-12 rounded-md border border-white/60 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white hover:text-petrol-950;
+    @apply inline-flex items-center justify-center min-h-12 rounded-md border border-white/60 px-[min(1.25rem,6.25vw)] py-3 text-sm font-bold text-white transition-colors hover:bg-white hover:text-petrol-950;
   }
   .public-button-outline {
-    @apply inline-flex w-fit items-center justify-center gap-2 min-h-12 rounded-md border border-slate-500 px-4 py-2.5 text-sm font-bold text-petrol-900 transition-colors hover:border-petrol-900 hover:bg-petrol-900 hover:text-white;
+    @apply inline-flex w-fit items-center justify-center gap-2 min-h-12 rounded-md border border-slate-500 px-[min(1rem,5vw)] py-2.5 text-sm font-bold text-petrol-900 transition-colors hover:border-petrol-900 hover:bg-petrol-900 hover:text-white;
   }
 
+  .public-site {
+    overflow-wrap: break-word;
+  }
   .public-site :focus-visible {
     outline: 3px solid theme('colors.petrol.600');
     outline-offset: 3px;
@@ -184,10 +199,10 @@
     box-shadow: inset 0.375rem 0 0 theme('colors.sol');
   }
   .panel-mini {
-    @apply flex min-h-12 min-w-12 flex-col items-center justify-center rounded-md text-[0.75rem] leading-4 font-semibold text-white transition-colors hover:bg-white/10;
+    @apply flex min-h-12 min-w-[48px] flex-col items-center justify-center rounded-md text-[0.75rem] leading-4 font-semibold text-white transition-colors hover:bg-white/10;
   }
   .panel-tab {
-    @apply relative flex min-h-16 min-w-0 flex-auto flex-col items-center justify-center gap-1 text-[0.75rem] leading-4 font-semibold text-white/80;
+    @apply relative flex min-h-[64px] flex-auto flex-col items-center justify-center gap-1 text-[0.75rem] leading-4 font-semibold text-white/80;
   }
   .panel-tab::before {
     content: '';
@@ -204,7 +219,11 @@
     @apply mb-1.5 block font-bold text-petrol-900;
   }
   .panel-field {
-    @apply block min-h-12 w-full rounded-md border border-slate-500 bg-white px-3.5 py-2.5 text-base text-petrol-950;
+    @apply block min-h-12 w-full rounded-md border border-slate-500 bg-white px-[min(0.875rem,4.4vw)] py-2.5 text-base text-petrol-950;
+  }
+  /* Una lista no puede pasar de renglón: con la letra agrandada, la opción elegida tiene que entrar. */
+  .public-site select {
+    font-size: min(1.125rem, 7vw);
   }
   .panel .panel-field:focus-visible {
     border-color: theme('colors.petrol.600');
@@ -221,7 +240,7 @@
     color: #fff;
   }
   .panel-atajo {
-    @apply flex h-full items-center gap-4 rounded-lg bg-petrol-900 p-5 text-white hover:bg-petrol-950 sm:flex-col sm:items-start sm:p-6;
+    @apply flex h-full flex-wrap items-center gap-4 rounded-lg bg-petrol-900 p-[min(1.25rem,6.25vw)] text-white hover:bg-petrol-950 sm:flex-col sm:flex-nowrap sm:items-start sm:p-6;
   }
   .panel-atajo svg {
     @apply text-sol;
@@ -240,7 +259,7 @@
     }
   }
   .panel-accion {
-    @apply inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-md border border-slate-300 px-4 text-sm font-bold text-petrol-900 transition-colors hover:border-petrol-900 sm:flex-none;
+    @apply inline-flex min-h-12 flex-1 items-center justify-center gap-2 rounded-md border border-slate-300 px-[min(1rem,5vw)] text-sm font-bold text-petrol-900 transition-colors hover:border-petrol-900 sm:flex-none;
   }
   .panel-accion-borrar {
     @apply text-rojo hover:border-rojo;
@@ -285,7 +304,7 @@
     @apply border-red-700 bg-red-100 text-red-900;
   }
   .panel-vacio {
-    @apply rounded-md p-6 sm:p-10;
+    @apply rounded-md p-[min(1.5rem,7.5vw)] sm:p-10;
     background-color: rgb(0 58 84 / 0.06);
   }
   .panel-etapa {
@@ -312,7 +331,7 @@
 
   /* Tomar lista: la fila entera es el botón. */
   .panel-lista {
-    @apply flex min-h-16 w-full items-center gap-3 rounded-md border-2 border-slate-400 bg-white px-4 py-2 text-left text-petrol-950;
+    @apply flex min-h-16 w-full flex-wrap items-center gap-x-3 rounded-md border-2 border-slate-400 bg-white px-[min(1rem,5vw)] py-2 text-left text-petrol-950;
     touch-action: manipulation;
     /* Con el teclado, la fila no queda detrás de la barra de guardar. */
     scroll-margin-block: 6rem 15rem;
@@ -332,9 +351,15 @@
   .panel-lista[data-marca='false'] {
     @apply border-red-700 bg-red-50 text-red-950;
   }
+  /* La misma medida que `letra:`: el ícono pasa arriba y la palabra usa todo el botón. */
+  @container (max-width: 17.5rem) {
+    :is(.public-button-primary, .public-button-sol, .public-button-outline, .panel-accion, .panel-guardar) {
+      flex-wrap: wrap;
+    }
+  }
   /* Pegada abajo; en el celular, arriba del menú. */
   .panel-barra {
-    @apply sticky z-20 -mx-4 mt-4 border-t border-slate-300 bg-white px-4 py-3 sm:mx-0 sm:rounded-t-md sm:border-x;
+    @apply sticky z-20 -mx-[min(1rem,5vw)] mt-4 border-t border-slate-300 bg-white px-[min(1rem,5vw)] py-3 sm:mx-0 sm:rounded-t-md sm:border-x sm:px-4;
     bottom: calc(4rem + env(safe-area-inset-bottom));
   }
   .panel-barra .panel-aviso {

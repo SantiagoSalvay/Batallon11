@@ -65,13 +65,13 @@ export default function Footer() {
     scrollToTarget(target);
   };
 
-  const linkClass = 'inline-flex min-h-12 min-w-12 items-center gap-1.5 text-left text-white/90 transition-colors hover:text-white hover:underline';
+  const linkClass = 'inline-flex min-h-12 min-w-12 max-w-full flex-wrap items-center gap-x-1.5 text-left [overflow-wrap:anywhere] text-white/90 transition-colors hover:text-white hover:underline';
 
   return (
     <footer className="on-petrol bg-petrol-950 text-white">
       <div className="container-app grid gap-y-10 py-12 md:grid-cols-3 md:gap-10 md:py-16 lg:grid-cols-[1.4fr_0.7fr_1fr_1fr]">
         <div className="md:col-span-3 lg:col-span-1">
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-4">
             <img src={BRAND_LOGO} alt="" width="128" height="128" loading="lazy" className="h-28 w-28 md:h-32 md:w-32" />
             <img
               src={EMBLEMA}

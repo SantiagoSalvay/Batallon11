@@ -155,16 +155,16 @@ export default function FamilyLayout() {
       <PageBand back="/" backLabel="Volver al sitio" title="Mi familia" />
       <div className="container-app grid gap-8 py-8 sm:py-12 lg:grid-cols-[16rem_minmax(0,1fr)]">
         <nav aria-label="Secciones de Mi familia">
-          <ul className="grid grid-cols-2 gap-3 lg:sticky lg:top-24 lg:grid-cols-1">
+          <ul className="grid grid-cols-2 gap-3 letra:grid-cols-1 lg:sticky lg:top-24 lg:grid-cols-1">
             {SECTIONS.map(({ to, end, label, Icon }) => (
               <li key={to} className="min-w-0">
                 <NavLink
                   to={to}
                   end={end}
                   onClick={() => setNotice(null)}
-                  className="familia-nav max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:text-center max-sm:text-sm"
+                  className="familia-nav max-sm:flex-col max-sm:justify-center max-sm:gap-1 max-sm:text-center max-sm:text-sm letra:!flex-row letra:!justify-start letra:!text-left"
                 >
-                  <Icon className="h-6 w-6 shrink-0" aria-hidden="true" />
+                  <Icon className="h-6 w-6 letra:hidden" aria-hidden="true" />
                   <span className="max-w-full [overflow-wrap:anywhere]">{label}</span>
                 </NavLink>
               </li>

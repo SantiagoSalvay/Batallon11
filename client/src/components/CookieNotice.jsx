@@ -6,7 +6,8 @@ import { fadeUp } from '../lib/motion.js';
 import { useEscape } from '../lib/useEscape.js';
 
 const buttonClass = 'public-button-outline !w-full !px-1';
-const linkClass = 'font-semibold text-petrol-900 underline underline-offset-4';
+const linkClass =
+  '-mt-3.5 inline-flex min-h-12 items-center font-semibold text-petrol-900 underline underline-offset-4';
 
 function Preferences({ headingRef }) {
   const { external, save, closePreferences } = useCookieConsent();
@@ -40,7 +41,7 @@ function Preferences({ headingRef }) {
           </span>
         </label>
       </div>
-      <div className="mt-4 grid grid-cols-2 gap-2 sm:ml-auto sm:max-w-sm">
+      <div className="mt-4 grid grid-cols-2 gap-2 letra:grid-cols-1 sm:ml-auto sm:max-w-sm">
         <button type="button" onClick={closePreferences} className={buttonClass}>
           Cancelar
         </button>
@@ -83,20 +84,20 @@ export default function CookieNotice() {
       initial="hidden"
       animate="visible"
       aria-label="Aviso de cookies"
-      className="aviso-cookies sticky bottom-0 z-30 order-last border-t border-slate-300 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(4_41_59/0.15)]"
+      className="aviso-cookies sticky bottom-0 z-30 order-last max-h-[85svh] overflow-y-auto border-t border-slate-300 bg-white pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(4_41_59/0.15)]"
     >
       <div className="container-app py-3 sm:py-4">
         {preferencesOpen ? (
           <Preferences headingRef={headingRef} />
         ) : (
           <div className="grid gap-2 sm:gap-3 lg:grid-cols-[1fr_26rem] lg:items-center lg:gap-8">
-            <p className="text-sm leading-5 text-slate-700">
+            <p className="text-sm leading-tight text-slate-700">
               Usamos cookies necesarias. El mapa de Google se carga solo si lo aceptás.{' '}
               <Link to="/cookies" className={linkClass}>
                 Más información
               </Link>
             </p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-3 gap-2 letra:grid-cols-1">
               <button type="button" onClick={() => save(true)} className={buttonClass}>
                 Aceptar
               </button>

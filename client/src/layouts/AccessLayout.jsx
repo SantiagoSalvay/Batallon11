@@ -124,9 +124,9 @@ export default function AccessLayout() {
             alt=""
             width="144"
             height="144"
-            className="h-16 w-16 shrink-0 rounded-full object-contain ring-2 ring-white lg:h-28 lg:w-28 2xl:h-36 2xl:w-36"
+            className="h-[min(4rem,20vw)] w-[min(4rem,20vw)] shrink-0 rounded-full object-contain ring-2 ring-white lg:h-28 lg:w-28 2xl:h-36 2xl:w-36"
           />
-          <motion.div variants={fadeUp}>
+          <motion.div variants={fadeUp} className="min-w-0">
             <p className="font-serif text-2xl font-bold leading-tight lg:text-4xl xl:text-5xl 2xl:text-6xl">
               Batallón 11
             </p>

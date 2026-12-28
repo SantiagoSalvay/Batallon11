@@ -62,7 +62,7 @@ function UniformsForm({ settings }) {
 
   return (
     <>
-      <form onSubmit={submit} noValidate className="public-card max-w-3xl space-y-8 rounded-lg p-4 sm:p-7">
+      <form onSubmit={submit} noValidate className="public-card max-w-3xl space-y-8 rounded-lg p-[min(1rem,5vw)] sm:p-7">
         <div>
           <p id="uniformes-seccion" className="panel-label">Sección Uniformes para las familias</p>
           <button
@@ -80,7 +80,7 @@ function UniformsForm({ settings }) {
             >
               <span className="h-6 w-6 rounded-full bg-slate-50" />
             </span>
-            <span className="text-lg">{enabled ? 'Habilitada' : 'Deshabilitada'}</span>
+            <span className="text-lg letra:text-[min(1.25rem,9vw)]">{enabled ? 'Habilitada' : 'Deshabilitada'}</span>
           </button>
           <p id="uniformes-seccion-ayuda" className="mt-2 text-slate-700">
             {enabled ? 'Las familias ven el texto que escribas abajo.' : 'Las familias ven un aviso de “Próximamente”.'}{' '}
@@ -115,7 +115,7 @@ function UniformsForm({ settings }) {
 
         <section aria-labelledby="uniformes-vista">
           <h2 id="uniformes-vista" className="panel-label">Así lo van a ver las familias</h2>
-          <p className="public-tint whitespace-pre-line rounded-md p-4 [overflow-wrap:anywhere]">
+          <p className="public-tint whitespace-pre-line rounded-md p-[min(1rem,5vw)] [overflow-wrap:anywhere]">
             {enabled && !missingText ? text.trim() : UNIFORMS_SOON}
           </p>
         </section>

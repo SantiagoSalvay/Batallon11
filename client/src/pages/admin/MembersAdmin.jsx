@@ -220,7 +220,7 @@ export default function MembersAdmin() {
         >
           {result && <MemberList items={result.items} />}
           {pages > 1 && (
-            <nav aria-label="Páginas de registrados" className="mt-6 flex items-center justify-between gap-3">
+            <nav aria-label="Páginas de registrados" className="mt-6 flex letra:flex-wrap items-center justify-between gap-3">
               <button
                 type="button"
                 className="panel-accion !flex-none disabled:opacity-50"

@@ -54,7 +54,7 @@ export function FamilyForm({
         <ArrowLeft className="h-4 w-4" aria-hidden="true" />
         Volver sin guardar
       </button>
-      <form {...form.formProps} className="public-card rounded-lg p-4 sm:p-8">
+      <form {...form.formProps} className="public-card rounded-lg p-[min(1rem,5vw)] sm:p-8">
         <h2
           ref={heading}
           tabIndex={-1}

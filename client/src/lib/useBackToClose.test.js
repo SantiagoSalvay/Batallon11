@@ -89,3 +89,39 @@ describe.each(VIEWERS)('%s', (_name, element, openerSelector) => {
     expect(window.location.pathname).toBe('/anterior');
   });
 });
+
+// La foto del DNI es un <dialog> nativo: ahí el foco lo cuida el navegador.
+describe.each(VIEWERS.slice(0, 2))('el foco en %s', (_name, element, openerSelector) => {
+  const tab = (shiftKey) => {
+    const e = new KeyboardEvent('keydown', { key: 'Tab', shiftKey, bubbles: true, cancelable: true });
+    document.activeElement.dispatchEvent(e);
+    return e.defaultPrevented;
+  };
+
+  it('no sale del visor con Tab ni con Shift+Tab, y Escape lo devuelve', async () => {
+    await settle(() => root.render(h(StrictMode, null, h(BrowserRouter, null, element()))));
+    const opener = box.querySelector(openerSelector);
+    opener.focus();
+    await settle(() => opener.click());
+    const buttons = [...viewer().querySelectorAll('button')];
+    expect(buttons.length).toBeGreaterThan(1);
+
+    buttons.at(-1).focus();
+    tab(false);
+    expect(document.activeElement).toBe(buttons[0]);
+    tab(true);
+    expect(document.activeElement).toBe(buttons.at(-1));
+    // En el medio, Tab es el del navegador.
+    buttons[0].focus();
+    expect(tab(false)).toBe(false);
+    // Al tocar la foto el foco queda en la página: vuelve al visor.
+    document.activeElement.blur();
+    tab(false);
+    expect(document.activeElement).toBe(buttons[0]);
+
+    await settle(() => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' })));
+    await gone();
+    expect(document.activeElement).toBe(opener);
+    expect(window.location.pathname).toBe('/pagina');
+  });
+});

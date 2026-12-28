@@ -47,7 +47,7 @@ function ExternalLinkIcon({ className }) {
 /** Ocupa el lugar del mapa mientras no haya permiso: no le pide nada a Google. */
 function MapPlaceholder({ onAccept }) {
   return (
-    <div className="public-tint flex h-full flex-col items-center justify-center gap-4 px-6 text-center lg:pl-[32rem]">
+    <div className="public-tint flex min-h-[inherit] flex-col items-center justify-center gap-4 px-6 py-6 text-center lg:h-full lg:pl-[32rem]">
       <p className="max-w-md text-sm leading-6 text-slate-700">
         El mapa lo carga Google, que recibe tu dirección IP y puede guardar sus propias cookies. Al tocar “Ver el
         mapa” aceptás el contenido externo. Podés cambiarlo cuando quieras desde el pie de la página.
@@ -84,21 +84,21 @@ export default function VisitUsSection() {
         role="group"
         aria-label="Mapa"
         tabIndex={-1}
-        className="h-[65svh] max-h-[40rem] min-h-[26rem] !outline-none lg:absolute lg:inset-0 lg:h-full lg:max-h-none"
+        className="relative min-h-[max(26rem,min(65svh,40rem))] !outline-none lg:absolute lg:inset-0 lg:min-h-0"
       >
         {BATTALION_MAP_EMBED_URL && !external && <MapPlaceholder onAccept={showMap} />}
         {BATTALION_MAP_EMBED_URL && external && (
           <iframe
             title="Ubicación del Batallón 11"
             src={BATTALION_MAP_EMBED_URL}
-            className="h-full w-full border-0"
+            className="absolute inset-0 h-full w-full border-0"
             loading="lazy"
             referrerPolicy="no-referrer-when-downgrade"
             allowFullScreen
           />
         )}
         {!BATTALION_MAP_EMBED_URL && (
-          <div className="public-tint flex h-full items-center justify-center px-6 text-center text-sm text-slate-700 lg:pl-[32rem]">
+          <div className="public-tint flex min-h-[inherit] items-center lg:h-full justify-center px-6 text-center text-sm text-slate-700 lg:pl-[32rem]">
             El mapa no está disponible. Escribinos por WhatsApp y te pasamos la dirección.
           </div>
         )}

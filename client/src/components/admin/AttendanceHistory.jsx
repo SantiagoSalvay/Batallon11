@@ -91,8 +91,8 @@ export default function AttendanceHistory({ stageSlug }) {
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 items-center gap-3 sm:flex">
-        <p role="status" className="col-span-2 font-serif text-xl font-bold text-petrol-900 first-letter:uppercase sm:order-2 sm:min-w-56 sm:text-center">
+      <div className="mb-4 grid grid-cols-2 items-center gap-3 letra:grid-cols-1 sm:flex">
+        <p role="status" className="col-span-2 letra:col-span-1 font-serif text-xl font-bold text-petrol-900 first-letter:uppercase sm:order-2 sm:min-w-56 sm:text-center">
           {monthName(month)}
         </p>
         <button type="button" onClick={() => setMonth(shiftMonth(month, -1))} className="panel-accion !px-2 sm:order-1 sm:!px-4">

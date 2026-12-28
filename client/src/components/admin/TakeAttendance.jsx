@@ -29,11 +29,11 @@ function Row({ item, mark, taken, onToggle }) {
   return (
     <li>
       <button type="button" aria-pressed={mark === true} onClick={onToggle} className="panel-lista" data-marca={String(mark)}>
-        <span className="min-w-0 flex-1">
-          <span className="block text-lg font-bold leading-snug [overflow-wrap:anywhere]">{nameOf(item)}</span>
+        <span className="max-w-full flex-1">
+          <span className="block text-lg font-bold leading-snug">{nameOf(item)}</span>
           <span className="text-sm">{item.age} años</span>
         </span>
-        <span className="flex shrink-0 items-center gap-2 text-sm font-bold">
+        <span className="ml-auto flex items-center gap-2 text-sm font-bold">
           <span className="max-w-24 text-right leading-tight">{labelOf(mark, taken)}</span>
           <span className="panel-lista-icono">
             <Icon className="h-5 w-5" strokeWidth={3} aria-hidden="true" />
@@ -210,7 +210,7 @@ export default function TakeAttendance({ stageSlug, guard, onDirty }) {
 
   return (
     <>
-      <div className="mb-4 grid grid-cols-2 gap-3">
+      <div className="mb-4 grid grid-cols-2 gap-3 letra:grid-cols-1">
         <div>
           <label className="panel-label" htmlFor="asistencia-sabado">Sábado</label>
           <select
@@ -284,7 +284,7 @@ export default function TakeAttendance({ stageSlug, guard, onDirty }) {
                 />
               ))}
             </ul>
-            <div className="panel-barra">
+            <div className="panel-barra letra:static">
               {error && <Notice type="error">{error}</Notice>}
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
                 <p role="status" className="min-w-0 leading-snug">

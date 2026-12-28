@@ -46,7 +46,7 @@ function EventForm({ event, onSaved, onCancel }) {
         <label className="panel-label" htmlFor="event-title">Nombre del evento</label>
         <input id="event-title" className="panel-field" required maxLength={200} value={title} onChange={(e) => setTitle(e.target.value)} />
       </div>
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
         <div>
           <label className="panel-label" htmlFor="event-date">Fecha y hora</label>
           <input id="event-date" type="datetime-local" className="panel-field" required value={date} onChange={(e) => setDate(e.target.value)} />

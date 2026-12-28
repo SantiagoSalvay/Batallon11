@@ -61,7 +61,7 @@ export default function Hero() {
         </motion.p>
         <motion.h1
           variants={fadeUp}
-          className="mt-2 whitespace-nowrap font-serif text-[clamp(2.75rem,min(14vw,14svh),7rem)] font-extrabold leading-[0.95] tracking-tight"
+          className="mt-2 whitespace-nowrap font-serif text-[clamp(min(2.75rem,14vw),min(14vw,14svh),7rem)] font-extrabold leading-[0.95] tracking-tight"
         >
           Batallón 11
         </motion.h1>

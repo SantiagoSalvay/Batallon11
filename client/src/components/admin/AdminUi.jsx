@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Pencil, Trash2, TriangleAlert } from 'lucide-react';
 import { api, asset } from '../../services/api.js';
 import { errorMessage } from './useAdminSection.js';
@@ -71,14 +71,14 @@ export function ItemRow({ image, title, pill, detail, onEdit, onDelete }) {
           Sin foto
         </div>
       )}
-      <div className="min-w-0 flex-1">
+      <div className="max-w-full flex-1 sm:min-w-0">
         <p className="line-clamp-2 font-bold leading-snug text-petrol-900">{title}</p>
         <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-600">
           {pill}
           {detail}
         </p>
       </div>
-      <div className="flex w-full gap-2 sm:w-auto">
+      <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:flex-nowrap">
         <button type="button" onClick={onEdit} className="panel-accion" aria-label={`Editar ${title}`}>
           <Pencil className="h-4 w-4" aria-hidden="true" />
           Editar
@@ -104,6 +104,7 @@ export function ItemRow({ image, title, pill, detail, onEdit, onDelete }) {
  */
 export function DeleteDialog({ target, onClose, onDeleted }) {
   const ref = useRef(null);
+  const titleId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -131,8 +132,8 @@ export function DeleteDialog({ target, onClose, onDeleted }) {
   };
 
   return (
-    <dialog ref={ref} onClose={onClose} aria-labelledby="borrar-titulo" className="panel-dialogo">
-      <h2 id="borrar-titulo" className="font-serif text-xl font-bold text-petrol-900">
+    <dialog ref={ref} onClose={onClose} aria-labelledby={titleId} className="panel-dialogo">
+      <h2 id={titleId} className="font-serif text-xl font-bold text-petrol-900">
         {target?.title}
       </h2>
       {target?.image && (

@@ -25,7 +25,7 @@ function AccountCard({ userId, account, onEdit }) {
     ...(account.googleLinked ? [['Ingreso con Google', 'Vinculado']] : []),
   ];
   return (
-    <section aria-labelledby="tus-datos" className="public-card rounded-lg p-4 sm:p-6">
+    <section aria-labelledby="tus-datos" className="public-card rounded-lg p-[min(1rem,5vw)] sm:p-6">
       <h3 id="tus-datos" className="font-serif text-xl font-bold text-petrol-900">
         Tu cuenta
       </h3>

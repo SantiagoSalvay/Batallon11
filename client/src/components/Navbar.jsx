@@ -38,15 +38,15 @@ function DarkModeToggle({ scrolled, darkMode }) {
       type="button"
       onClick={toggleDarkMode}
       aria-label={darkMode ? 'Modo claro' : 'Modo oscuro'}
-      className={`flex min-h-12 items-center gap-1.5 rounded-md px-2 text-sm font-semibold transition-colors ${scrolled ? scrolledClass : idleClass}`}
+      className={`flex min-h-12 items-center gap-1.5 rounded-md px-[8px] text-sm font-semibold transition-colors ${scrolled ? scrolledClass : idleClass}`}
     >
       {darkMode ? (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg className="letra:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <circle cx="12" cy="12" r="4" />
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
         </svg>
       ) : (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+        <svg className="letra:hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
           <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
         </svg>
       )}
@@ -114,7 +114,7 @@ export default function Navbar() {
     ? 'text-white/90 hover:bg-white/10 hover:text-white'
     : 'text-slate-700 hover:bg-petrol-900/10 hover:text-petrol-950';
 
-  const outlineClass = `whitespace-nowrap rounded-md border px-3.5 py-2 text-sm font-bold transition-colors ${
+  const outlineClass = `inline-flex min-h-12 items-center whitespace-nowrap rounded-md border px-3.5 py-2 text-sm font-bold transition-colors ${
     solid && !darkMode
       ? 'border-petrol-900 text-petrol-900 hover:bg-petrol-900 hover:text-white'
       : 'border-white/60 text-white hover:bg-white hover:text-petrol-950'
@@ -130,10 +130,10 @@ export default function Navbar() {
         <Link
           to="/"
           onClick={(e) => handleNav(e, 'top')}
-          className="flex items-center"
+          className="flex shrink-0 items-center"
           aria-label="Batallón 11, ir al inicio"
         >
-          <img src={EMBLEMA} alt="" width="48" height="48" className="h-12 w-12" />
+          <img src={EMBLEMA} alt="" width="48" height="48" className="h-[48px] w-[48px] shrink-0" />
         </Link>
 
         <div className="flex items-center gap-1">
@@ -143,7 +143,7 @@ export default function Navbar() {
                 key={l.target}
                 href={`#${l.target}`}
                 onClick={(e) => handleNav(e, l.target)}
-                className={`relative whitespace-nowrap rounded-md px-2 py-2 text-sm font-semibold transition-colors after:absolute after:inset-x-2 after:bottom-0.5 after:h-0.5 after:origin-left after:scale-x-0 after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:after:scale-x-100 xl:px-3 xl:after:inset-x-3 ${
+                className={`relative inline-flex min-h-12 items-center whitespace-nowrap rounded-md px-2 text-sm font-semibold transition-colors after:absolute after:inset-x-2 after:bottom-1.5 after:h-0.5 after:origin-left after:scale-x-0 after:transition-transform after:duration-300 hover:after:scale-x-100 focus-visible:after:scale-x-100 xl:px-3 xl:after:inset-x-3 ${
                   solid ? linkScrolledClass : linkIdleClass
                 }`}
               >
@@ -184,10 +184,10 @@ export default function Navbar() {
             type="button"
             aria-expanded={open}
             aria-controls="menu-movil"
-            className="flex min-h-12 items-center gap-1.5 rounded-md px-2 text-sm font-bold lg:hidden"
+            className="flex min-h-12 items-center gap-1.5 rounded-md px-[8px] text-sm font-bold lg:hidden"
             onClick={() => setOpen((v) => !v)}
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
+            <svg className="letra:hidden" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
               <path
                 strokeLinecap="round"
                 strokeWidth="2"
@@ -213,7 +213,7 @@ export default function Navbar() {
               </a>
             ))}
             <div
-              className={`mt-3 grid grid-cols-2 items-center gap-3 border-t pt-5 ${darkMode ? 'border-noche-700' : 'border-slate-200'} ${accountClass}`}
+              className={`mt-3 grid grid-cols-2 items-center gap-3 letra:grid-cols-1 border-t pt-5 ${darkMode ? 'border-noche-700' : 'border-slate-200'} ${accountClass}`}
             >
               {member ? (
                 <>

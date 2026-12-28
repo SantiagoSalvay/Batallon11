@@ -48,7 +48,7 @@ export default function AttendanceAdmin() {
           </select>
         </div>
       )}
-      <div role="group" aria-label="Qué ver" className="mb-6 flex gap-2">
+      <div role="group" aria-label="Qué ver" className="mb-6 flex flex-wrap gap-2">
         {VIEWS.map(([id, label]) => (
           <button
             key={id}

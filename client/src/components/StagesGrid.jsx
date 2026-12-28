@@ -38,7 +38,7 @@ export default function StagesGrid({ stages = [] }) {
             <motion.li key={stage.slug} variants={fadeUp}>
               <Link
                 to={`/etapas/${stage.slug}`}
-                className="group relative grid h-full grid-cols-[6.5rem_1fr] items-center gap-x-4 pb-5 sm:flex sm:flex-col sm:items-stretch sm:pb-6"
+                className="group relative grid h-full grid-cols-[6.5rem_1fr] items-center gap-y-0 letra:grid-cols-1 letra:gap-y-3 gap-x-4 pb-5 sm:flex sm:flex-col sm:items-stretch sm:pb-6"
               >
                 {/* bg-[#fff]: los logos necesitan fondo blanco también en modo oscuro. */}
                 <div className="grid h-[6.5rem] place-items-center rounded-md bg-[#fff] sm:h-52">
@@ -64,7 +64,7 @@ export default function StagesGrid({ stages = [] }) {
 
                 <p className="mt-3 hidden leading-7 text-white/85 sm:block">{leadSentence(stage.description)}</p>
 
-                <div className="col-start-2 mt-auto flex items-center gap-2 pt-2 text-sm font-bold text-sol sm:pt-4">
+                <div className="col-start-2 letra:col-start-1 mt-auto flex items-center gap-2 pt-2 text-sm font-bold text-sol sm:pt-4">
                   Conocer la etapa
                   <ArrowRight
                     aria-hidden="true"

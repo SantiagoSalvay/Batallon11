@@ -33,6 +33,12 @@ export default {
         sm: ['1rem', '1.5rem'],
         base: ['1.125rem', '1.75rem'],
         lg: ['1.25rem', '1.875rem'],
+        // Los títulos tienen tope según la pantalla: con la letra agrandada, sus palabras siguen entrando.
+        xl: ['min(1.25rem, 11.5vw)', '1.4'],
+        '2xl': ['min(1.5rem, 11.5vw)', '1.3334'],
+        '3xl': ['min(1.875rem, 11.5vw)', '1.2'],
+        '4xl': ['min(2.25rem, 11.5vw)', '1.1112'],
+        '5xl': ['min(3rem, 15vw)', '1'],
       },
       fontFamily: {
         sans: ['Archivo', 'system-ui', 'sans-serif'],
@@ -41,5 +47,9 @@ export default {
       },
     },
   },
-  plugins: [],
+  plugins: [
+    // `letra:` vale cuando la persona agrandó tanto la letra que el ancho no alcanza para dos columnas.
+    // Mide el .container-app (o el .mide-ancho) que lo contiene; con letra normal no se activa desde 320 px.
+    ({ addVariant }) => addVariant('letra', '@container (max-width: 17.5rem)'),
+  ],
 };

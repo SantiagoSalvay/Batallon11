@@ -19,7 +19,7 @@ function Actions({ items }) {
         <li key={to} className={i === 0 ? 'sm:flex-[1.5]' : 'sm:flex-1'}>
           <Link to={to} className="panel-atajo">
             <Icon className="h-8 w-8 shrink-0" aria-hidden="true" />
-            <span>
+            <span className="max-w-full max-sm:flex-1">
               <span className={`block font-serif font-bold ${i === 0 ? 'text-2xl' : 'text-xl'}`}>{label}</span>
               <span className="text-sm">{help}</span>
             </span>
@@ -34,7 +34,7 @@ function Actions({ items }) {
 function Section({ title, to, linkLabel, children }) {
   return (
     <section>
-      <div className="mb-3 flex items-baseline justify-between gap-4">
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="font-serif text-xl font-bold text-petrol-900">{title}</h2>
         <Link to={to} className="inline-flex min-h-12 shrink-0 items-center text-sm font-bold text-petrol-600 hover:underline">
           {linkLabel}
@@ -62,9 +62,9 @@ function RecentPosts({ url, params, to }) {
         <ul className="public-card divide-y divide-slate-200 rounded-lg">
           {list.items?.slice(0, 4).map((p) => (
             <li key={p.id}>
-              <Link to={`${to}?editar=${p.id}`} className="flex items-center gap-3 px-3 py-3 hover:underline">
+              <Link to={`${to}?editar=${p.id}`} className="flex flex-wrap items-center gap-3 px-3 py-3 hover:underline">
                 <Thumb image={p.imageUrl} />
-                <span className="min-w-0">
+                <span className="max-w-full flex-1">
                   <span className="line-clamp-2 font-bold leading-snug text-petrol-900">{p.title}</span>
                   <span className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-slate-600">
                     <StatusPill published={p.published} />
@@ -105,9 +105,9 @@ function NextEvents() {
         <ul className="public-card divide-y divide-slate-200 rounded-lg">
           {list.items?.slice(0, 4).map((ev) => (
             <li key={ev.id}>
-              <Link to={`/admin/eventos?editar=${ev.id}`} className="flex items-center gap-3 px-3 py-3 hover:underline">
+              <Link to={`/admin/eventos?editar=${ev.id}`} className="flex flex-wrap items-center gap-3 px-3 py-3 hover:underline">
                 <Thumb image={ev.imageUrl} />
-                <span className="min-w-0">
+                <span className="max-w-full flex-1">
                   <span className="line-clamp-2 font-bold leading-snug text-petrol-900">{ev.title}</span>
                   <span className="line-clamp-2 text-sm text-slate-600">
                     {formatDate(ev.date)}
@@ -144,11 +144,11 @@ function AdminHome({ isAdmin }) {
         <p className="mb-4 mt-1 text-slate-700">Cada etapa tiene sus propias publicaciones y fotos.</p>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {LOCAL_STAGES.map((stage) => (
-            <li key={stage.slug} className="public-card flex items-center gap-4 rounded-lg p-3">
+            <li key={stage.slug} className="public-card flex flex-wrap items-center gap-4 rounded-lg p-3">
               <img src={logoForStage(stage)} alt="" className="h-14 w-14 shrink-0 object-contain" />
-              <div className="min-w-0">
+              <div className="max-w-full flex-1">
                 <h3 className="font-bold text-petrol-900">{stage.name}</h3>
-                <p className="flex gap-4 text-sm font-bold text-petrol-600">
+                <p className="flex flex-wrap gap-x-4 text-sm font-bold text-petrol-600">
                   <Link to={`/admin/publicaciones-etapa?etapa=${stage.slug}`} aria-label={`Publicaciones de ${stage.name}`} className="inline-flex min-h-12 min-w-12 items-center hover:underline">
                     Publicaciones
                   </Link>

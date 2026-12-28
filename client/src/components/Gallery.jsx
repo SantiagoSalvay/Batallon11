@@ -5,6 +5,7 @@ import { m as motion, AnimatePresence } from 'framer-motion';
 import { asset } from '../services/api.js';
 import { safeText } from '../lib/safeText.js';
 import { useBackToClose } from '../lib/useBackToClose.js';
+import { useTrapFocus } from '../lib/useTrapFocus.js';
 import EmptyState from './EmptyState.jsx';
 import SectionHeader from './SectionHeader.jsx';
 
@@ -195,7 +196,7 @@ function GalleryCarousel({ images, onSelect }) {
         ))}
       </div>
       {shouldLoop && (
-        <div className="mt-4 flex justify-center gap-3 p-1">
+        <div className="mt-4 flex flex-wrap justify-center gap-3 p-1">
           <button type="button" onClick={() => move(-1)} className="public-button-outline">
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
             Anterior
@@ -245,7 +246,9 @@ export default function Gallery({
   hideHeader = false,
 }) {
   const [active, setActive] = useState(null);
+  const viewer = useRef(null);
   useBackToClose(Boolean(active), () => setActive(null));
+  useTrapFocus(viewer, Boolean(active));
   const visibleImages = maxItems != null ? images.slice(0, maxItems) : images;
   const showMoreLink = viewAllLink && images.length > viewAllThreshold;
   const showSlider = layout === 'carousel';
@@ -294,6 +297,7 @@ export default function Gallery({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            ref={viewer}
             role="dialog"
             aria-modal="true"
             aria-label="Foto ampliada"

@@ -3,10 +3,10 @@ import { Eye, EyeOff } from 'lucide-react';
 
 // text-base: con menos de 16px, el iPhone hace zoom al tocar el campo.
 export const fieldClass =
-  'min-h-12 w-full rounded-md border border-slate-500 bg-white px-4 py-3 text-base text-petrol-950 aria-[invalid=true]:border-red-700 aria-[invalid=true]:bg-red-50 [.page-dark_&]:border-slate-400 [.page-dark_&]:bg-noche-950 [.page-dark_&]:[color-scheme:dark] [.page-dark_&]:aria-[invalid=true]:border-red-300 [.page-dark_&]:aria-[invalid=true]:bg-noche-950';
+  'min-h-12 w-full rounded-md border border-slate-500 bg-white px-[min(1rem,5vw)] py-3 text-base text-petrol-950 aria-[invalid=true]:border-red-700 aria-[invalid=true]:bg-red-50 [.page-dark_&]:border-slate-400 [.page-dark_&]:bg-noche-950 [.page-dark_&]:[color-scheme:dark] [.page-dark_&]:aria-[invalid=true]:border-red-300 [.page-dark_&]:aria-[invalid=true]:bg-noche-950';
 export const labelClass = 'mb-1.5 block text-sm font-semibold text-petrol-950';
 export const legendClass = 'mb-4 w-full border-b border-slate-200 pb-2 font-serif text-lg font-bold text-petrol-900';
-export const gridClass = 'grid gap-5 sm:grid-cols-2';
+export const gridClass = 'grid grid-cols-1 gap-5 sm:grid-cols-2';
 export const linkClass = 'font-bold text-petrol-600 underline underline-offset-4 hover:text-petrol-900 [.page-dark_&]:text-petrol-300';
 /** Para un enlace suelto: que se pueda tocar con comodidad. */
 export const tapLinkClass = `inline-block py-3 ${linkClass}`;

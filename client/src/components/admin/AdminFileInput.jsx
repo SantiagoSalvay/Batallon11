@@ -124,7 +124,7 @@ export default function AdminFileInput({
         >
           {multiple ? 'Agregar fotos' : file ? 'Cambiar foto' : 'Elegir foto'}
         </label>
-        <span className="min-w-0 truncate text-sm text-slate-700" aria-live="polite">{statusText}</span>
+        <span className="min-w-0 text-sm text-slate-700 [overflow-wrap:anywhere]" aria-live="polite">{statusText}</span>
       </div>
       {multiple && (
         <div className="mt-2 text-sm text-slate-600">

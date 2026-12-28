@@ -66,7 +66,7 @@ export default function SheetCard() {
           </div>
         )}
         {sheet?.connected && (
-          <div className="public-card rounded-lg p-4 sm:p-5">
+          <div className="public-card rounded-lg p-[min(1rem,5vw)] sm:p-5">
             {notice && <Notice type={notice.type}>{notice.text}</Notice>}
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <p role="status" className="min-w-0 text-slate-700">

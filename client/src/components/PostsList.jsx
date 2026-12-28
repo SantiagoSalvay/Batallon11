@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';
@@ -6,6 +6,7 @@ import { asset } from '../services/api.js';
 import { safeText } from '../lib/safeText.js';
 import { localStageBySlug } from '../lib/stages.js';
 import { useBackToClose } from '../lib/useBackToClose.js';
+import { useTrapFocus } from '../lib/useTrapFocus.js';
 import { useEscape } from '../lib/useEscape.js';
 import EmptyState from './EmptyState.jsx';
 import SectionHeader from './SectionHeader.jsx';
@@ -104,7 +105,9 @@ export default function PostsList({
     setActivePost(null);
     setActiveImageIndex(0);
   };
+  const viewer = useRef(null);
   useBackToClose(Boolean(activePost), closePost);
+  useTrapFocus(viewer, Boolean(activePost));
 
   const moveImage = (direction) => {
     setActiveImageIndex((current) => {
@@ -228,7 +231,7 @@ export default function PostsList({
                         )}
                       </div>
                     ) : null}
-                    <div className={compact ? `flex flex-col p-4 lg:p-5 ${feature ? 'lg:p-8' : 'flex-1'}` : 'p-5'}>
+                    <div className={compact ? `flex flex-col p-[min(1rem,5vw)] lg:p-5 ${feature ? 'lg:p-8' : 'flex-1'}` : 'p-[min(1.25rem,6.25vw)]'}>
                       {compact ? (
                         <>
                           <div className="text-sm font-semibold text-petrol-900 lg:hidden">
@@ -295,6 +298,7 @@ export default function PostsList({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            ref={viewer}
             role="dialog"
             aria-modal="true"
             aria-label={safeText(activePost.title)}

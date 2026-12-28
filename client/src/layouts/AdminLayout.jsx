@@ -25,6 +25,7 @@ import { localStageBySlug } from '../lib/stages.js';
 import { panelHome, roleInfo } from '../lib/roles.js';
 import { api } from '../services/api.js';
 import Seo from '../components/Seo.jsx';
+import SkipLink from '../components/SkipLink.jsx';
 
 const HOME = { to: '/admin', label: 'Inicio', end: true, Icon: LayoutDashboard };
 
@@ -128,6 +129,7 @@ export default function AdminLayout() {
   const isCoordinator = user?.role === 'COORDINATOR';
   const stage = isCoordinator ? localStageBySlug(user?.stageSlug) : null;
   const { groups, tabs } = MENUS[user?.role] ?? { groups: [], tabs: [] };
+  const current = groups.flatMap((g) => g.items).find(({ to }) => to === pathname.replace(/\/+$/, ''));
   const role = roleInfo(user?.role).label;
   const emblem = logoForStage(stage) || BRAND_LOGO;
   const ThemeIcon = darkMode ? Sun : Moon;
@@ -148,13 +150,8 @@ export default function AdminLayout() {
         darkMode ? 'page-dark bg-noche-950 text-white' : 'bg-papel text-petrol-950'
       }`}
     >
-      <Seo title="Administración" noindex />
-      <a
-        href="#contenido"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-sol focus:px-4 focus:py-2 focus:font-bold focus:text-petrol-950"
-      >
-        Saltar al contenido
-      </a>
+      <Seo title={current ? `${current.label}, Administración` : 'Administración'} noindex />
+      <SkipLink />
 
       {/* Escritorio: todas las opciones a la vista */}
       <aside className="on-petrol sticky top-0 hidden h-screen flex-col overflow-y-auto bg-petrol-950 p-5 text-white lg:flex">
@@ -213,33 +210,36 @@ export default function AdminLayout() {
         </div>
       </aside>
 
-      {/* Celular: quién soy arriba, navegación al alcance del pulgar abajo */}
-      <header className="on-petrol sticky top-0 z-30 flex h-16 items-center gap-2 bg-petrol-950 px-3 text-white lg:hidden">
-        <img src={emblem} alt="" className="h-10 w-10 shrink-0 object-contain" />
-        <p className="min-w-0 flex-1 leading-tight">
-          <span className="line-clamp-2 font-serif font-bold leading-tight">
+      {/* Celular: quién soy arriba, navegación al alcance del pulgar abajo. Con la letra muy agrandada (la misma
+          cuenta que `letra:`) `top` queda negativo: ocupa más de un renglón y tiene que irse al bajar. */}
+      <header className="on-petrol sticky top-[min(0px,calc((100vw-32px-17.5rem)*999))] z-30 flex min-h-16 flex-wrap items-center gap-x-2 bg-petrol-950 px-3 py-0.5 text-white lg:hidden">
+        <img src={emblem} alt="" className="h-10 w-10 shrink-0 object-contain max-[359px]:hidden" />
+        <p className="max-w-full flex-1 leading-tight">
+          <span className="block font-serif font-bold leading-tight">
             {stage ? stage.name : 'Batallón 11'}
           </span>
-          <span className="block truncate text-xs text-petrol-300">
+          <span className="block text-xs text-petrol-300">
             {role}
           </span>
         </p>
-        <Link to={stage ? `/etapas/${stage.slug}` : '/'} className="panel-mini">
-          <ExternalLink className="h-5 w-5" aria-hidden="true" />
-          Sitio
-        </Link>
-        <button type="button" onClick={toggleDarkMode} aria-label={themeLabel} className="panel-mini">
-          <ThemeIcon className="h-5 w-5" aria-hidden="true" />
-          Tema
-        </button>
-        <button type="button" onClick={onLogout} aria-label="Salir: cerrar sesión" className="panel-mini">
-          <LogOut className="h-5 w-5" aria-hidden="true" />
-          Salir
-        </button>
+        <div className="ml-auto flex gap-2">
+          <Link to={stage ? `/etapas/${stage.slug}` : '/'} className="panel-mini">
+            <ExternalLink className="h-5 w-5" aria-hidden="true" />
+            Sitio
+          </Link>
+          <button type="button" onClick={toggleDarkMode} aria-label={themeLabel} className="panel-mini">
+            <ThemeIcon className="h-5 w-5" aria-hidden="true" />
+            Tema
+          </button>
+          <button type="button" onClick={onLogout} aria-label="Salir: cerrar sesión" className="panel-mini">
+            <LogOut className="h-5 w-5" aria-hidden="true" />
+            Salir
+          </button>
+        </div>
       </header>
 
-      <main id="contenido" tabIndex={-1} className="min-w-0 px-4 pb-28 pt-6 !outline-none sm:px-8 lg:px-12 lg:py-10">
-        <div className="mx-auto max-w-5xl">
+      <main id="contenido" tabIndex={-1} className="min-w-0 px-[min(1rem,5vw)] pb-28 pt-6 !outline-none sm:px-8 lg:px-12 lg:py-10">
+        <div className="mide-ancho mx-auto max-w-5xl">
           <Suspense fallback={<div className="min-h-[60vh]" />}>
             {/* Sólo por pathname: ?nuevo y ?editar no deben desmontar el formulario. */}
             <motion.div
@@ -256,7 +256,7 @@ export default function AdminLayout() {
 
       <nav
         aria-label="Panel"
-        className="on-petrol fixed inset-x-0 bottom-0 z-30 flex bg-petrol-950 pb-[env(safe-area-inset-bottom)] text-white lg:hidden"
+        className="on-petrol fixed inset-x-0 bottom-0 z-30 flex flex-wrap bg-petrol-950 pb-[env(safe-area-inset-bottom)] text-white lg:hidden"
       >
         {tabs.map(({ to, also, end, label, Icon, counts }) => (
           <NavLink

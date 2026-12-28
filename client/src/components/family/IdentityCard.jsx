@@ -17,7 +17,7 @@ export default function IdentityCard({ identity, onPhoto, onInPerson }) {
   const inPerson = waiting && method === 'EN_PERSONA';
 
   return (
-    <section aria-labelledby="identidad" className="public-card rounded-lg p-4 sm:p-6">
+    <section aria-labelledby="identidad" className="public-card rounded-lg p-[min(1rem,5vw)] sm:p-6">
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <h3 id="identidad" className="font-serif text-xl font-bold text-petrol-900">
           Tu DNI

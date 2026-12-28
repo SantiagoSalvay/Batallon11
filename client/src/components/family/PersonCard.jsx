@@ -71,8 +71,8 @@ export default function PersonCard({ person, onEdit, onHealth, onDeleteHealth, o
   const unreadable = !person.health && person.healthUpdatedAt;
 
   return (
-    <li id={`persona-${person.id}`} tabIndex={-1} className="public-card scroll-mt-20 rounded-lg p-4 !outline-none sm:p-6">
-      <div className="flex items-center gap-4">
+    <li id={`persona-${person.id}`} tabIndex={-1} className="public-card scroll-mt-20 rounded-lg p-[min(1rem,5vw)] !outline-none sm:p-6">
+      <div className="flex flex-wrap items-center gap-4">
         {person.stageSlug && (
           <img
             src={STAGE_LOGOS[person.stageSlug]}
@@ -82,8 +82,8 @@ export default function PersonCard({ person, onEdit, onHealth, onDeleteHealth, o
             className="h-14 w-14 shrink-0 object-contain sm:h-16 sm:w-16"
           />
         )}
-        <div className="min-w-0">
-          <h3 className="font-serif text-xl font-bold text-petrol-900 [overflow-wrap:anywhere]">{name}</h3>
+        <div className="max-w-full flex-1">
+          <h3 className="font-serif text-xl font-bold text-petrol-900">{name}</h3>
           <p className="text-slate-700">
             {person.isSelf && 'Vos, '}
             {yearsText(person.age)}. <strong>{stageName(person.stageSlug)}</strong>
@@ -129,7 +129,7 @@ export default function PersonCard({ person, onEdit, onHealth, onDeleteHealth, o
           </div>
         )
       ) : (
-        <div className="mt-5 rounded-md bg-amber-100 p-4 text-amber-900">
+        <div className="mt-5 rounded-md bg-amber-100 p-[min(1rem,5vw)] text-amber-900">
           <p className="flex gap-2 font-bold">
             <TriangleAlert className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             {unreadable ? 'No pudimos leer la ficha de salud' : 'Falta la ficha de salud'}
@@ -159,7 +159,7 @@ export default function PersonCard({ person, onEdit, onHealth, onDeleteHealth, o
         </Row>
       </dl>
 
-      <div className="mt-5 flex flex-wrap gap-3">
+      <div className="mt-5 flex flex-wrap gap-3 letra:flex-col">
         <button type="button" onClick={onEdit} className="panel-accion">
           <Pencil className="h-4 w-4" aria-hidden="true" />
           {person.isSelf ? 'Contacto de emergencia' : 'Corregir datos'}

@@ -32,11 +32,11 @@ function EventList({ events }) {
         <motion.li
           key={e.id}
           variants={fadeUp}
-          className={`grid grid-cols-[4.5rem_1fr] items-start gap-x-4 gap-y-4 py-7 sm:gap-x-8 ${
+          className={`grid grid-cols-[4.5rem_1fr] items-start letra:grid-cols-1 gap-x-4 gap-y-4 py-7 sm:gap-x-8 ${
             e.imageUrl ? 'sm:grid-cols-[6rem_16rem_1fr] lg:grid-cols-[6rem_24rem_1fr]' : 'sm:grid-cols-[6rem_1fr]'
           }`}
         >
-          <div className={`text-center ${e.imageUrl ? 'row-span-2 sm:row-span-1' : ''}`}>
+          <div className={`text-center ${e.imageUrl ? 'row-span-2 letra:row-span-1 sm:row-span-1' : ''}`}>
             <div className="font-serif text-5xl font-extrabold leading-none text-petrol-900 sm:text-6xl">
               {new Date(e.date).getDate()}
             </div>

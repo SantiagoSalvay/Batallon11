@@ -221,9 +221,9 @@ export default function VerificationDetail({ id, onClose, onDecided }) {
                   className="public-card rounded-lg p-4 sm:p-6"
                 >
                   <h2 className="font-serif text-xl font-bold text-petrol-900">Verificar en persona</h2>
-                  <label className="panel-opcion mt-4 text-slate-700">
+                  <label className="panel-opcion mt-4 text-slate-700 letra:flex-wrap">
                     <input type="checkbox" required checked={seen} onChange={(e) => setSeen(e.target.checked)} />
-                    <span>Vi el DNI de {name} y coincide con los datos cargados.</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">Vi el DNI de {name} y coincide con los datos cargados.</span>
                   </label>
                   {item.hasPhoto && <p className="mt-2 text-sm text-slate-600">La foto que mandó también se borra.</p>}
                   <button type="submit" aria-disabled={busy} className="panel-accion mt-4 !min-h-12">Verificado en persona</button>

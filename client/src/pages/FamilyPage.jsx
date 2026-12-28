@@ -18,7 +18,7 @@ function MissingStep({ step, identity, first, onOpen }) {
   else if (identity.status === 'OTRA_FOTO') title = 'Necesitamos otra foto de tu DNI';
 
   return (
-    <section aria-labelledby="paso-que-falta" className="mb-8 rounded-md border-l-4 border-petrol-600 bg-white p-4 sm:p-6">
+    <section aria-labelledby="paso-que-falta" className="mb-8 rounded-md border-l-4 border-petrol-600 bg-white p-[min(1rem,5vw)] sm:p-6">
       <h3 id="paso-que-falta" className="font-serif text-xl font-bold text-petrol-900">
         {title}
         {!isAccount && first && ' (paso 2 de 3)'}

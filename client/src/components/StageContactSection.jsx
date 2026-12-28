@@ -67,7 +67,7 @@ export default function StageContactSection({ stage }) {
           </p>
         </motion.div>
 
-        <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:max-w-3xl">
+        <div className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:max-w-3xl">
           {coordinators.map((person, idx) => {
             const message = buildWhatsAppMessage(person.name, stage.name);
             const url = buildWhatsAppUrl(person.phone, message);
@@ -84,20 +84,20 @@ export default function StageContactSection({ stage }) {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: idx * 0.08, duration: 0.4 }}
-                className={`rounded-md border bg-white p-5 transition-colors ${
+                className={`rounded-md border bg-white p-[min(1.25rem,6.25vw)] transition-colors ${
                   url
                     ? 'border-slate-200 hover:border-emerald-500'
                     : 'border-slate-200 opacity-75'
                 }`}
               >
-                <div className="flex items-center gap-4">
+                <div className="flex items-center gap-4 letra:flex-col letra:items-start">
                   <div
                     className="flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-white"
                     style={{ backgroundColor: url ? '#047857' : color }}
                   >
                     <WhatsAppIcon className="h-5 w-5" />
                   </div>
-                  <div>
+                  <div className="max-w-full">
                     <div className="font-serif text-lg font-bold text-petrol-900">
                       {person.name}
                     </div>
