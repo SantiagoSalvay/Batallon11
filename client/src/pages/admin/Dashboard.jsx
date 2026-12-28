@@ -175,9 +175,9 @@ function CoordinatorHome({ stage }) {
   const params = { stageSlug: stage.slug };
   return (
     <div className="space-y-10 lg:space-y-12">
-      <header className="flex items-center gap-5 border-b-4 pb-6" style={{ borderColor: glowColorForStage(stage) }}>
+      <header className="flex items-center gap-5 border-b-4 pb-6 letra:flex-wrap" style={{ borderColor: glowColorForStage(stage) }}>
         <img src={logoForStage(stage)} alt="" className="h-24 w-24 shrink-0 object-contain sm:h-32 sm:w-32" />
-        <div>
+        <div className="max-w-full">
           <h1 className="public-title">{stage.name}</h1>
           <p className="mt-1 text-lg text-slate-700">{stage.motto}</p>
         </div>

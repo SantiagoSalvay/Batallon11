@@ -46,7 +46,7 @@ Env files: `server/.env` and `client/.env` (see README for the keys). `server/co
 
 Pushing `main` deploys the `production` environment; every other branch deploys `preview`. `amplify.jsonc` defines the build, and `server/server.js` serves `/api` and `/media` while the client build goes out as static files.
 
-- **Database**: Amplify's PostgreSQL. `server/config/prisma.js` connects with an IAM token when `AMPLIFY_DATABASE_HOST` exists and with `DATABASE_URL` otherwise.
+- **Database**: Amplify's PostgreSQL. `server/config/prisma.js` connects with an IAM token when `AMPLIFY_DATABASE_HOST` exists and with `DATABASE_URL` otherwise. Prisma 7 always goes through the `pg` adapter; the CLI reads its URLs from `server/prisma.config.js`.
 - **Migrations**: production only reads `migrations/<YYYYMMDDHHMMSS>_<name>.sql` at the repo root, applied once each before the build. A schema change needs `schema.prisma` plus a new file there; never edit an applied one. `server/prisma/migrations/` is local history and has drifted from the schema.
 - **Users**: there is no user screen. `server/lib/syncUsers.js` creates and updates the admin, the coordinators and the uniforms manager (`COORD_UNIFORMES_PASSWORD`) at boot from `ADMIN_EMAIL`, `ADMIN_PASSWORD` and `COORD_*_PASSWORD`, ignoring weak passwords. To rotate one, change the secret and redeploy; that user's sessions are closed.
 - **Limits**: all environment variables together must stay under 4 KB, requests under 6 MB (`client/src/lib/shrinkImage.js` shrinks photos before upload), and only `/tmp` is writable.
@@ -155,7 +155,7 @@ Posts and galleries each exist in two parallel flavors — general (`Publicacion
 
 ### Images
 
-Uploads go through `server/middleware/upload.js` (multer) → `server/middleware/processImage.js` (sharp: resize/optimize, strips metadata) → stored either on local disk (`server/uploads/`, served statically with a path-traversal guard in `server.js`) or, when `BUCKET_NAME` is set, a private S3 bucket (`server/utils/storage.js`) read back through `/media/<key>`. `ImagenPublicacion` keeps both the original and optimized path plus dimensions; `server/utils/imageRefs.js` reconciles orphaned references.
+Uploads go through `server/middleware/upload.js` (multer) → `server/middleware/processImage.js` (sharp: resize/optimize, strips metadata) → stored either on local disk (`server/uploads/`, served statically with a path-traversal guard in `server.js`) or, when `BUCKET_NAME` is set, a private S3 bucket (`server/utils/storage.js`) read back through `/media/<key>`. `ImagenPublicacion` keeps both the original and optimized path plus dimensions; `server/utils/imageRefs.js` reconciles orphaned references. In a route, `validateBody` and `requireExisting` go before `processUploadedImages`, so a rejected edit never leaves a stored photo.
 
 ### Security posture
 
@@ -165,4 +165,4 @@ This app is deliberately hardened (see `.github/workflows/security.yml` and the 
 
 React Router v6, two top-level layouts: `PublicLayout` (site) and `AdminLayout` (behind `ProtectedRoute`). `AuthContext` holds the session; `services/api.js` is the axios client (cookie-based, so no manual token attachment). `PageBackgroundContext` drives per-route background theming. `/mi-familia` lives in `PublicLayout` and is noindex. Public pages fetch general content on `/`, `/publicaciones`, `/galeria`, and per-stage content on `/etapas/:slug*`.
 
-**Larger type**: many users are older adults on a phone, so `tailwind.config.js` makes the scale bigger than Tailwind's (`text-xs` 14 px, `text-sm` 16, `text-base` 18, `text-lg` 20). Do not go below 14 px (only the panel's bottom bar and mini buttons do) and keep touch targets at 48 px or more.
+**Larger type**: many users are older adults on a phone, so `tailwind.config.js` makes the scale bigger than Tailwind's (`text-xs` 14 px, `text-sm` 16, `text-base` 18, `text-lg` 20). Do not go below 14 px (only the panel's bottom bar and mini buttons do) and keep touch targets at 48 px or more. Pages must also work with the browser's text at 200 %: the `letra:` variant applies when enlarged text no longer fits in two columns (it measures the nearest `.container-app` or `.mide-ancho`).

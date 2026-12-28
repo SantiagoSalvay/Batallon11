@@ -4,6 +4,8 @@ import { LazyMotion, domAnimation } from 'framer-motion';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DeleteDialog } from '../components/admin/AdminUi.jsx';
+import { FamilyForm } from '../components/family/FamilyForm.jsx';
+import SkipLink from '../components/SkipLink.jsx';
 import { PageBackgroundProvider } from '../context/PageBackgroundContext.jsx';
 import { api } from '../services/api.js';
 import AdminLayout from './AdminLayout.jsx';
@@ -53,6 +55,17 @@ describe('Saltar al contenido', () => {
       expect(window.location.href).toBe(before);
     }
   );
+});
+
+it('Saltar al contenido no cierra el formulario abierto en Mi familia', async () => {
+  const onCancel = vi.fn();
+  const form = { dirty: false, busy: false, errors: {}, formProps: {} };
+  await render(
+    h(MemoryRouter, null, h(SkipLink), h('main', { id: 'contenido', tabIndex: -1 }, h(FamilyForm, { form, title: 'Agregar', saveLabel: 'Guardar', onCancel })))
+  );
+  await act(async () => box.firstElementChild.click());
+  expect(onCancel).not.toHaveBeenCalled();
+  expect(document.activeElement).toBe(box.querySelector('main'));
 });
 
 describe('título de la pestaña en el panel', () => {
