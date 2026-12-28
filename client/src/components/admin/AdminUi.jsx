@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, CheckCircle2, Pencil, Trash2, TriangleAlert } from 'lucide-react';
 import { api, asset } from '../../services/api.js';
 import { errorMessage } from './useAdminSection.js';
+import { useUnsavedGuard } from './useUnsavedGuard.js';
 
 export function Notice({ type = 'ok', children }) {
   const Icon = type === 'ok' ? CheckCircle2 : TriangleAlert;
@@ -177,21 +178,12 @@ export function AdminForm({ title, onSave, onSaved, onCancel, saveLabel, failTex
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
   const [changed, setChanged] = useState(false);
-  const [leaving, setLeaving] = useState(null);
+  const { guard, target, stay, release } = useUnsavedGuard(changed, 'Si salís ahora, se pierde lo que escribiste o elegiste.');
   const heading = useRef(null);
 
   useEffect(() => {
     heading.current.focus({ preventScroll: true });
   }, []);
-
-  const askLeave = () =>
-    setLeaving({
-      title: '¿Volver sin guardar?',
-      text: 'Lo que escribiste o elegiste se pierde.',
-      confirmLabel: 'Sí, volver sin guardar',
-      cancelLabel: 'Seguir acá',
-      run: onCancel,
-    });
 
   const submit = async (e) => {
     e.preventDefault();
@@ -205,7 +197,7 @@ export function AdminForm({ title, onSave, onSaved, onCancel, saveLabel, failTex
       return;
     }
     setSaving(false);
-    onSaved();
+    release(onSaved);
   };
 
   return (
@@ -213,7 +205,7 @@ export function AdminForm({ title, onSave, onSaved, onCancel, saveLabel, failTex
       {onCancel && (
         <button
           type="button"
-          onClick={() => (changed ? askLeave() : onCancel())}
+          onClick={() => guard(() => release(onCancel))}
           className="mb-4 inline-flex min-h-12 items-center gap-2 font-semibold text-petrol-600 hover:underline"
         >
           <ArrowLeft className="h-4 w-4" aria-hidden="true" />
@@ -228,7 +220,7 @@ export function AdminForm({ title, onSave, onSaved, onCancel, saveLabel, failTex
           {saving ? 'Guardando…' : saveLabel}
         </button>
       </form>
-      <DeleteDialog target={leaving} onClose={() => setLeaving(null)} />
+      <DeleteDialog target={target} onClose={stay} />
     </section>
   );
 }

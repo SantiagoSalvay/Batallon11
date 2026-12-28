@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { X, ZoomIn, ZoomOut } from 'lucide-react';
 import { api } from '../../services/api.js';
+import { useBackToClose } from '../../lib/useBackToClose.js';
 
 const MAX_ZOOM = 4;
 
 function Viewer({ src, alt, onClose }) {
   const ref = useRef(null);
   const [zoom, setZoom] = useState(1);
+  useBackToClose(true, () => ref.current.close());
   useEffect(() => {
     ref.current.showModal();
   }, []);

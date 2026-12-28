@@ -3,7 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 /**
  * Pregunta antes de perder cambios. BrowserRouter no tiene useBlocker, así que se cubre a mano: cerrar o
  * recargar, los enlaces, "Cerrar sesión" y el botón Atrás. `guard(fn)` sirve para lo que cambia adentro
- * de la pantalla; `target` y `stay` van a un DeleteDialog.
+ * de la pantalla; `target` y `stay` van a un DeleteDialog. `release(fn)` es para cerrar la pantalla, ya guardada
+ * o descartada: primero gasta la entrada repetida, para que Atrás no reabra el formulario.
  */
 export function useUnsavedGuard(dirty, text) {
   const [target, setTarget] = useState(null);
@@ -38,7 +39,9 @@ export function useUnsavedGuard(dirty, text) {
       if (!el) return;
       const leaves =
         el.tagName === 'A'
-          ? el.target !== '_blank' && /^https?:$/.test(el.protocol) && el.pathname !== window.location.pathname
+          ? el.target !== '_blank' && /^https?:$/.test(el.protocol) &&
+            // La dirección sin ?nuevo o ?editar también cierra el formulario.
+            (el.pathname !== window.location.pathname || el.search !== window.location.search)
           : /cerrar sesión/i.test(el.getAttribute('aria-label') ?? el.textContent);
       if (!leaves) return;
       e.preventDefault();
@@ -86,5 +89,16 @@ export function useUnsavedGuard(dirty, text) {
     setTarget(null);
   };
 
-  return { guard: (run) => (dirty ? ask(run) : run()), target, stay };
+  const release = (run) => {
+    const { current } = live;
+    if (!current.extra) {
+      run();
+      return;
+    }
+    current.extra = false;
+    window.addEventListener('popstate', () => run(), { once: true });
+    window.history.back();
+  };
+
+  return { guard: (run) => (dirty ? ask(run) : run()), target, stay, release };
 }

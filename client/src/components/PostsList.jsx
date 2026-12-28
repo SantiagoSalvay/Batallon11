@@ -5,6 +5,7 @@ import { m as motion, AnimatePresence } from 'framer-motion';
 import { asset } from '../services/api.js';
 import { safeText } from '../lib/safeText.js';
 import { localStageBySlug } from '../lib/stages.js';
+import { useBackToClose } from '../lib/useBackToClose.js';
 import { useEscape } from '../lib/useEscape.js';
 import EmptyState from './EmptyState.jsx';
 import SectionHeader from './SectionHeader.jsx';
@@ -103,6 +104,7 @@ export default function PostsList({
     setActivePost(null);
     setActiveImageIndex(0);
   };
+  useBackToClose(Boolean(activePost), closePost);
 
   const moveImage = (direction) => {
     setActiveImageIndex((current) => {

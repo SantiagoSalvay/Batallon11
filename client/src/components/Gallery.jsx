@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { m as motion, AnimatePresence } from 'framer-motion';
 import { asset } from '../services/api.js';
 import { safeText } from '../lib/safeText.js';
+import { useBackToClose } from '../lib/useBackToClose.js';
 import EmptyState from './EmptyState.jsx';
 import SectionHeader from './SectionHeader.jsx';
 
@@ -244,6 +245,7 @@ export default function Gallery({
   hideHeader = false,
 }) {
   const [active, setActive] = useState(null);
+  useBackToClose(Boolean(active), () => setActive(null));
   const visibleImages = maxItems != null ? images.slice(0, maxItems) : images;
   const showMoreLink = viewAllLink && images.length > viewAllThreshold;
   const showSlider = layout === 'carousel';
