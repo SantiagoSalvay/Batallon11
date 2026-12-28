@@ -1,7 +1,7 @@
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const sharp = require('sharp');
-const { mkdtempSync } = require('fs');
+const { mkdtempSync, readdirSync } = require('fs');
 const os = require('os');
 const path = require('path');
 
@@ -132,6 +132,7 @@ async function call(method, url, who, body, withPhoto = false) {
   expect(JSON.stringify(json)).not.toMatch(/publicacionId|publicId/);
   return { status: res.status, body: json };
 }
+const storedFiles = () => readdirSync(process.env.UPLOAD_DIR).sort();
 const create = async ({ name, body }, who = 'ADMIN') => (await call('POST', name, who, body, true)).body;
 
 beforeAll(async () => {
@@ -211,6 +212,30 @@ describe.each(RESOURCES)('/api/$name', (resource) => {
     expect(tables).toEqual(before);
   });
 
+  test('una foto que no se va a usar no queda guardada, y la que ya estaba no se toca', async () => {
+    const { id } = await create(resource);
+    const before = [storedFiles(), structuredClone(tables)];
+    expect(before[0].length).toBeGreaterThan(0);
+    const tooLong = Object.fromEntries(Object.keys(change).map((key) => [key, 'a'.repeat(501)]));
+    const attempts = [
+      ['PUT', `${name}/${publicIdOf(999)}`, 'ADMIN', change, 404],
+      ['PUT', `${name}/${id}`, 'ADMIN', tooLong, 400],
+      ['POST', name, 'ADMIN', { ...body, ...tooLong }, 400],
+    ];
+    if (isStage(resource)) {
+      attempts.push(
+        ['PUT', `${name}/${id}`, 'BAQUEANOS', change, 404],
+        ['PUT', `${name}/${id}`, 'ADMIN', { stageSlug: 'no-existe' }, 400],
+        ['POST', name, 'ADMIN', { ...body, stageSlug: 'no-existe' }, 400]
+      );
+    }
+    for (const [method, url, who, data, status] of attempts) {
+      expect((await call(method, url, who, data, true)).status).toBe(status);
+      expect(storedFiles()).toEqual(before[0]);
+    }
+    expect(tables).toEqual(before[1]);
+  });
+
   test.runIf(isStage(resource))('un coordinador: lo de su etapa sí, lo de otra es 404 como si no existiera', async () => {
     const { id } = await create(resource, 'SOLES');
     const before = structuredClone(tables);
@@ -223,6 +248,14 @@ describe.each(RESOURCES)('/api/$name', (resource) => {
     expect((await call('PUT', `${name}/${id}`, 'SOLES', change)).body.id).toBe(id);
     expect((await call('DELETE', `${name}/${id}`, 'SOLES')).status).toBe(200);
   });
+});
+
+test.each(['1e99', 'Infinity', '-1e99', '1.5', 'abc', ''])('limit y offset %s: enteros con tope', async (value) => {
+  expect((await call('GET', `posts?limit=${value}&offset=${value}`)).status).toBe(200);
+  const { take, skip } = models.publicacion.findMany.mock.calls[0][0];
+  expect(Number.isInteger(take) && take >= 1 && take <= 100).toBe(true);
+  expect(Number.isInteger(skip) && skip >= 0 && skip <= 100_000).toBe(true);
+  expect((await call('GET', `stage-gallery/mixed?limit=${value}`)).status).toBe(200);
 });
 
 test('publicaciones de etapa: la lista del panel es solo de la propia, y una general no se toca por ahí', async () => {

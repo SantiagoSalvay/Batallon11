@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { isValidStageSlug } = require('../lib/stages');
 
 const publishedField = z
   .union([z.boolean(), z.enum(['true', 'false'])])
@@ -24,12 +25,7 @@ const postBodyUpdateSchema = z.object({
 });
 
 const stagePostBodySchema = postBodySchema.extend({
-  stageSlug: z
-    .string()
-    .trim()
-    .min(1)
-    .max(64)
-    .regex(/^[a-z0-9-]+$/, 'Slug inválido'),
+  stageSlug: z.string().trim().refine(isValidStageSlug, 'Etapa no válida'),
 });
 
 // partial() conserva el default(true) de published: editar un borrador lo publicaba.
@@ -61,12 +57,7 @@ const galleryImageSchema = z.object({
 });
 
 const stageGalleryImageSchema = galleryImageSchema.extend({
-  stageSlug: z
-    .string()
-    .trim()
-    .min(1)
-    .max(64)
-    .regex(/^[a-z0-9-]+$/, 'Slug inválido'),
+  stageSlug: z.string().trim().refine(isValidStageSlug, 'Etapa no válida'),
 });
 
 module.exports = {

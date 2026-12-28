@@ -124,6 +124,29 @@ test('entrega 32 bytes al azar y una cookie Strict que no se puede leer, tambié
   expect((await open()).callback).not.toBe(callback);
 });
 
+// cookie-parser convierte en objeto lo que empieza con "j:".
+test.each(['j:{"a":1}', 'j:{"toString":1,"valueOf":1}', 'j:[1]'])(
+  'una cookie %s vale como si no estuviera',
+  async (value) => {
+    const bad = (name) => ({ cookie: `${name}=${encodeURIComponent(value)}` });
+    expect((await send('refresh', {}, bad('b11_refresh'))).status).toBe(401);
+    expect((await send('me', undefined, bad('b11_access'))).status).toBe(401);
+    expect((await send('logout', {}, bad('b11_refresh'))).status).toBeLessThan(500);
+    await expectInvalid(await login({ callback: 'x', ...bad('b11_callback') }));
+    const google = await fetch(`${base}/api/auth/google/callback?state=x&code=x`, {
+      headers: { Cookie: bad('b11_google').cookie },
+      redirect: 'manual',
+    });
+    expect(google.status).toBeLessThan(500);
+
+    const csrf = await fetch(`${base}/api/auth/callback`, {
+      method: 'POST',
+      headers: { Cookie: bad('b11_csrf').cookie, 'X-CSRF-Token': '[object Object]' },
+    });
+    expect(csrf.status).toBe(403);
+  }
+);
+
 test('exige CSRF y tiene su propio límite de pedidos', async () => {
   expect((await send('callback', {}, { csrf: 'x' })).status).toBe(403);
   const from = '10.250.250.250';

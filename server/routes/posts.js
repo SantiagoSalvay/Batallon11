@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const {
+  findPost,
   listPosts,
   getPost,
   createPost,
@@ -10,6 +11,7 @@ const { authRequired, requireRole } = require('../middleware/auth');
 const { attachUserOptional } = require('../middleware/attachUserOptional');
 const { upload } = require('../middleware/upload');
 const { processUploadedImages, tagUploadKind } = require('../middleware/processImage');
+const { requireExisting } = require('../middleware/requireExisting');
 const { uploadLimiter } = require('../middleware/uploadLimiter');
 const { validateBody } = require('../middleware/validateRequest');
 const { postBodySchema, postBodyUpdateSchema } = require('../schemas/contentSchemas');
@@ -28,8 +30,8 @@ router.post(
   uploadLimiter,
   tagUploadKind('publicaciones'),
   upload.array('image', MAX_POST_IMAGES),
-  processUploadedImages,
   validateBody(postBodySchema),
+  processUploadedImages,
   createPost
 );
 router.put(
@@ -39,8 +41,9 @@ router.put(
   uploadLimiter,
   tagUploadKind('publicaciones'),
   upload.array('image', MAX_POST_IMAGES),
-  processUploadedImages,
   validateBody(postBodyUpdateSchema),
+  requireExisting(findPost, 'Post no encontrado'),
+  processUploadedImages,
   updatePost
 );
 router.delete('/:id', authRequired, requireRole('ADMIN', 'EDITOR'), deletePost);

@@ -4,6 +4,7 @@ const { toImageApi } = require('../utils/publicacionApi');
 const { deleteImageIfUnused, notFromDrafts } = require('../utils/imageRefs');
 const { isValidStageSlug } = require('../lib/stages');
 const { audit } = require('../utils/auditLog');
+const { queryInt } = require('../utils/queryInt');
 const { dailySeed, dailyShuffle } = require('../utils/dailyShuffle');
 
 /** La foto pedida; para un coordinador, la de otra etapa no existe. */
@@ -15,15 +16,9 @@ const findImage = (req) =>
     },
   });
 
-function parseLimit(value, fallback = 12, max = 48) {
-  const limit = Number(value);
-  if (!Number.isFinite(limit) || limit <= 0) return fallback;
-  return Math.min(Math.trunc(limit), max);
-}
-
 async function listMixedImages(req, res, next) {
   try {
-    const limit = parseLimit(req.query.limit);
+    const limit = queryInt(req.query.limit, { fallback: 12, min: 1, max: 48 });
     const seed = dailySeed();
     const images = await prisma.imagenGaleriaEtapa.findMany({
       where: await notFromDrafts(),
@@ -79,10 +74,6 @@ async function createImage(req, res, next) {
   try {
     if (!req.file) return res.status(400).json({ message: 'imagen requerida' });
     const { caption, order, stageSlug } = req.body;
-    if (!stageSlug) return res.status(400).json({ message: 'stageSlug requerido' });
-    if (!isValidStageSlug(stageSlug)) {
-      return res.status(400).json({ message: 'Etapa no válida' });
-    }
 
     const image = await prisma.imagenGaleriaEtapa.create({
       data: {
@@ -110,9 +101,6 @@ async function updateImage(req, res, next) {
       ...(stageSlug !== undefined &&
         req.user?.role !== 'COORDINATOR' && { stageSlug }),
     };
-    if (stageSlug !== undefined && !isValidStageSlug(stageSlug)) {
-      return res.status(400).json({ message: 'Etapa no válida' });
-    }
     if (req.file) {
       data.imageUrl = fileToStorageReference(req.file);
     }
@@ -140,6 +128,7 @@ async function deleteImage(req, res, next) {
 }
 
 module.exports = {
+  findImage,
   listMixedImages,
   listImagesBySlug,
   listImagesByStageSlug,

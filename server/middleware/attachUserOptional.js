@@ -1,10 +1,10 @@
 const prisma = require('../config/prisma');
-const { COOKIE_ACCESS } = require('../config/cookies');
+const { COOKIE_ACCESS, readCookie } = require('../config/cookies');
 const { verifyAccessToken } = require('../utils/tokens');
 
 async function attachUserOptional(req, res, next) {
   try {
-    const token = req.cookies?.[COOKIE_ACCESS];
+    const token = readCookie(req, COOKIE_ACCESS);
     if (!token) return next();
 
     const payload = verifyAccessToken(token);

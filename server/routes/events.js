@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const {
+  findEvent,
   listEvents,
   getEvent,
   createEvent,
@@ -9,6 +10,7 @@ const {
 const { authRequired, requireRole } = require('../middleware/auth');
 const { upload } = require('../middleware/upload');
 const { processUploadedImages, tagUploadKind } = require('../middleware/processImage');
+const { requireExisting } = require('../middleware/requireExisting');
 const { uploadLimiter } = require('../middleware/uploadLimiter');
 const { validateBody } = require('../middleware/validateRequest');
 const { eventBodySchema, eventBodyUpdateSchema } = require('../schemas/contentSchemas');
@@ -25,8 +27,8 @@ router.post(
   uploadLimiter,
   tagUploadKind('publicaciones'),
   upload.single('image'),
-  processUploadedImages,
   validateBody(eventBodySchema),
+  processUploadedImages,
   createEvent
 );
 router.put(
@@ -36,8 +38,9 @@ router.put(
   uploadLimiter,
   tagUploadKind('publicaciones'),
   upload.single('image'),
-  processUploadedImages,
   validateBody(eventBodyUpdateSchema),
+  requireExisting(findEvent, 'Evento no encontrado'),
+  processUploadedImages,
   updateEvent
 );
 router.delete('/:id', authRequired, requireRole('ADMIN', 'EDITOR'), deleteEvent);

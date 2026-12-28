@@ -1,10 +1,10 @@
 const { verifyAccessToken } = require('../utils/tokens');
 const prisma = require('../config/prisma');
-const { COOKIE_ACCESS } = require('../config/cookies');
+const { COOKIE_ACCESS, readCookie } = require('../config/cookies');
 const { isPublicId } = require('../utils/publicId');
 
 function readAccessToken(req) {
-  const fromCookie = req.cookies?.[COOKIE_ACCESS];
+  const fromCookie = readCookie(req, COOKIE_ACCESS);
   if (fromCookie) return fromCookie;
   if (process.env.ALLOW_BEARER_FALLBACK === 'true') {
     const header = req.headers.authorization || '';

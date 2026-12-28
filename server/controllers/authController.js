@@ -19,6 +19,7 @@ const {
   csrfCookieOptions,
   googleCookieOptions,
   clearCookieOptions,
+  readCookie,
 } = require('../config/cookies');
 const { ensureCsrfCookie, generateCsrfValue } = require('../middleware/csrf');
 const { encrypt, decrypt } = require('../utils/cryptoAtRest');
@@ -293,7 +294,7 @@ async function register(req, res, next) {
 
 async function refresh(req, res, next) {
   try {
-    const raw = req.cookies?.[COOKIE_REFRESH];
+    const raw = readCookie(req, COOKIE_REFRESH);
     if (!raw) {
       return res.status(401).json({ message: 'Refresh requerido' });
     }
@@ -385,8 +386,8 @@ async function refresh(req, res, next) {
 
 async function logout(req, res, next) {
   try {
-    const access = req.cookies?.[COOKIE_ACCESS];
-    const raw = req.cookies?.[COOKIE_REFRESH];
+    const access = readCookie(req, COOKIE_ACCESS);
+    const raw = readCookie(req, COOKIE_REFRESH);
 
     if (access) {
       try {

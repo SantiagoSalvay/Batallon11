@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const {
+  findImage,
   listMixedImages,
   listImagesByStageSlug,
   createImage,
@@ -9,6 +10,7 @@ const {
 const { authRequired, requireRole, requireStageScope } = require('../middleware/auth');
 const { upload } = require('../middleware/upload');
 const { processUploadedImages, tagUploadKind } = require('../middleware/processImage');
+const { requireExisting } = require('../middleware/requireExisting');
 const { uploadLimiter } = require('../middleware/uploadLimiter');
 const { validateBody } = require('../middleware/validateRequest');
 const { stageGalleryImageSchema } = require('../schemas/contentSchemas');
@@ -26,8 +28,8 @@ router.post(
   tagUploadKind('galerias'),
   upload.single('image'),
   requireStageScope,
-  processUploadedImages,
   validateBody(stageGalleryImageSchema),
+  processUploadedImages,
   createImage
 );
 router.put(
@@ -38,8 +40,9 @@ router.put(
   tagUploadKind('galerias'),
   upload.single('image'),
   requireStageScope,
-  processUploadedImages,
   validateBody(stageGalleryImageSchema.partial()),
+  requireExisting(findImage, 'Imagen no encontrada'),
+  processUploadedImages,
   updateImage
 );
 router.delete(

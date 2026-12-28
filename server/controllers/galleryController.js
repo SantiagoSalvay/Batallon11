@@ -4,6 +4,9 @@ const { toImageApi } = require('../utils/publicacionApi');
 const { deleteImageIfUnused, notFromDrafts } = require('../utils/imageRefs');
 const { audit } = require('../utils/auditLog');
 
+const findImage = ({ params }) =>
+  prisma.imagenGaleria.findUnique({ where: { publicId: params.id } });
+
 async function listImages(_req, res, next) {
   try {
     const images = await prisma.imagenGaleria.findMany({
@@ -35,7 +38,7 @@ async function createImage(req, res, next) {
 
 async function updateImage(req, res, next) {
   try {
-    const current = await prisma.imagenGaleria.findUnique({ where: { publicId: req.params.id } });
+    const current = await findImage(req);
     if (!current) return res.status(404).json({ message: 'Imagen no encontrada' });
 
     const { caption, order } = req.body;
@@ -58,7 +61,7 @@ async function updateImage(req, res, next) {
 
 async function deleteImage(req, res, next) {
   try {
-    const current = await prisma.imagenGaleria.findUnique({ where: { publicId: req.params.id } });
+    const current = await findImage(req);
     if (!current) return res.status(404).json({ message: 'Imagen no encontrada' });
     await prisma.imagenGaleria.delete({ where: { id: current.id } });
     await deleteImageIfUnused(current.imageUrl);
@@ -69,4 +72,4 @@ async function deleteImage(req, res, next) {
   }
 }
 
-module.exports = { listImages, createImage, updateImage, deleteImage };
+module.exports = { findImage, listImages, createImage, updateImage, deleteImage };

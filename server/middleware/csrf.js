@@ -1,5 +1,5 @@
 const crypto = require('crypto');
-const { COOKIE_CSRF, csrfCookieOptions } = require('../config/cookies');
+const { COOKIE_CSRF, csrfCookieOptions, readCookie } = require('../config/cookies');
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -19,8 +19,8 @@ function safeCompare(a, b) {
 }
 
 function ensureCsrfCookie(req, res) {
-  let token = req.cookies?.[COOKIE_CSRF];
-  if (!token || typeof token !== 'string' || token.length < 32) {
+  let token = readCookie(req, COOKIE_CSRF);
+  if (!token || token.length < 32) {
     token = generateCsrfValue();
     res.cookie(COOKIE_CSRF, token, csrfCookieOptions());
   }
@@ -37,7 +37,7 @@ function requireCsrf(req, res, next) {
     return next();
   }
 
-  const cookieVal = req.cookies?.[COOKIE_CSRF];
+  const cookieVal = readCookie(req, COOKIE_CSRF);
   const headerVal = req.get('x-csrf-token');
 
   if (!cookieVal || !headerVal || !safeCompare(cookieVal, headerVal)) {

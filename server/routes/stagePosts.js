@@ -1,5 +1,6 @@
 const router = require('express').Router();
 const {
+  findStagePost,
   listStagePostsByStageSlug,
   createStagePost,
   updateStagePost,
@@ -8,6 +9,7 @@ const {
 const { authRequired, requireRole, requireStageScope } = require('../middleware/auth');
 const { upload } = require('../middleware/upload');
 const { processUploadedImages, tagUploadKind } = require('../middleware/processImage');
+const { requireExisting } = require('../middleware/requireExisting');
 const { uploadLimiter } = require('../middleware/uploadLimiter');
 const { validateBody } = require('../middleware/validateRequest');
 const {
@@ -35,8 +37,8 @@ router.post(
   tagUploadKind('publicaciones'),
   upload.array('image', MAX_POST_IMAGES),
   requireStageScope,
-  processUploadedImages,
   validateBody(stagePostBodySchema),
+  processUploadedImages,
   createStagePost
 );
 router.put(
@@ -47,8 +49,9 @@ router.put(
   tagUploadKind('publicaciones'),
   upload.array('image', MAX_POST_IMAGES),
   requireStageScope,
-  processUploadedImages,
   validateBody(stagePostBodyUpdateSchema),
+  requireExisting(findStagePost, 'Post no encontrado'),
+  processUploadedImages,
   updateStagePost
 );
 router.delete(

@@ -82,10 +82,6 @@ async function listStagePostsByStageSlug(req, res, next) {
 async function createStagePost(req, res, next) {
   try {
     const { title, content, stageSlug, published = true } = req.body;
-    if (!isValidStageSlug(stageSlug)) {
-      return res.status(400).json({ message: 'Etapa no valida' });
-    }
-
     const post = await prisma.publicacion.create({
       data: { title, content, stageSlug, published },
     });
@@ -122,9 +118,6 @@ async function updateStagePost(req, res, next) {
         req.user?.role !== 'COORDINATOR' && { stageSlug }),
       ...(published !== undefined && { published }),
     };
-    if (stageSlug !== undefined && !isValidStageSlug(stageSlug)) {
-      return res.status(400).json({ message: 'Etapa no valida' });
-    }
 
     await prisma.publicacion.update({ where: { id }, data });
 
@@ -167,6 +160,7 @@ async function deleteStagePost(req, res, next) {
 }
 
 module.exports = {
+  findStagePost,
   listStagePostsBySlug,
   listStagePostsByStageSlug,
   createStagePost,

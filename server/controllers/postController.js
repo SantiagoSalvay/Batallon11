@@ -2,6 +2,7 @@ const prisma = require('../config/prisma');
 const { fileToStorageReference } = require('../utils/fileUrl');
 const { deleteImagesIfUnused, removeFromGalleries } = require('../utils/imageRefs');
 const { audit } = require('../utils/auditLog');
+const { queryInt } = require('../utils/queryInt');
 const {
   postInclude,
   toPostApi,
@@ -12,6 +13,9 @@ const {
 
 // El sitio muestra juntas las publicaciones generales y las de las etapas.
 const sitePostWhere = { published: true };
+
+const findPost = ({ params }) =>
+  prisma.publicacion.findUnique({ where: { publicId: params.id } });
 
 function uploadedPostFiles(req) {
   if (Array.isArray(req.files)) return req.files;
@@ -31,8 +35,8 @@ async function addToHomeGallery(files, caption) {
 
 async function listPosts(req, res, next) {
   try {
-    const take = Math.min(Math.max(Number(req.query.limit) || 20, 1), 100);
-    const skip = Math.max(Number(req.query.offset) || 0, 0);
+    const take = queryInt(req.query.limit, { fallback: 20, min: 1, max: 100 });
+    const skip = queryInt(req.query.offset, { fallback: 0, min: 0, max: 100_000 });
     // Lista del panel: sólo las generales, con borradores.
     const withDrafts = req.query.drafts === '1';
     if (withDrafts) {
@@ -102,7 +106,7 @@ async function createPost(req, res, next) {
 
 async function updatePost(req, res, next) {
   try {
-    const current = await prisma.publicacion.findUnique({ where: { publicId: req.params.id } });
+    const current = await findPost(req);
     if (!current) return res.status(404).json({ message: 'Post no encontrado' });
     const { id } = current;
 
@@ -135,7 +139,7 @@ async function updatePost(req, res, next) {
 
 async function deletePost(req, res, next) {
   try {
-    const current = await prisma.publicacion.findUnique({ where: { publicId: req.params.id } });
+    const current = await findPost(req);
     if (!current) return res.status(404).json({ message: 'Post no encontrado' });
     const { id } = current;
 
@@ -152,4 +156,4 @@ async function deletePost(req, res, next) {
   }
 }
 
-module.exports = { listPosts, getPost, createPost, updatePost, deletePost };
+module.exports = { findPost, listPosts, getPost, createPost, updatePost, deletePost };

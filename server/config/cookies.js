@@ -86,7 +86,14 @@ function clearCookieOptions() {
   };
 }
 
+/** cookie-parser convierte en objeto lo que empieza con "j:": este sitio no usa ninguna así. */
+function readCookie(req, name) {
+  const value = req.cookies?.[name];
+  return typeof value === 'string' ? value : undefined;
+}
+
 module.exports = {
+  readCookie,
   COOKIE_ACCESS,
   COOKIE_REFRESH,
   COOKIE_CSRF,
