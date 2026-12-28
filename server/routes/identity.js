@@ -1,6 +1,6 @@
 const router = require('express').Router();
 const multer = require('multer');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const {
   requireOpenRegistration,
   requireSubmittable,

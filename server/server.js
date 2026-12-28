@@ -12,7 +12,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const path = require('path');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const cookieParser = require('cookie-parser');
 
 const prisma = require('./config/prisma');

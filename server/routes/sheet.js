@@ -1,5 +1,5 @@
 const router = require('express').Router();
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const { getSheet, syncSheet } = require('../controllers/sheetController');
 const { authRequired, requireRole } = require('../middleware/auth');
 
