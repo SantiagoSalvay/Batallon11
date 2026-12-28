@@ -290,7 +290,8 @@ test('corta en el pedido 11 desde la misma IP', async () => {
 
 test('ni un error de la base ni un JSON roto dejan datos personales en el log', async () => {
   const dbError = Object.assign(new Error('Failing row contains (Lucía, 30111222)'), {
-    name: 'PrismaClientUnknownRequestError',
+    name: 'PrismaClientKnownRequestError',
+    code: 'P2039',
   });
   create.mockRejectedValueOnce(dbError);
   expect((await post('register', { ...adult, email: 'falla@example.com' })).status).toBe(500);
@@ -300,7 +301,7 @@ test('ni un error de la base ni un JSON roto dejan datos personales en el log', 
   expect(await broken.text()).not.toContain('30111222');
 
   const out = logs.join('\n');
-  expect(out).toContain('PrismaClientUnknownRequestError');
+  expect(out).toContain('PrismaClientKnownRequestError P2039');
   expect(out).toContain('entity.parse.failed');
   expect(out).not.toMatch(/Lucía|30111222|falla@/);
 });

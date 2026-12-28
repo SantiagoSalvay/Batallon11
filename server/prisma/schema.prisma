@@ -1,14 +1,10 @@
+// Sigue siendo prisma-client-js: el generador nuevo solo entrega TypeScript.
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["driverAdapters"]
-  // Amplify no documenta su distro: va el motor de quien compila y el de Amazon Linux 2023.
-  binaryTargets   = ["native", "rhel-openssl-3.0.x"]
+  provider = "prisma-client-js"
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "postgresql"
 }
 
 model Usuario {

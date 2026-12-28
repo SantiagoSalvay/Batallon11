@@ -6,7 +6,7 @@ const isProd = process.env.NODE_ENV === 'production';
  */
 function loggable(err) {
   const isParserError = err.body !== undefined;
-  if (!isParserError && !/^PrismaClient(Known|Unknown|Validation)/.test(err.name)) return err;
+  if (!isParserError && !/^(PrismaClient(Known|Unknown|Validation)|DriverAdapter)/.test(err.name)) return err;
   const frames = (err.stack || '').split('\n').filter((l) => /^\s+at .*:\d+:\d+\)?$/.test(l));
   return [`${err.name} ${err.code || err.type || ''}`, ...frames].join('\n');
 }
@@ -35,7 +35,8 @@ function errorHandler(err, req, res, _next) {
       requestId,
     });
   }
-  if (err.code?.startsWith?.('P2')) {
+  // P2039: falla de la base sin código propio. No es culpa de lo que mandó la persona.
+  if (err.code?.startsWith?.('P2') && err.code !== 'P2039') {
     return res.status(400).json({ message: 'Error en los datos enviados.', requestId });
   }
 

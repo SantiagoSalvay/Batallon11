@@ -24,6 +24,8 @@ overrides:
   tar: "^8.0.2" # 22 avisos; solo lo trae el adaptador de Amplify, en build
   postcss-selector-parser: "^7.1.6" # GHSA-w9m9-85wc-3x92 + complejidad cuadrática
   better-auth: "^1.7.16" # GHSA-q747-mqgr-4gh7; lo fija en 1.7.7 @aws-amplifygen3/auth-js
+  mysql2: "^3.24.7" # GHSA-f763-mv98-7rv9; lo fija en 3.24.4 la CLI de prisma y acá no se usa
+  effect: "^3.22.1" # GHSA-7589-6fvf-x4pw; solo lo trae la CLI de prisma
 
 auditConfig:
   # braces 3.0.4 no existe todavia en el registry (ultima publicada: 3.0.3).

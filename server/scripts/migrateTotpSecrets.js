@@ -1,10 +1,8 @@
 // MIGRATION: Ejecutar UNA VEZ tras desplegar cifrado TOTP, luego eliminar este script.
 require('dotenv').config({ quiet: true });
 
-const { PrismaClient } = require('@prisma/client');
+const prisma = require('../config/prisma');
 const { encrypt } = require('../utils/cryptoAtRest');
-
-const prisma = new PrismaClient();
 
 async function main() {
   const users = await prisma.usuario.findMany({

@@ -17,14 +17,11 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "prisma": {
-    "seed": "node prisma/seed.js"
-  },
   "dependencies": {
     "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-sdk/client-s3": "^3.1197.0",
-    "@prisma/adapter-pg": "5.22.0",
-    "@prisma/client": "^5.22.0",
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
     "bcrypt": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.6",
@@ -44,7 +41,7 @@
     "zxing-wasm": "3.1.9"
   },
   "devDependencies": {
-    "prisma": "^5.22.0",
+    "prisma": "^7.10.1",
     "vitest": "^4.1.12"
   }
 }
