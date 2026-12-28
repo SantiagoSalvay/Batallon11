@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ExternalLink, RefreshCw } from 'lucide-react';
 import { api } from '../../services/api.js';
 import { ListState, Notice } from './AdminUi.jsx';
@@ -14,22 +14,11 @@ export default function SheetCard() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState(null);
 
-  const load = useCallback(async () => {
-    setFailed(false);
-    try {
-      const { data } = await api.get('/sheet');
-      setSheet(data);
-    } catch {
-      setFailed(true);
-    }
-  }, []);
+  const working = useRef(false);
 
-  useEffect(() => {
-    load();
-  }, [load]);
-
-  const sync = async () => {
-    if (busy) return;
+  const sync = useCallback(async () => {
+    if (working.current) return;
+    working.current = true;
     setBusy(true);
     setNotice(null);
     try {
@@ -43,9 +32,26 @@ export default function SheetCard() {
     } catch (err) {
       setNotice({ type: 'error', text: errorMessage(err, 'No se pudo actualizar la planilla.') });
     } finally {
+      working.current = false;
       setBusy(false);
     }
-  };
+  }, []);
+
+  const load = useCallback(async () => {
+    setFailed(false);
+    try {
+      const { data } = await api.get('/sheet');
+      setSheet(data);
+      // Recién conectada, o con algo que Google no aceptó antes: se completa sin tocar nada.
+      if (data.connected && data.pending) sync();
+    } catch {
+      setFailed(true);
+    }
+  }, [sync]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   const lastFailed = sheet?.lastErrorAt && (!sheet.lastSyncAt || sheet.lastErrorAt > sheet.lastSyncAt);
 

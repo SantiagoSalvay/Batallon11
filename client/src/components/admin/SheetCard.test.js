@@ -42,16 +42,23 @@ it('sin claves dice que no está conectada', async () => {
   expect(box.querySelector('button')).toBeNull();
 });
 
-it('conectada: enlace seguro, pendientes, espera y resultado', async () => {
+it('al día no actualiza sola', async () => {
+  let posts = 0;
+  answers = { get: () => ({ data: { ...connected, pending: 0 } }), post: () => (posts++, { data: connected }) };
+  await show();
+  expect(posts).toBe(0);
+  await press();
+  expect(posts).toBe(1);
+});
+
+it('con pendientes se actualiza sola: enlace seguro, espera y resultado', async () => {
   let finish;
   answers = {
     get: () => ({ data: connected }),
     post: () => new Promise((resolve) => (finish = resolve)),
   };
   await show();
-  expect(box.textContent).toContain('Quedan 2 hojas pendientes. El último intento falló');
   expect(box.querySelector('a').rel).toBe('noopener noreferrer');
-  await press();
   expect(box.querySelector('button').textContent).toBe('Actualizando…');
   await act(async () => finish({ data: { ...connected, pending: 0, lastErrorAt: null } }));
   expect(box.textContent).toContain('La planilla quedó al día.');
@@ -61,7 +68,7 @@ it('conectada: enlace seguro, pendientes, espera y resultado', async () => {
 it('si no alcanzó o hubo demasiados intentos, lo dice', async () => {
   answers = { get: () => ({ data: connected }), post: () => ({ data: { ...connected, pending: 1 } }) };
   await show();
-  await press();
+  expect(box.textContent).toContain('El último intento falló');
   expect(box.querySelector('[role=alert]').textContent).toContain('Queda 1 hoja pendiente');
   answers.post = () => ({ status: 429, data: { message: 'Probá en unos minutos.' } });
   await press();

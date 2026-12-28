@@ -84,7 +84,7 @@ export default function VisitUsSection() {
         role="group"
         aria-label="Mapa"
         tabIndex={-1}
-        className="h-80 !outline-none lg:absolute lg:inset-0 lg:h-full"
+        className="h-[65svh] max-h-[40rem] min-h-[26rem] !outline-none lg:absolute lg:inset-0 lg:h-full lg:max-h-none"
       >
         {BATTALION_MAP_EMBED_URL && !external && <MapPlaceholder onAccept={showMap} />}
         {BATTALION_MAP_EMBED_URL && external && (
