@@ -13,6 +13,8 @@ overrides:
   better-auth: "^1.7.16" # GHSA-q747-mqgr-4gh7; lo fija en 1.7.7 @aws-amplifygen3/auth-js
   mysql2: "^3.24.7" # GHSA-f763-mv98-7rv9; lo fija en 3.24.4 la CLI de prisma y acá no se usa
   effect: "^3.22.1" # GHSA-7589-6fvf-x4pw; solo lo trae la CLI de prisma
+  glob@>=10.4.0 <=15.0.4: ^15.0.5
+  glob@>=9.2.0 <15.0.14: ^15.0.14
 
 auditConfig:
   # braces 3.0.4 no existe todavia en el registry (ultima publicada: 3.0.3).
@@ -32,3 +34,4 @@ allowBuilds:
 minimumReleaseAgeExclude:
   - '@aws-amplifygen3/adapter-nodejs@1.0.1'
   - '@aws-amplifygen3/nodejs-server-runtime@1.0.1'
+  - glob@15.0.5 || 15.0.14
